@@ -33,11 +33,11 @@ import from vendor.raylib {
             glyphCount: i32,
             glyphPadding: i32,
             texture: Texture2D,
-            recs: u64,
-            glyphs: u64;
+            recs: ptr,
+            glyphs: ptr;
     }
 
-    def LoadFontEx(fileName: str, fontSize: i32, codepoints: u64, codepointCount: i32) -> UiFont;
+    def LoadFontEx(fileName: str, fontSize: i32, codepoints: ptr, codepointCount: i32) -> UiFont;
     def GetFontDefault -> UiFont;
     def UnloadFont(font: UiFont) -> None;
     def DrawTextEx(
@@ -52,7 +52,7 @@ import from vendor.raylib {
     def rlUnloadTexture(id: u32) -> None;
 
     obj UiImage {
-        has data: u64,
+        has data: ptr,
             width: i32,
             height: i32,
             mipmaps: i32,

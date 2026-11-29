@@ -101,6 +101,33 @@ executable.
 Under WSL, build in Linux and run the Windows executable: a Linux `qp` shown
 through WSLg cannot capture the mouse, and draws with a software renderer.
 
+### In a browser
+
+The app `web` is the same game as a WebAssembly module in a page: the engine
+and raylib compiled for `wasm32-wasi`, drawn on a canvas through WebGL 2.
+
+```bash
+./scripts/stage_raylib_web.sh                  # builds raylib 6.0 for a page into vendor/libraylib.a
+neojac dev web                                 # builds the app, serves it and prints its address
+```
+
+`neojac code` shows the same page in its App card (`Run web`). The app's server
+reads the game's files from `~/quake-assets` (or `QP_ASSETS`) and the page
+fetches them before the game starts. Click the canvas to capture the mouse and
+to let the page sound: a browser allows neither before its user has touched
+the page.
+
+What is the page's is in three places: `web/raylib/` (raylib's platform and
+audio device for a page that hosts it), `site/host.js` (the page's side of
+them: WebGL 2 for OpenGL ES 3.0, input, the audio output, the files) and
+`webmain.jac` (`boot` and `frame`, which the page calls: a page draws when a
+frame returns to it, so the page runs the loop that `main.jac` runs on a
+desktop).
+
+The page plays Quake. Quake II and Quake III read compressed archives and need
+zlib built for WebAssembly, which is not staged yet; light flares never show,
+since WebGL gives no reading of the canvas's depth.
+
 ## Running
 
 ```bash

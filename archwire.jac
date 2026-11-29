@@ -5,6 +5,12 @@ graph layers {
 graph spaces {
     space qp: native { entry main; }
 
+    space qpweb: wasm { webmain; }
+
+    space site: browser { entry site.web; }
+
+    space assets: native { site.assets; }
+
     space aas_smoke: native { entry scripts.aas_smoke; }
 
     space alias_models_smoke: native { entry scripts.alias_models_smoke; }
@@ -316,6 +322,8 @@ graph spaces {
     space native_visit_list: native { entry repros.native_visit_list; }
 
     app qp { run qp; }
+
+    app web { run assets; serve site, qpweb; }
 
     app aas_smoke { run aas_smoke; }
 
@@ -629,6 +637,10 @@ graph spaces {
 }
 
 graph import {
+    launch ++> main | webmain { launch_app }
+    webmain ++> site.web { boot, frame }
+    site.assets ++> site.web { game_files, game_file }
+    site.host ++> site.web { run_game }
     editor.assets.entitylook ++> tests.studio_entitylook_tests {
         EntityLook,
         PreviewLook,
@@ -1442,8 +1454,8 @@ graph import {
         addon_folders,
         addon_label,
     }
-    editor.studio ++> main { attach_studio }
-    editor.tools.install ++> main { studio_tools }
+    editor.studio ++> launch { attach_studio }
+    editor.tools.install ++> launch { studio_tools }
     editor.tools.paths ++> tests.studio_paths_tests { path_of }
     editor.ui.canvas ++> [
         scripts.ui_gallery { ScreenCanvas, Color },
@@ -1563,7 +1575,7 @@ graph import {
         games.passion.blueprint { archive_paths, game_directory },
         games.passion.essence { game_directory },
         games.procgen.bake { playing, pack_path, assets_root, archive_paths },
-        main { play_pack, pack_start_map },
+        launch { play_pack, pack_start_map },
         scripts.generated_bake { shelf, pack_path },
         scripts.generated_coverage { shelf, pack_path },
         scripts.map_sweep { play_pack },
@@ -1573,7 +1585,7 @@ graph import {
     engine.assets.generated ++> [
         games.passion.materials { generated_miptex },
         games.procgen.bake { generated_folder, generated_archive_name, miptex_path },
-        main { set_generated },
+        launch { set_generated },
     ]
     engine.assets.library ++> [
         games.arena_character { AssetLibrary, ModelAsset },
@@ -1671,7 +1683,7 @@ graph import {
         editor.studio { Shell, quote_command_word },
         editor.ui.controls { quote_command_word },
         editor.ui.widgets { quote_command_word },
-        main { Shell, command_line_text },
+        launch { Shell, command_line_text },
         tests.console_bindings_tests { Shell },
         tests.console_shell_tests {
             Shell,
@@ -1683,7 +1695,8 @@ graph import {
     ]
     engine.core.app ++> [
         editor.studio { App },
-        main { App, HostCvars },
+        launch { App, HostCvars },
+        webmain { App },
         scripts.arena_ladder_walkthrough { App },
         scripts.arena_screens_smoke { App },
         scripts.berserker_render_smoke { App },
@@ -1748,7 +1761,7 @@ graph import {
         tests.cinematic_tests { CinematicPlayer, open_film },
     ]
     engine.core.clock ++> [
-        main { Clock },
+        launch { Clock },
         scripts.arena_ladder_walkthrough { Clock },
         scripts.arena_screens_smoke { Clock },
         scripts.berserker_render_smoke { Clock },
@@ -1799,7 +1812,7 @@ graph import {
     ]
     engine.core.menu ++> [
         editor.studio { game_directory },
-        main { game_directory },
+        launch { game_directory },
         scripts.aas_smoke { game_directory },
         scripts.area_portal_smoke { game_directory },
         scripts.arena_ladder_walkthrough { game_directory },
@@ -1869,7 +1882,7 @@ graph import {
         tests.level_menu_tests { map_names, is_q1_level },
     ]
     engine.core.preferences ++> [
-        main { Preferences },
+        launch { Preferences },
         scripts.menu_smoke { Preferences },
         scripts.persistence_smoke { Preferences },
         tests.console_bindings_tests { Preferences, legacy_settings },
@@ -3138,7 +3151,7 @@ graph import {
     ]
     engine.render.renderer ++> [
         editor.studio { Color, Vector3, DrawCubeWires, DrawLine3D },
-        main { Renderer },
+        launch { Renderer },
         scripts.alias_models_smoke { Renderer },
         scripts.arena_ladder_walkthrough { Renderer },
         scripts.arena_screens_smoke { Renderer },
@@ -4403,7 +4416,7 @@ graph import {
         games.passion.essence { load_level },
         games.passion.generate { Level, prepare_level },
         games.passion.sky { Level },
-        main { Level, spawn_player },
+        launch { Level, spawn_player },
         scripts.aas_smoke { load_level },
         scripts.alias_models_smoke { asset },
         scripts.area_portal_smoke { Level, load_level, spawn_player },
@@ -5328,7 +5341,7 @@ graph import {
         games.passion.run { Player },
         games.q2_layouts { Player },
         games.weapons { Player },
-        main { World },
+        launch { World },
         repros.native_bot_powerup_shells { World, Area, move_to_area },
         scripts.aas_smoke { World },
         scripts.area_portal_smoke { World },
@@ -5627,7 +5640,7 @@ graph import {
         engine.core.app { prepare_death },
         tests.player_death_tests { prepare_death },
     ]
-    games.dev.arena ++> main { build_arena }
+    games.dev.arena ++> launch { build_arena }
     games.enemies ++> [
         editor.studio { enemy_rule },
         scripts.attack_timing_smoke { enemy_rule },
@@ -5723,7 +5736,7 @@ graph import {
     games.levels ++> [
         editor.studio { override_path, override_folder },
         engine.core.app { open_level },
-        main { open_level, saved_entities, override_path },
+        launch { open_level, saved_entities, override_path },
         scripts.arena_navigation_smoke { open_level },
     ]
     games.opponents ++> [
@@ -5826,7 +5839,7 @@ graph import {
     games.passion.random ++> tests.level_graph_tests { stream_for }
     games.passion.run ++> [
         engine.core.app { Run, run_of_level, run_title, PLAY_BUDGET, WAIT_BUDGET },
-        main { Run, run_of_level },
+        launch { Run, run_of_level },
     ]
     games.passion.space ++> tests.passion_sky_tests { Space }
     games.passion.transform ++> tests.level_graph_tests {
@@ -5837,7 +5850,7 @@ graph import {
     }
     games.procgen.bake ++> [
         engine.core.app { ensure_generated },
-        main { ensure_generated },
+        launch { ensure_generated },
         scripts.generated_bake { fill, BakeContext, atlas_skins },
         scripts.generated_coverage { fill, BakeContext, atlas_skins },
     ]
@@ -7905,7 +7918,7 @@ graph import engine.render {
             depth_equal,
             pack_floats,
         },
-        renderer { Matrix },
+        renderer { Matrix, shader_text },
         world_mesh { MESH_VERTEX_LIMIT },
     ]
     hud ++> [

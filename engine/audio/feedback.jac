@@ -4,12 +4,12 @@ import from vendor.raylib {
             sampleRate: u32,
             sampleSize: u32,
             channels: u32,
-            data: u64;
+            data: ptr;
     }
 
     obj AudioStream {
-        has buffer: u64,
-            processor: u64,
+        has buffer: ptr,
+            processor: ptr,
             sampleRate: u32,
             sampleSize: u32,
             channels: u32;
@@ -25,7 +25,7 @@ import from vendor.raylib {
             frameCount: u32,
             looping: bool,
             ctxType: i32,
-            ctxData: u64;
+            ctxData: ptr;
     }
 
     def LoadMusicStreamFromMemory(fileType: str, data: bytes, dataSize: i32) -> Music;

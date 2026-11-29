@@ -35,14 +35,15 @@ import from vendor.raylib {
     def rlEnableVertexAttribute(index: u32) -> None;
     def rlSetVertexAttributeDivisor(index: u32, divisor: i32) -> None;
     def rlDrawVertexArray(offset: i32, count: i32) -> None;
-    def rlDrawVertexArrayElements(offset: i32, count: i32, buffer: u64) -> None;
+    def rlDrawVertexArrayElements(offset: i32, count: i32, buffer: ptr) -> None;
     def rlDrawVertexArrayInstanced(offset: i32, count: i32, instances: i32) -> None;
     def rlDrawVertexArrayElementsInstanced(
-        offset: i32, count: i32, buffer: u64, instances: i32
+        offset: i32, count: i32, buffer: ptr, instances: i32
     ) -> None;
     def rlUnloadVertexArray(vaoId: u32) -> None;
     def rlUnloadVertexBuffer(vboId: u32) -> None;
     def rlLoadShaderProgram(vsCode: str, fsCode: str) -> u32;
+    def rlGetVersion -> i32;
     def rlUnloadShaderProgram(id: u32) -> None;
     def rlGetLocationUniform(shaderId: u32, uniformName: str) -> i32;
     def rlGetLocationAttrib(shaderId: u32, attribName: str) -> i32;
@@ -85,6 +86,8 @@ glob PIXEL_RGBA32F: int = 10,
      PIXEL_RGBA8: int = 7;
 
 glob MESH_VERTEX_LIMIT: int = 65535;
+
+glob RL_OPENGL_ES_30: int = 6;
 
 obj VertexAttribute {
     has location: int,
@@ -157,6 +160,7 @@ obj GpuProgram {
     def close;
 }
 
+def shader_text(source: str) -> str;
 def depth_equal(on: bool);
 def read_depth(x: float, y: float) -> float;
 def view_matrix -> Matrix;

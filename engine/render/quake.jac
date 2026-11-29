@@ -8,7 +8,7 @@ import from vendor.raylib {
     def rlEnableShader(id: u32) -> None;
 
     obj Image {
-        has data: u64,
+        has data: ptr,
             width: i32,
             height: i32,
             mipmaps: i32,
@@ -41,7 +41,7 @@ import from vendor.raylib {
     def BeginBlendMode(mode: i32) -> None;
     def EndBlendMode -> None;
     def rlSetBlendFactors(src: i32, dst: i32, equation: i32) -> None;
-    def rlDrawVertexArrayElements(offset: i32, count: i32, buffer: u64) -> None;
+    def rlDrawVertexArrayElements(offset: i32, count: i32, buffer: ptr) -> None;
     def rlDisableVertexArray -> None;
 }
 

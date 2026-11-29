@@ -61,7 +61,7 @@ import from vendor.raylib {
 
     obj BatchShader {
         has id: u32,
-            locs: u64;
+            locs: ptr;
     }
 
     def LoadShaderFromMemory(vs: str, fs: str) -> BatchShader;
@@ -96,7 +96,7 @@ import from vendor.raylib {
     def GetRenderHeight -> i32;
 
     obj ScreenImage {
-        has data: u64,
+        has data: ptr,
             width: i32,
             height: i32,
             mipmaps: i32,
@@ -108,9 +108,9 @@ import from vendor.raylib {
     def rlDrawRenderBatchActive -> None;
     def rlEnableWireMode -> None;
     def rlDisableWireMode -> None;
-    def rlReadScreenPixels(width: i32, height: i32) -> u64;
+    def rlReadScreenPixels(width: i32, height: i32) -> ptr;
     def ExportImage(image: ScreenImage, fileName: str) -> bool;
-    def MemFree(ptr: u64) -> None;
+    def MemFree(ptr: ptr) -> None;
 }
 
 import math;

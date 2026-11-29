@@ -4,7 +4,7 @@ impl QuakeRenderer.upload_image(texture: Texture) -> int {
         texture.encoded,
         i32(len(texture.encoded)),
     );
-    if image.data == u64(0) {
+    if image.data.is_null() {
         raise ValueError("Image decode failed: " + texture.name);
     }
     gpu = LoadTextureFromImage(image);
@@ -1191,7 +1191,7 @@ impl QuakeRenderer.place(program: GpuProgram, group: int, tinted: bool) {
 impl QuakeRenderer.draw_spans(spans: list[IndexSpan], buffers: ChunkIndices) {
     for span in spans {
         self.bind_chunk(span.chunk, buffers);
-        rlDrawVertexArrayElements(i32(span.first), i32(span.count), u64(0));
+        rlDrawVertexArrayElements(i32(span.first), i32(span.count), ptr());
     }
 }
 

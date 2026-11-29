@@ -213,7 +213,7 @@ impl ScreenCanvas.open(path: str = "") {
     scale = max(1.0, float(GetWindowScaleDPI().x));
     for candidate in candidates {
         if os.path.isfile(candidate) {
-            font = LoadFontEx(candidate, i32(int(18.0 * scale)), u64(0), i32(0));
+            font = LoadFontEx(candidate, i32(int(18.0 * scale)), ptr(), i32(0));
             if int(font.glyphCount) > 0 {
                 SetTextureFilter(font.texture, i32(1));
                 self.font = font;
@@ -317,7 +317,7 @@ impl ScreenCanvas.keep_encoded(key: str, extension: str, data: bytes) -> bool {
         return False;
     }
     image = LoadImageFromMemory(extension, data, i32(len(data)));
-    if image.data == u64(0) {
+    if image.data.is_null() {
         return False;
     }
     gpu = LoadTextureFromImage(image);
@@ -339,7 +339,7 @@ impl ScreenCanvas.decoded(extension: str, data: bytes) -> tuple[list[int], bytes
         return ([0, 0], b"");
     }
     image = LoadImageFromMemory(extension, data, i32(len(data)));
-    if image.data == u64(0) {
+    if image.data.is_null() {
         return ([0, 0], b"");
     }
     wide = int(image.width);
