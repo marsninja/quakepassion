@@ -1,14 +1,4 @@
-"""Real-asset pickup spawning, rendering and collection across all three games."""
 import math;
-import from engine.core.menu { game_directory }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.world { World }
-import from engine.world.pickups { Pickup, HasPickup, PickupTick }
-import from games.items { populate_pickups }
-import from engine.render.models { ModelScene }
-import from engine.render.quake { QuakeRenderer }
-import from engine.render.renderer { Renderer }
-import from engine.math.vec3 { Vec3 }
 
 with entry {
     renderer = Renderer();
@@ -24,7 +14,7 @@ with entry {
         scene.upload(world);
         drawing = QuakeRenderer();
         drawing.upload(level);
-        pickups = [world->:HasPickup:->][?:Pickup];
+        pickups = [world ->:HasPickup:->][?:Pickup];
         item = pickups[0];
         eye = player.pos;
         found = False;
@@ -36,7 +26,7 @@ with entry {
                 Vec3(x=90.0, z=70.0),
                 Vec3(x=-90.0, z=70.0),
                 Vec3(y=90.0, z=70.0),
-                Vec3(y=-90.0, z=70.0)
+                Vec3(y=-90.0, z=70.0),
             ] {
                 position = candidate.pos.add(offset);
                 origin = position.sub(Vec3(z=level.collision.eye_height));
@@ -57,8 +47,7 @@ with entry {
         direction = item.pos.add(Vec3(z=12.0)).sub(eye);
         yaw = math.atan2(direction.y, direction.x);
         pitch = math.atan2(
-            direction.z,
-            math.sqrt(direction.x * direction.x + direction.y * direction.y)
+            direction.z, math.sqrt(direction.x * direction.x + direction.y * direction.y)
         );
         for i in range(3) {
             renderer.begin_frame(eye, yaw, pitch);
@@ -69,13 +58,9 @@ with entry {
         }
         renderer.screenshot("qp_pickup_" + game + ".png");
         player.health = 1;
-        result = world spawn PickupTick(
-            player=player, start=item.pos, finish=item.pos, dt=0.01
-        );
+        result = world spawn PickupTick(player=player, start=item.pos, finish=item.pos, dt=0.01);
         assert result.collected > 0 and not item.active and not item.visual.visible;
-        print(
-            "PICKUPS PASS", game, count, "items", len(scene.resources), "shared models"
-        );
+        print("PICKUPS PASS", game, count, "items", len(scene.resources), "shared models");
         scene.close();
         drawing.close();
     }

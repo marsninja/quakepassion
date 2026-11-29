@@ -1,7 +1,5 @@
 import os;
 import tempfile;
-import from engine.core.menu { loose_maps }
-import from engine.world.level { asset }
 
 test "map files lying loose in a folder's maps/ are listed as archives name them" {
     with tempfile.TemporaryDirectory(prefix="qp-loose-") as folder {
@@ -11,7 +9,9 @@ test "map files lying loose in a folder's maps/ are listed as archives name them
                 file.write(b"x");
             }
         }
-        assert loose_maps(folder) == ["maps/DM3.BSP", "maps/dm1.bsp", "maps/dm2.bsp"] , str(loose_maps(folder));
+        assert loose_maps(folder) == ["maps/DM3.BSP", "maps/dm1.bsp", "maps/dm2.bsp"], str(
+            loose_maps(folder)
+        );
     }
     assert loose_maps("/no/such/folder/anywhere") == [];
 }
@@ -32,7 +32,6 @@ test "a Quake level's files are read from the paks, else loose in the search pat
             }
             path = base + ";" + over;
             assert asset([], "maps/dm1.bsp", path) == b"base";
-            # The later folder of the path is searched first.
             assert asset([], "maps/shared.bsp", path) == b"over";
             missing = False;
             try {

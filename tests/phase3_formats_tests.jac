@@ -1,13 +1,4 @@
-"""Q2 WAL bounds, Q3 patch geometry, and cluster visibility regression tests."""
 import struct;
-import from engine.formats.bsp { Bsp, Face, Leaf, Model }
-import from engine.formats.q2.bsp { parse_wal, parse_q2 }
-import from engine.formats.q3.bsp { tessellate, parse_q3 }
-import from engine.formats.q3.curve { Vertex }
-import from engine.world.level { Level, Split, BspArea, Front, Back }
-import from engine.world.world { World }
-import from engine.math.vec3 { Vec3 }
-import from engine.math.aabb { AABB }
 
 test "WAL reads first mip and rejects a truncated payload" {
     header = bytes(32) + struct.pack("<iii", 2, 2, 100) + bytes(56);
@@ -29,15 +20,13 @@ test "quadratic patch interpolates center corners UVs and winding" {
         for x in range(3) {
             controls.append(
                 Vertex(
-                    pos=Vec3(
-                        x=float(x), y=float(y), z=4.0 if x == 1 and y == 1 else 0.0
-                    ),
+                    pos=Vec3(x=float(x), y=float(y), z=4.0 if x == 1 and y == 1 else 0.0),
                     s=float(x) / 2.0,
                     t=float(y) / 2.0,
                     ls=float(x) / 2.0,
                     lt=float(y) / 2.0,
-                    colors=[100.0, 150.0, 200.0, 255.0]
-                )
+                    colors=[100.0, 150.0, 200.0, 255.0],
+                ),
             );
         }
     }
@@ -84,14 +73,10 @@ test "cluster zero and leaf zero participate in Q3 visibility" {
     areas: list[BspArea] = [];
     leaves: list[Leaf] = [];
     for i in range(3) {
-        area = BspArea(
-            name=str(i), index=i, faces=[10 + i], bounds=AABB(mins=Vec3(), maxs=Vec3())
-        );
+        area = BspArea(name=str(i), index=i, faces=[10 + i], bounds=AABB(mins=Vec3(), maxs=Vec3()));
         world ++> area;
         areas.append(area);
-        leaves.append(
-            Leaf(contents=0, vis_offset=-1, cluster=i, mins=Vec3(), maxs=Vec3())
-        );
+        leaves.append(Leaf(contents=0, vis_offset=-1, cluster=i, mins=Vec3(), maxs=Vec3()));
     }
     split = Split(normal=Vec3(x=1.0), distance=0.0);
     split +>:Front:+> areas[0];
@@ -102,15 +87,14 @@ test "cluster zero and leaf zero participate in Q3 visibility" {
         cluster_bytes=1,
         visibility=struct.pack("<ii", 3, 1) + b"\x05\x02\x05",
         leaves=leaves,
-        models=[Model(head=0, first_face=0, face_count=3)]
+        models=[Model(head=0, first_face=0, face_count=3)],
     );
     level = Level(active=True, bsp=bsp, areas=areas, splits=[split]);
     assert level.visible(world, Vec3(x=1.0), True) == [10, 12];
     assert level.visible(world, Vec3(x=-1.0), True) == [11];
     assert level.visible(world, Vec3(x=1.0), False) == [10, 11, 12];
     bsp.game = "q2";
-    bsp.visibility = struct.pack("<iiiiiii", 3, 28, 28, 29, 29, 30, 30)
-        + b"\x05\x02\x05";
+    bsp.visibility = struct.pack("<iiiiiii", 3, 28, 28, 29, 29, 30, 30) + b"\x05\x02\x05";
     assert level.visible(world, Vec3(x=1.0), True) == [10, 12];
     assert level.visible(world, Vec3(x=-1.0), True) == [11];
 }
@@ -120,8 +104,9 @@ test "Q3 alpha testing follows the selected image stage" {
     assets = Pk3Assets();
     assets.parse_shaders(
         "opaque { { map $lightmap alphaFunc GE128 } { map textures/solid.tga } }\n"
-            + "masked { { alphaFunc GT0 map textures/mask.tga } { map textures/glow.tga alphaFunc LT128 } }\n"
-            + "animated { { animMap 4 textures/frame1.tga textures/frame2.tga alphaFunc GE128 } }"
+            + "masked { { alphaFunc GT0 map textures/mask.tga } { map textures/glow.tga alphaFunc "
+                "LT128 } }\n"
+            + "animated { { animMap 4 textures/frame1.tga textures/frame2.tga alphaFunc GE128 } }",
     );
     assert assets.shaders["opaque"] == "textures/solid.tga";
     assert assets.alpha_tests["opaque"] == 0;
@@ -137,36 +122,14 @@ test "Q3 additive and two sided material flags follow shader stages" {
     assets.parse_shaders(
         "flame { cull disable { map flame.tga blendFunc GL_ONE GL_ONE } }\n"
             + "wall { { map wall.tga } { map glow.tga blendFunc add } }\n"
-            + "fire { { blendFunc add map fire.tga } }"
+            + "fire { { blendFunc add map fire.tga } }",
     );
     assert assets.additive["flame"] and assets.two_sided["flame"];
     assert not assets.additive["wall"] and not assets.two_sided["wall"];
     assert assets.additive["fire"];
 }
 
-def q2_leaf_model(head: int) -> bytes {
-    lumps: list[bytes] = [];
-    for i in range(19) {
-        lumps.append(b"");
-    }
-    lumps[0] = b'{"classname" "worldspawn"}\x00';
-    lumps[1] = struct.pack("<ffffi", 1.0, 0.0, 0.0, 0.0, 0);
-    lumps[4] = struct.pack("<iii", 0, -1, -1) + bytes(16);
-    lumps[8] = struct.pack("<ihh", 1, -1, 0) + bytes(20);
-    lumps[13] = bytes(36)
-        + struct.pack("<iii", 0, 0, 0)
-        + bytes(36)
-        + struct.pack("<iii", head, 0, 0);
-    directory = b"IBSP" + struct.pack("<i", 38);
-    payload = b"";
-    offset = 160;
-    for lump in lumps {
-        directory += struct.pack("<ii", offset, len(lump));
-        payload += lump;
-        offset += len(lump);
-    }
-    return directory + payload;
-}
+def q2_leaf_model(head: int) -> bytes;
 
 test "Q2 empty brush models may have a leaf as their root" {
     bsp = parse_q2(q2_leaf_model(-1), []);

@@ -1,39 +1,6 @@
-"""Phase 2 tests: the PAK archive reader, exercised on synthetic archives
-built in memory — no id assets required, embedded NULs included on purpose."""
-
 import os;
 import struct;
-
-import from engine.assets.pak {
-    PakArchive,
-    PakEntry,
-    parse_pak,
-    open_pak,
-    HEADER_SIZE,
-    ENTRY_SIZE,
-    NAME_SIZE
-}
-
-
-"""Build a well-formed pak from parallel name/payload lists: payloads first
-(directly after the header, like real paks), directory last. Parallel lists
-rather than (name, payload) tuples: tuple destructuring and per-index tuple
-element types are still unsupported on the na pathway (upstream issue)."""
-def build_pak(names: list[str], payloads: list[bytes]) -> bytes {
-    body = b"";
-    dir_entries = b"";
-    offset = HEADER_SIZE;
-    for i in range(len(names)) {
-        name_bytes = names[i].encode("utf-8");
-        padded = name_bytes + bytes([0] * (NAME_SIZE - len(name_bytes)));
-        dir_entries += padded + struct.pack("<ii", offset, len(payloads[i]));
-        body += payloads[i];
-        offset += len(payloads[i]);
-    }
-    header = b"PACK" + struct.pack("<ii", offset, len(dir_entries));
-    return header + body + dir_entries;
-}
-
+def build_pak(names: list[str], payloads: list[bytes]) -> bytes;
 
 test "parses a synthetic pak directory" {
     data = build_pak(
@@ -48,9 +15,7 @@ test "parses a synthetic pak directory" {
 }
 
 test "payloads survive byte-exact, embedded NULs included" {
-    data = build_pak(
-        ["gfx/palette.lmp", "maps/e1m1.bsp"], [b"\x00\x01\x02rgb", b"BSP\x00DATA"],
-    );
+    data = build_pak(["gfx/palette.lmp", "maps/e1m1.bsp"], [b"\x00\x01\x02rgb", b"BSP\x00DATA"]);
     pak = parse_pak(data);
     assert pak.read_file("gfx/palette.lmp") == b"\x00\x01\x02rgb";
     assert pak.read_file("maps/e1m1.bsp") == b"BSP\x00DATA";
@@ -147,9 +112,7 @@ test "open_pak reads an archive from disk" {
 }
 
 test "PAK lookup ignores case while preserving directory spelling" {
-    pak = parse_pak(
-        build_pak(["textures/e1u1/wgrate1_4.wal", "MAPS/TEST.BSP"], [b"WAL", b"BSP"])
-    );
+    pak = parse_pak(build_pak(["textures/e1u1/wgrate1_4.wal", "MAPS/TEST.BSP"], [b"WAL", b"BSP"]));
     assert pak.has_file("textures/e1u1/wGRATE1_4.wal");
     assert pak.read_file("textures/e1u1/wGRATE1_4.wal") == b"WAL";
     assert pak.read_file("maps/test.bsp") == b"BSP";

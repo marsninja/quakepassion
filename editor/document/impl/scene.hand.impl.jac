@@ -1,6 +1,3 @@
-"""Brushes handed from one entity to another that is already in the
-document. Declarations live in scene.jac."""
-
 impl Scene.hand_selection(taker: Item) -> int {
     step = Step(label="Hand to " + taker.title());
     for solid in self.selected_solids() {

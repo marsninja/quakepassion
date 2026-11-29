@@ -1,6 +1,3 @@
-"""A game played from the studio held still and stepped, and how the level
-is built. Declarations live in studio.jac."""
-
 impl Studio.play_command(args: list[str]) {
     name = args[0];
     app = self.app;
@@ -14,11 +11,24 @@ impl Studio.play_command(args: list[str]) {
         at = app.player.pos;
         built_now = self.live;
         print(
-            "studio: play playing=" + ("1" if self.playing else "0") + " held=" + ("1" if self.holding else "0")
-                + " owed=" + str(self.steps_owed) + " player=" + str(round(at.x, 1)) + "," + str(round(at.y, 1))
-                + "," + str(round(at.z, 1)) + " made=" + str(built_now.brushes if built_now is not None else 0)
-                + " drawn=" + str(app.last_drawn)
-                + " doors=" + ",".join([door.state for door in [app.world->:HasDoor:->][?:Door]])
+            "studio: play playing="
+                + ("1" if self.playing else "0")
+                + " held="
+                + ("1" if self.holding else "0")
+                + " owed="
+                + str(self.steps_owed)
+                + " player="
+                + str(round(at.x, 1))
+                + ","
+                + str(round(at.y, 1))
+                + ","
+                + str(round(at.z, 1))
+                + " made="
+                + str(built_now.brushes if built_now is not None else 0)
+                + " drawn="
+                + str(app.last_drawn)
+                + " doors="
+                + ",".join([door.state for door in [app.world ->:HasDoor:->][?:Door]]),
         );
         return;
     }
@@ -28,7 +38,6 @@ impl Studio.play_command(args: list[str]) {
     }
     if name == "ed_fire" {
         wanted = args[1] if len(args) > 1 else "";
-        # The level's entities of that name, and the signals that stand for them.
         entities = app.level.bsp.entities;
         named: list[int] = [];
         for index in range(len(entities)) {
@@ -37,7 +46,7 @@ impl Studio.play_command(args: list[str]) {
             }
         }
         count = 0;
-        for signal in [app.world->:HasSignal:->][?:Signal] {
+        for signal in [app.world ->:HasSignal:->][?:Signal] {
             meant = False;
             for index in signal.entities {
                 if index in named {
@@ -45,13 +54,16 @@ impl Studio.play_command(args: list[str]) {
                 }
             }
             if meant and not signal.killed {
-                # As if something that targets it had gone off.
                 signal spawn Fire(emit=False, inventory=app.player.inventory);
                 count += 1;
             }
         }
         print("studio: fired " + wanted + " " + str(count));
-        self.say("Fired " + wanted + " (" + str(count) + ")" if count else "ed_fire: nothing here is named " + wanted);
+        self.say(
+            "Fired " + wanted + " (" + str(count) + ")"
+                if count
+                else "ed_fire: nothing here is named " + wanted,
+        );
         return;
     }
     if name == "ed_pause" {
@@ -61,7 +73,9 @@ impl Studio.play_command(args: list[str]) {
         }
         self.holding = on;
         self.steps_owed = 0;
-        app.show_notice("Held still - ed_tick moves time on, ed_pause lets it run" if on else "Running");
+        app.show_notice(
+            "Held still - ed_tick moves time on, ed_pause lets it run" if on else "Running"
+        );
         return;
     }
     count = 1;
@@ -84,11 +98,16 @@ impl Studio.build_mode_command(scene: Scene, args: list[str]) -> bool {
         } elif wanted == "planes" {
             self.vis_cell = BAKE_BY_PLANES;
             self.say(
-                "The level is cut by its brushes' own planes into leaves joined by portals, the outside filled and buried faces left out; each drawing what it can see"
+                "The level is cut by its brushes' own planes into leaves joined by portals, the "
+                "outside filled and buried faces left out; each drawing what it can see",
             );
         } elif wanted.isdigit() and int(wanted) >= 32 {
             self.vis_cell = float(int(wanted));
-            self.say("The level is cut into cells up to " + wanted + " wide, each drawing what it can see");
+            self.say(
+                "The level is cut into cells up to "
+                    + wanted
+                    + " wide, each drawing what it can see",
+            );
         } else {
             self.say("ed_bake [planes|cell|off]: a cell is 32 units wide or more");
             return True;
@@ -108,33 +127,51 @@ impl Studio.build_mode_command(scene: Scene, args: list[str]) -> bool {
         self.lit = False;
         self.keep_settings();
     } elif how == "fresh" {
-        # Nothing built before is taken on trust.
         self.built_copies = [];
     } elif how == "background" {
         word = args[2] if len(args) > 2 else "";
-        self.light_background = (not self.light_background) if word not in ["on", "off"] else word == "on";
+        self.light_background = (not self.light_background)
+            if word not in ["on", "off"]
+            else word == "on";
         self.keep_settings();
         print("studio: build background=" + ("1" if self.light_background else "0"));
         self.say(
-            "Light is baked a slice a frame while the studio goes on (the level is shown unlit until it is done)"
-            if self.light_background
-            else "Light is baked before the level is shown"
+            "Light is baked a slice a frame while the studio goes on (the level is shown unlit "
+            "until it is done)"
+                if self.light_background
+                else "Light is baked before the level is shown",
         );
         return True;
     } elif how == "cancel" {
         task = self.light_task;
         self.light_task = None;
         print("studio: build cancelled=" + ("1" if task is not None else "0"));
-        self.say("The light under way was given up: the level stays unlit until it is built again" if task is not None else "No light is being baked");
+        self.say(
+            "The light under way was given up: the level stays unlit until it is built again"
+                if task is not None
+                else "No light is being baked",
+        );
         return True;
     } elif how {
         self.say("ed_build [full|quick|flat|fresh] | background [on|off] | cancel");
         return True;
     }
-    # Built again whatever has changed.
     self.built_geometry = -1;
     self.say(
-        "Building" + (" lit finely" if how == "full" else (" lit coarsely" if how == "quick" else (" without light" if how == "flat" else (" from nothing" if how == "fresh" else " again"))))
+        "Building"
+            + (
+                " lit finely"
+                    if how == "full"
+                    else (
+                        " lit coarsely"
+                            if how == "quick"
+                            else (
+                                " without light"
+                                    if how == "flat"
+                                    else (" from nothing" if how == "fresh" else " again")
+                            )
+                    )
+            ),
     );
     return True;
 }

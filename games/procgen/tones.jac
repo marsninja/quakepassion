@@ -1,15 +1,3 @@
-"""How the games' own surfaces are toned, family by family: for each game
-and each family of wall picture, the median colour,
-lightness spread and saturation of the game's own pictures of that family.
-The generator's pictures are graded to these (games/procgen/image.jac
-graded) so a family reads as the game's does: Quake II's metal as dark and
-muted as Quake II's, not as bright as a recipe left it.
-
-Each entry is a median over a whole family, never one picture's; the values were measured from the games' archives with the
-comparison tools and are kept here as numbers: red, green, blue (0-1), luma
-standard deviation, mean saturation."""
-
-"""(red, green, blue, spread, saturation) for each family of each game."""
 glob FAMILY_TONES: dict[str, dict[str, list[float]]] = {
     "q1": {
         "blank": [0.324, 0.294, 0.276, 0.300, 0.016],
@@ -28,7 +16,7 @@ glob FAMILY_TONES: dict[str, dict[str, list[float]]] = {
         "stone": [0.198, 0.142, 0.093, 0.052, 0.020],
         "tech": [0.253, 0.165, 0.100, 0.066, 0.017],
         "tile": [0.238, 0.180, 0.096, 0.046, 0.016],
-        "wood": [0.251, 0.160, 0.085, 0.046, 0.016]
+        "wood": [0.251, 0.160, 0.085, 0.046, 0.016],
     },
     "q2": {
         "blank": [0.600, 0.214, 0.000, 0.122, 0.107],
@@ -50,7 +38,7 @@ glob FAMILY_TONES: dict[str, dict[str, list[float]]] = {
         "stone": [0.155, 0.122, 0.094, 0.048, 0.015],
         "tech": [0.149, 0.111, 0.084, 0.064, 0.022],
         "trim": [0.126, 0.121, 0.115, 0.029, 0.009],
-        "water": [0.179, 0.153, 0.125, 0.039, 0.016]
+        "water": [0.179, 0.153, 0.125, 0.039, 0.016],
     },
     "q3": {
         "blank": [0.126, 0.112, 0.119, 0.032, 0.003],
@@ -70,27 +58,24 @@ glob FAMILY_TONES: dict[str, dict[str, list[float]]] = {
         "tech": [0.250, 0.209, 0.174, 0.114, 0.011],
         "teleport": [0.744, 0.739, 0.953, 0.091, 0.031],
         "trim": [0.261, 0.224, 0.203, 0.079, 0.010],
-        "wood": [0.239, 0.178, 0.148, 0.125, 0.019]
-    }
+        "wood": [0.239, 0.178, 0.148, 0.125, 0.019],
+    },
 };
+def family_tone(game: str, family: str) -> list[float];
 
-"""The tone a family of `game` is graded to; [] when the game's own
-pictures of that family were too few to say."""
-def family_tone(game: str, family: str) -> list[float] {
-    return FAMILY_TONES.get(game, {}).get(family, []);
-}
-
-"""Quake III's added pictures, as medians of the game's own: (mean luma,
-mean saturation) of those on walls (lamps' glows, screens; 186) and of its
-effects (sprites, weapon hits, flares; 156)."""
 glob GLOW_TONES: dict[str, list[float]] = {"wall": [0.057, 0.023], "effect": [0.088, 0.032]};
 
-
-"""The games' creature and weapon skins, as the median of the painted parts
-of each (the black room round a skin's pieces left out): (red, green,
-blue, spread, saturation). From q1 creature/weapon 16/20, q2 creature/weapon 49/25, q3 creature/weapon 289/44 skins."""
 glob SKIN_TONES: dict[str, dict[str, list[float]]] = {
-    "q1": {"character": [0.261, 0.161, 0.106, 0.096, 0.030], "weapon": [0.186, 0.116, 0.139, 0.105, 0.064]},
-    "q2": {"character": [0.181, 0.133, 0.101, 0.078, 0.027], "weapon": [0.183, 0.150, 0.129, 0.082, 0.022]},
-    "q3": {"character": [0.363, 0.220, 0.218, 0.143, 0.053], "weapon": [0.305, 0.261, 0.188, 0.119, 0.026]}
+    "q1": {
+        "character": [0.261, 0.161, 0.106, 0.096, 0.030],
+        "weapon": [0.186, 0.116, 0.139, 0.105, 0.064],
+    },
+    "q2": {
+        "character": [0.181, 0.133, 0.101, 0.078, 0.027],
+        "weapon": [0.183, 0.150, 0.129, 0.082, 0.022],
+    },
+    "q3": {
+        "character": [0.363, 0.220, 0.218, 0.143, 0.053],
+        "weapon": [0.305, 0.261, 0.188, 0.119, 0.026],
+    },
 };

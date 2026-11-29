@@ -1,27 +1,5 @@
 import struct;
-import from engine.formats.q2.model { parse_md2, parse_pcx }
-import from engine.formats.animated { pose }
-
-# A single triangle, separate UV indices, and two differently transformed frames.
-def md2_fixture() -> bytes {
-    header = b"IDP2"
-        + struct.pack(
-            "<16i", 8, 8, 8, 52, 1, 3, 3, 1, 0, 2, 68, 132, 144, 156, 260, 260
-        );
-    skin = b"skin.pcx" + bytes(56);
-    coords = struct.pack("<6h", 0, 0, 7, 0, 0, 7);
-    triangle = struct.pack("<6H", 0, 1, 2, 2, 0, 1);
-    points = bytes([0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0]);
-    first = struct.pack("<6f", 1.0, 1.0, 1.0, 0.0, 0.0, 0.0)
-        + b"first"
-        + bytes(11)
-        + points;
-    second = struct.pack("<6f", 2.0, 2.0, 2.0, 10.0, 0.0, 0.0)
-        + b"second"
-        + bytes(10)
-        + points;
-    return header + skin + coords + triangle + first + second;
-}
+def md2_fixture -> bytes;
 
 test "MD2 frames interpolate and UV indices preserve seams" {
     model = parse_md2(md2_fixture());
@@ -36,10 +14,7 @@ test "MD2 frames interpolate and UV indices preserve seams" {
 
 test "MD2 rejects bad indices and truncated frame tables" {
     original = md2_fixture();
-    for data in [
-        original[:144] + struct.pack("<H", 3) + original[146:],
-        original[:-1]
-    ] {
+    for data in [original[:144] + struct.pack("<H", 3) + original[146:], original[:-1]] {
         failed = False;
         try {
             parse_md2(data);
@@ -50,20 +25,7 @@ test "MD2 rejects bad indices and truncated frame tables" {
     }
 }
 
-def pcx_fixture(encoded: bytes) -> bytes {
-    # Three visible pixels per row, a fourth padding byte, two scanlines.
-    header = bytes([10, 5, 1, 8])
-        + struct.pack("<4H", 0, 0, 2, 1)
-        + bytes(53)
-        + bytes([1])
-        + struct.pack("<H", 4)
-        + bytes(60);
-    palette: list[int] = [];
-    for i in range(256) {
-        palette.extend([i, i, i]);
-    }
-    return header + encoded + bytes([12]) + bytes(palette);
-}
+def pcx_fixture(encoded: bytes) -> bytes;
 
 test "PCX run decoding strips scanline padding" {
     texture = parse_pcx(pcx_fixture(bytes([194, 7, 8, 0, 1, 2, 3, 0])), "fixture");
@@ -84,48 +46,7 @@ test "PCX rejects zero runs scanline overflow and truncated input" {
     }
 }
 
-import from engine.formats.q1.model { parse_mdl }
-import from engine.formats.q3.model { parse_md3 }
-
-def mdl_fixture() -> bytes {
-    header = b"IDPO"
-        + struct.pack(
-            "<i10f8if",
-            6,
-            1.0,
-            1.0,
-            1.0,
-            0.0,
-            0.0,
-            0.0,
-            1.0,
-            0.0,
-            0.0,
-            0.0,
-            1,
-            2,
-            2,
-            3,
-            1,
-            1,
-            0,
-            0,
-            1.0
-        );
-    skins = struct.pack("<2i2f", 1, 2, 0.1, 0.2) + bytes([0, 1, 2, 3, 3, 2, 1, 0]);
-    coords = struct.pack("<9i", 32, 0, 0, 0, 1, 0, 0, 0, 1);
-    triangle = struct.pack("<4i", 0, 0, 1, 2);
-    group = struct.pack("<2i", 1, 2) + bytes(8) + struct.pack("<2f", 0.1, 0.2);
-    first = bytes(8)
-        + b"idle"
-        + bytes(12)
-        + bytes([0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0]);
-    second = bytes(8)
-        + b"move"
-        + bytes(12)
-        + bytes([0, 0, 0, 0, 4, 0, 0, 0, 0, 4, 0, 0]);
-    return header + skins + coords + triangle + group + first + second;
-}
+def mdl_fixture -> bytes;
 
 test "MDL grouped frames skins and back-facing seams survive adaptation" {
     model = parse_mdl(mdl_fixture(), bytes(768));
@@ -137,27 +58,7 @@ test "MDL grouped frames skins and back-facing seams survive adaptation" {
     assert pose(mesh, 0, 1, 0.5)[1].x == 3.0;
 }
 
-def md3_fixture() -> bytes {
-    header = b"IDP3"
-        + struct.pack("<i", 15)
-        + bytes(64)
-        + struct.pack("<9i", 0, 1, 1, 1, 0, 108, 164, 276, 512);
-    frame = bytes(40) + b"idle" + bytes(12);
-    tag = b"tag_weapon"
-        + bytes(54)
-        + struct.pack(
-            "<12f", 1.0, 2.0, 3.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0
-        );
-    surface = b"IDP3"
-        + b"body"
-        + bytes(60)
-        + struct.pack("<10i", 0, 1, 1, 3, 1, 108, 120, 188, 212, 236);
-    triangle = struct.pack("<3i", 0, 1, 2);
-    shader = b"models/test" + bytes(53) + bytes(4);
-    uv = struct.pack("<6f", 0.0, 0.0, 1.0, 0.0, 0.0, 1.0);
-    vertices = struct.pack("<12h", -64, 0, 0, 0, 64, 0, 0, 0, 0, 64, 0, 0);
-    return header + frame + tag + surface + triangle + shader + uv + vertices;
-}
+def md3_fixture -> bytes;
 
 test "MD3 surfaces signed coordinates and attachment axes decode" {
     model = parse_md3(md3_fixture());
@@ -198,8 +99,6 @@ test "MD3 tag-only models remain valid attachment animation" {
     assert not model.surfaces and model.tags[0].tags[0].name == "tag_weapon";
 }
 
-import from engine.formats.q2.sprite { parse_sp2 }
-
 test "SP2 validates frame dimensions pivots images and truncated tables" {
     data = b"IDS2"
         + struct.pack("<2i", 2, 1)
@@ -214,7 +113,7 @@ test "SP2 validates frame dimensions pivots images and truncated tables" {
     for invalid in [
         data[:-1],
         data[:4] + struct.pack("<i", 3) + data[8:],
-        data[:12] + struct.pack("<i", 0) + data[16:]
+        data[:12] + struct.pack("<i", 0) + data[16:],
     ] {
         rejected = False;
         try {

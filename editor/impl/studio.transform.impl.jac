@@ -1,6 +1,3 @@
-"""The studio's turn and size handles, the pivot, inflating and the texture
-lock. Declarations live in studio.jac."""
-
 def:priv turn_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in words {
@@ -13,7 +10,6 @@ def:priv turn_numbers(words: list[str]) -> list[float] {
     return found;
 }
 
-"""A factor a dragged size handle may leave: in quarters, or freely."""
 def:priv size_factor(raw: float, free: bool) -> float {
     if free {
         return max(0.05, float(round(raw * 100.0)) / 100.0);
@@ -21,9 +17,8 @@ def:priv size_factor(raw: float, free: bool) -> float {
     return max(0.25, float(round(raw * 4.0)) / 4.0);
 }
 
-"""Where around a ring a line of sight meets the ring's plane, as an angle
-from `across` toward `over`. None when the line runs along the plane."""
-def:priv ring_angle(line: list[Vec3], middle: Vec3, axis: Vec3, across: Vec3, over: Vec3) -> float | None {
+def:priv ring_angle(line: list[Vec3], middle: Vec3, axis: Vec3, across: Vec3, over: Vec3) -> float
+    | None {
     closing = line[1].dot(axis);
     if abs(closing) < 0.0001 {
         return None;
@@ -39,7 +34,6 @@ def:priv factor_words(value: float) -> str {
 
 impl Studio.pivot_for(scene: Scene) -> Vec3 | None {
     if self.pivot_set and scene.picks != self.pivot_picks {
-        # A pivot set by hand lasts as long as the selection it was set for.
         self.pivot_set = False;
     }
     if self.pivot_set {
@@ -73,14 +67,10 @@ impl Studio.transform_handles(scene: Scene) -> list[tuple[int, Vec3]] {
         return found;
     }
     arm = self.arm_of(middle);
-    # The rings and the boxes go by the same axes as the arrows: the world's,
-    # the selection's own, or the view's. Kept while a handle is held, so
-    # that what is dragged does not change what it is dragged along.
     if not self.resizing or len(self.gizmo_ways) != 3 {
         self.gizmo_ways = self.gizmo_basis(scene);
     }
     if self.gizmo == "turn" {
-        # A ring seen edge on cannot be turned by: only those that face the view.
         sightline = self.camera.forward();
         if self.camera.span <= 0.0 and self.camera.eye.sub(middle).length() > 0.001 {
             sightline = middle.sub(self.camera.eye).normalized();
@@ -94,9 +84,12 @@ impl Studio.transform_handles(scene: Scene) -> list[tuple[int, Vec3]] {
         for along in range(3) {
             found.append((920 + along, middle.add(self.gizmo_way(along).scale(arm))));
         }
-        found.append(
-            (923, middle.add(self.gizmo_way(0).add(self.gizmo_way(1)).add(self.gizmo_way(2)).scale(arm * 0.55)))
-        );
+        found.append((
+            923,
+            middle.add(
+                self.gizmo_way(0).add(self.gizmo_way(1)).add(self.gizmo_way(2)).scale(arm * 0.55)
+            ),
+        ));
     }
     found.append((930, middle));
     return found;
@@ -105,7 +98,9 @@ impl Studio.transform_handles(scene: Scene) -> list[tuple[int, Vec3]] {
 impl Studio.dragged_point(point: Vec3, middle: Vec3) -> Vec3 {
     held = self.resize_side;
     if held >= 950 and held <= 958 {
-        return point_remapped(point, self.box_pull.pivot, self.box_pull.change).add(self.box_pull.move);
+        return point_remapped(point, self.box_pull.pivot, self.box_pull.change).add(
+            self.box_pull.move
+        );
     }
     if held >= 920 and held <= 923 {
         if not world_ways(self.gizmo_ways) {
@@ -117,7 +112,9 @@ impl Studio.dragged_point(point: Vec3, middle: Vec3) -> Vec3 {
         );
     }
     if held >= 910 and held <= 912 {
-        return middle.add(spun_about(point.sub(middle), self.gizmo_way(held - 910), math.radians(self.turn_by)));
+        return middle.add(
+            spun_about(point.sub(middle), self.gizmo_way(held - 910), math.radians(self.turn_by))
+        );
     }
     return point;
 }
@@ -146,18 +143,18 @@ impl Studio.drag_transform(scene: Scene, x: int, y: int, free: bool) {
     }
     view = self.view_area();
     if held == 930 {
-        # The pivot itself goes where it is dragged, in the plane facing the view.
-        gone = self.on_view_plane(x, y, middle).sub(self.on_view_plane(self.press_x, self.press_y, middle));
+        gone = self.on_view_plane(x, y, middle).sub(
+            self.on_view_plane(self.press_x, self.press_y, middle)
+        );
         notch = 1.0 if free else self.grid;
         self.corner_by = Vec3(
             x=float(round(gone.x / notch)) * notch,
             y=float(round(gone.y / notch)) * notch,
-            z=float(round(gone.z / notch)) * notch
+            z=float(round(gone.z / notch)) * notch,
         );
         return;
     }
     if held == 923 {
-        # All three at once: to the right and up grows, to the left and down shrinks.
         every = size_factor(1.0 + float((x - self.press_x) - (y - self.press_y)) / 120.0, free);
         self.size_by = Vec3(x=every, y=every, z=every);
         return;
@@ -176,18 +173,21 @@ impl Studio.drag_transform(scene: Scene, x: int, y: int, free: bool) {
         if length < 1.0 {
             return;
         }
-        # As far as the pointer has gone along the arm as seen, in arms.
         pulled = (float(x - self.press_x) * run + float(y - self.press_y) * rise) / length;
         one = size_factor(1.0 + pulled, free);
         self.size_by = Vec3(
-            x=one if held == 920 else 1.0, y=one if held == 921 else 1.0, z=one if held == 922 else 1.0
+            x=one if held == 920 else 1.0,
+            y=one if held == 921 else 1.0,
+            z=one if held == 922 else 1.0,
         );
         return;
     }
     about = self.gizmo_way(held - 910);
     across = self.gizmo_way((held - 910 + 1) % 3);
     over = about.cross(across);
-    began = ring_angle(self.camera.sight(view, self.press_x, self.press_y), middle, about, across, over);
+    began = ring_angle(
+        self.camera.sight(view, self.press_x, self.press_y), middle, about, across, over
+    );
     now = ring_angle(self.camera.sight(view, x, y), middle, about, across, over);
     if began is None or now is None {
         return;
@@ -209,11 +209,11 @@ impl Studio.transform_words(scene: Scene) -> str {
         return self.depth_order();
     }
     if held >= 940 and held <= 942 {
-        # The way it faces, how far it lights, or how wide its cone is, as the drag left it.
         if self.turn_by < 0.0 {
             return "";
         }
-        return ["ed_set angle ", "ed_set light ", "ed_set _cone "][held - 940] + str(int(round(self.turn_by)));
+        return ["ed_set angle ", "ed_set light ", "ed_set _cone "][held - 940]
+            + str(int(round(self.turn_by)));
     }
     if held >= 950 and held <= 958 {
         return self.box_words();
@@ -226,8 +226,9 @@ impl Studio.transform_words(scene: Scene) -> str {
             return "";
         }
         if not world_ways(self.gizmo_ways) {
-            # About a way that is not one of the world's: the change itself, as nine numbers.
-            return "ed_linear " + linear_text(linear_about(self.gizmo_way(held - 910), self.turn_by)) + " Turn";
+            return "ed_linear "
+                + linear_text(linear_about(self.gizmo_way(held - 910), self.turn_by))
+                + " Turn";
         }
         return "ed_rotate " + factor_words(self.turn_by) + " " + ["x", "y", "z"][held - 910];
     }
@@ -239,14 +240,24 @@ impl Studio.transform_words(scene: Scene) -> str {
         if not world_ways(self.gizmo_ways) {
             return "ed_linear " + linear_text(linear_along(self.gizmo_ways, factors)) + " Stretch";
         }
-        return "ed_resize " + factor_words(factors.x) + " " + factor_words(factors.y) + " " + factor_words(factors.z);
+        return "ed_resize "
+            + factor_words(factors.x)
+            + " "
+            + factor_words(factors.y)
+            + " "
+            + factor_words(factors.z);
     }
     middle = self.turn_hub(scene);
     if held != 930 or middle is None or self.corner_by.length() == 0.0 {
         return "";
     }
     placed = middle.add(self.corner_by);
-    return "ed_pivot " + factor_words(placed.x) + " " + factor_words(placed.y) + " " + factor_words(placed.z);
+    return "ed_pivot "
+        + factor_words(placed.x)
+        + " "
+        + factor_words(placed.y)
+        + " "
+        + factor_words(placed.z);
 }
 
 impl Studio.draw_transform_preview(scene: Scene) {
@@ -279,7 +290,7 @@ impl Studio.draw_transform_preview(scene: Scene) {
                 wire_line(
                     self.dragged_point(outline[index], middle),
                     self.dragged_point(outline[(index + 1) % corners], middle),
-                    tone
+                    tone,
                 );
             }
         }
@@ -314,7 +325,6 @@ impl Studio.draw_transform_handles(scene: Scene, area: Rect) {
     tones = [ink(0xe5484d), ink(0x4cc38a), ink(0x5b8def)];
     arm = self.arm_of(middle);
     held = self.resize_side if self.resizing else -1;
-    # How far down the view the handles reach, so what a drag says goes under them.
     lowest = centre[1];
     for (index, spot) in self.transform_handles(scene) {
         if index == 930 {
@@ -324,19 +334,17 @@ impl Studio.draw_transform_handles(scene: Scene, area: Rect) {
         at = self.camera.project(area, shown_at);
         rest = self.camera.project(area, spot);
         if rest is not None {
-            # A ring reaches as far below the middle as its knob is from it.
             lowest = max(
                 lowest,
                 max(rest[1], centre[1] + abs(rest[0] - centre[0]) + abs(rest[1] - centre[1]))
-                if index <= 912
-                else rest[1]
+                    if index <= 912
+                    else rest[1],
             );
         }
         if at is not None {
             lowest = max(lowest, at[1]);
         }
         if index >= 910 and index <= 912 {
-            # The ring the knob runs round.
             about = self.gizmo_way(index - 910);
             across = self.gizmo_way((index - 910 + 1) % 3);
             over = about.cross(across);
@@ -345,7 +353,9 @@ impl Studio.draw_transform_handles(scene: Scene, area: Rect) {
                 angle = float(part) * math.pi / 24.0;
                 on_ring = self.camera.project(
                     area,
-                    middle.add(across.scale(arm * math.cos(angle))).add(over.scale(arm * math.sin(angle)))
+                    middle.add(across.scale(arm * math.cos(angle))).add(
+                        over.scale(arm * math.sin(angle))
+                    ),
                 );
                 if on_ring is not None and before is not None {
                     canvas.line(before[0], before[1], on_ring[0], on_ring[1], tones[index - 910]);
@@ -357,10 +367,15 @@ impl Studio.draw_transform_handles(scene: Scene, area: Rect) {
             }
         } elif at is not None {
             if index != 923 and abs(at[0] - centre[0]) + abs(at[1] - centre[1]) < 6 {
-                # An arm seen end on has no handle to take hold of.
                 continue;
             }
-            canvas.line(centre[0], centre[1], at[0], at[1], tones[index - 920] if index < 923 else canvas.theme.text);
+            canvas.line(
+                centre[0],
+                centre[1],
+                at[0],
+                at[1],
+                tones[index - 920] if index < 923 else canvas.theme.text,
+            );
         }
         if at is None {
             continue;
@@ -368,7 +383,6 @@ impl Studio.draw_transform_handles(scene: Scene, area: Rect) {
         grabbed = held == index;
         tone = canvas.theme.text if index == 923 else tones[(index - 910) % 10];
         if index >= 920 {
-            # A size handle is a box; a turn handle a smaller one on its ring.
             box = Rect(x=at[0] - 5, y=at[1] - 5, w=11, h=11);
             canvas.fill(box, canvas.theme.accent if grabbed else tone);
             canvas.outline(box, canvas.theme.header);
@@ -378,7 +392,6 @@ impl Studio.draw_transform_handles(scene: Scene, area: Rect) {
             canvas.outline(knob, canvas.theme.header);
         }
     }
-    # The pivot: a small cross, where everything turns and stretches about.
     hub_at = self.camera.project(area, middle.add(self.corner_by) if held == 930 else middle);
     if hub_at is not None {
         mark = canvas.theme.accent if held == 930 or self.pivot_set else canvas.theme.text;
@@ -390,11 +403,20 @@ impl Studio.draw_transform_handles(scene: Scene, area: Rect) {
     if held >= 910 and held <= 912 {
         words = str(int(round(self.turn_by))) + " degrees";
     } elif held >= 920 and held <= 923 {
-        words = "x " + factor_words(self.size_by.x) + "  y " + factor_words(self.size_by.y) + "  z "
+        words = "x "
+            + factor_words(self.size_by.x)
+            + "  y "
+            + factor_words(self.size_by.y)
+            + "  z "
             + factor_words(self.size_by.z);
     } elif held == 930 {
         moved_to = middle.add(self.corner_by);
-        words = "pivot " + str(int(moved_to.x)) + " " + str(int(moved_to.y)) + " " + str(int(moved_to.z));
+        words = "pivot "
+            + str(int(moved_to.x))
+            + " "
+            + str(int(moved_to.y))
+            + " "
+            + str(int(moved_to.z));
     }
     if words {
         wide = canvas.text_width(words, canvas.theme.small) + 8;
@@ -411,20 +433,22 @@ impl Studio.transform_command(scene: Scene, args: list[str]) -> bool {
         if len(args) > 1 and args[1] in kinds {
             self.gizmo = args[1];
         } elif len(args) > 1 and args[1] == "next" {
-            self.gizmo = kinds[(kinds.index(self.gizmo) + 1) % len(kinds)] if self.gizmo in kinds else "move";
+            self.gizmo = kinds[(kinds.index(self.gizmo) + 1) % len(kinds)]
+                if self.gizmo in kinds
+                else "move";
         } else {
             self.say("ed_gizmo <move|turn|size|box|next>");
             return True;
         }
         self.say(
             (
-                "One handle: its middle moves, its corners turn (Shift sizes), its edges shear and size"
-                if self.gizmo == "box"
-                else "Handles that " + self.gizmo
+                "One handle: its middle moves, its corners turn (Shift sizes), its edges shear and "
+                "size"
+                    if self.gizmo == "box"
+                    else "Handles that " + self.gizmo
             )
-                + (" (in brush mode, 1)" if self.mode != "brush" else "")
+                + (" (in brush mode, 1)" if self.mode != "brush" else ""),
         );
-        # The inspector's own choice of handles follows.
         self.seen_revision = -1;
         return True;
     }
@@ -433,14 +457,17 @@ impl Studio.transform_command(scene: Scene, args: list[str]) -> bool {
         if word == "lock" {
             which = args[2].lower() if len(args) > 2 else "";
             if which not in ["x", "y", "z", "off"] {
-                self.say("ed_axes lock <x|y|z|off>: keep a dragged selection to one of the axes its handles run along");
+                self.say(
+                    "ed_axes lock <x|y|z|off>: keep a dragged selection to one of the axes its "
+                    "handles run along",
+                );
                 return True;
             }
             self.axis_lock = ["x", "y", "z"].index(which) if which != "off" else -1;
             self.say(
                 "A dragged selection keeps to " + which + " of the " + self.gizmo_axes + " axes"
-                if self.axis_lock >= 0
-                else "A dragged selection moves freely"
+                    if self.axis_lock >= 0
+                    else "A dragged selection moves freely",
             );
             return True;
         }
@@ -449,22 +476,28 @@ impl Studio.transform_command(scene: Scene, args: list[str]) -> bool {
             self.say("ed_axes [world|local|view] | lock <x|y|z|off>");
             return True;
         }
-        self.gizmo_axes = word if word else kinds[(kinds.index(self.gizmo_axes) + 1) % 3];
+        self.gizmo_axes = word or kinds[(kinds.index(self.gizmo_axes) + 1) % 3];
         self.keep_settings();
         self.seen_revision = -1;
         ways = self.gizmo_basis(scene);
         print(
-            "studio: axes " + self.gizmo_axes + " " + " | ".join(
-                [str(round(way.x, 3)) + " " + str(round(way.y, 3)) + " " + str(round(way.z, 3)) for way in ways]
-            )
+            "studio: axes "
+                + self.gizmo_axes
+                + " "
+                + " | ".join([
+                    str(round(way.x, 3)) + " " + str(round(way.y, 3)) + " " + str(round(way.z, 3))
+                    for way in ways
+                ]),
         );
         self.say(
-            "The arrows run along the world's axes" if self.gizmo_axes == "world"
-            else (
-                "The arrows run along the selection's own axes (one brush's sides, or the way one entity faces)"
-                if self.gizmo_axes == "local"
-                else "The arrows run across, into and up the view"
-            )
+            "The arrows run along the world's axes"
+                if self.gizmo_axes == "world"
+                else (
+                    "The arrows run along the selection's own axes (one brush's sides, or the way "
+                    "one entity faces)"
+                        if self.gizmo_axes == "local"
+                        else "The arrows run across, into and up the view"
+                ),
         );
         return True;
     }
@@ -472,9 +505,14 @@ impl Studio.transform_command(scene: Scene, args: list[str]) -> bool {
         if len(args) == 1 {
             current = self.pivot_for(scene);
             self.say(
-                "The pivot is at " + str(int(current.x)) + " " + str(int(current.y)) + " " + str(int(current.z))
-                if current is not None
-                else "ed_pivot [x y z | middle | clear]: the selection turns about its middle"
+                "The pivot is at "
+                    + str(int(current.x))
+                    + " "
+                    + str(int(current.y))
+                    + " "
+                    + str(int(current.z))
+                    if current is not None
+                    else "ed_pivot [x y z | middle | clear]: the selection turns about its middle",
             );
             return True;
         }
@@ -499,7 +537,6 @@ impl Studio.transform_command(scene: Scene, args: list[str]) -> bool {
         }
         spot_words = str(int(target.x)) + " " + str(int(target.y)) + " " + str(int(target.z));
         if scene.set_pivot(target) {
-            # One group alone: it keeps the pivot for itself, in the document.
             self.pivot_set = False;
             self.say("The group keeps its pivot at " + spot_words);
         } else {
@@ -540,8 +577,8 @@ impl Studio.transform_command(scene: Scene, args: list[str]) -> bool {
         count = scene.inflate_selection(amount);
         self.say(
             ("Grew " if amount > 0.0 else "Shrank ") + str(count)
-            if count
-            else "No selected brush can take that"
+                if count
+                else "No selected brush can take that",
         );
         return True;
     }
@@ -556,12 +593,13 @@ impl Studio.transform_command(scene: Scene, args: list[str]) -> bool {
         self.keep_settings();
         self.say(
             (
-                "Materials go with their faces when moved, and keep to the world's axes when turned or stretched"
-                if self.tex_axis
-                else "Materials go with their faces"
+                "Materials go with their faces when moved, and keep to the world's axes when "
+                "turned or stretched"
+                    if self.tex_axis
+                    else "Materials go with their faces"
             )
-            if self.tex_lock
-            else "Materials stay where they lie as faces move"
+                if self.tex_lock
+                else "Materials stay where they lie as faces move",
         );
         return True;
     }

@@ -1,4 +1,3 @@
-"""Native os.replace must atomically replace the destination, not silently do nothing."""
 import os;
 
 with entry {

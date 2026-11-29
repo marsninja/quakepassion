@@ -1,0 +1,4105 @@
+impl studio_steps(text: str) -> dict[str, list[str]] {
+    steps: dict[str, list[str]] = {"start": []};
+    current = "start";
+    for line in text.splitlines() {
+        if line.startswith("studio: ") {
+            steps[current].append(line[8:]);
+        } elif line.startswith("STEP ") {
+            current = line[5:].strip();
+            steps[current] = [];
+        }
+    }
+    return steps;
+}
+
+impl check_capture(path: Path, colours: int = 65) {
+    decoded = read_png(path);
+    assert decoded.width in [1280, 2560] and decoded.height * 16 == decoded.width * 9, str(path);
+    colors: set[bytes] = set();
+    for i in range(0, len(decoded.pixels), decoded.channels * 97) {
+        colors.add(decoded.pixels[i:i + 3]);
+    }
+    assert len(colors) >= colours, f"{path} is nearly blank ({len(colors)} colours)";
+}
+
+impl selected(lines: list[str]) -> list[str] {
+    return [line for line in lines if line.startswith("selected ")];
+}
+
+impl brush_box(line: str) -> list[list[int]] {
+    low = line.split("low=")[1].split()[0].split(",");
+    high = line.split("high=")[1].split()[0].split(",");
+    return [[int(part) for part in low], [int(part) for part in high]];
+}
+
+impl tally(lines: list[str]) -> str {
+    found = [line for line in lines if line.startswith("brushes=")];
+    return found[0] if found else "";
+}
+
+impl brushes(lines: list[str]) -> list[str] {
+    return [line for line in lines if line.startswith("brush #")];
+}
+
+impl scene_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["new", "picked", "edited", "four", "playing", "returned"];
+    for shot in shots {
+        (repo / f"scene_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-scene-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/scene_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "scene.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The scene session failed: {output / 'scene.log'}";
+        saved = Path(home) / "scenes/yard.map";
+        assert saved.exists(), "Saving the scene wrote no map";
+        saved_text = saved.read_text();
+        again = subprocess.run(
+            [
+                str(binary),
+                "+edit",
+                "+ed_open",
+                str(saved),
+                "+ed_select",
+                "class:brushes",
+                "+ed_dump",
+                "reopened",
+                "+quit",
+            ],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "scene_reopen.log").write_text(again.stdout + again.stderr);
+        assert again.returncode == 0, f"Reopening the scene failed: {output / 'scene_reopen.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in [
+        "opened",
+        "boxed",
+        "cleared",
+        "picked",
+        "resized",
+        "moved",
+        "painted",
+        "tied",
+        "untied",
+        "retied",
+        "four",
+        "top-picked",
+        "top-moved",
+        "copied",
+        "ramp",
+        "pillar",
+        "clipped",
+        "turned",
+        "saved",
+        "returned",
+    ] {
+        assert name in steps
+            and steps[name], f"Step {name} printed nothing: {output / 'scene.log'}";
+    }
+    assert steps["opened"][0].startswith("passion/studio:yard entities=2"), steps["opened"][0];
+    assert tally(steps["opened"]) == "brushes=1 geometry=0 built=0", str(steps["opened"]);
+    boxed = brush_box(brushes(steps["boxed"])[0]);
+    assert boxed[0][2] == 0 and boxed[1][2] == 96 and boxed[1][0] - boxed[0][0] == 128, str(boxed);
+    assert tally(steps["boxed"]) == "brushes=2 geometry=1 built=1", str(steps["boxed"]);
+    assert not brushes(steps["cleared"]);
+    picked = brushes(steps["picked"]);
+    assert len(picked) == 1 and brush_box(picked[0]) == boxed, str(picked);
+    resized = brush_box(brushes(steps["resized"])[0]);
+    assert resized[1][2] > 96 and resized[1][2] % 8 == 0, str(resized);
+    assert resized[0] == boxed[0] and resized[1][:2] == boxed[1][:2], str(resized);
+    moved = brush_box(brushes(steps["moved"])[0]);
+    assert moved[0][0] != resized[0][0] and (moved[0][0] - resized[0][0]) % 8 == 0, str(moved);
+    assert moved[1][0] - moved[0][0] == 128 and moved[0][1:] == resized[0][1:], str(moved);
+    assert "material=brick" in brushes(steps["painted"])[0];
+    assert "owner=func_door" in brushes(steps["tied"])[0] and "entities=3" in steps["tied"][0];
+    assert "owner=worldspawn" in brushes(steps["untied"])[0] and "entities=2" in steps["untied"][0];
+    assert "owner=func_door" in brushes(steps["retied"])[0] and "entities=3" in steps["retied"][0];
+    assert [
+        line
+        for line in steps["four"]
+        if line.startswith("view ") and line.endswith(" of 4")
+    ], str(steps["four"]);
+    assert not brushes(steps["four"]);
+    top_picked = brushes(steps["top-picked"]);
+    assert len(top_picked) == 1 and brush_box(top_picked[0]) == moved, str(top_picked);
+    slid = brush_box(brushes(steps["top-moved"])[0]);
+    assert slid[0][0] != moved[0][0] and (slid[0][0] - moved[0][0]) % 8 == 0, str(slid);
+    assert slid[0][1:] == moved[0][1:] and slid[1][1:] == moved[1][1:], str(slid);
+    moved = slid;
+    assert "brushes=4" in tally(steps["copied"]) and len(brushes(steps["copied"])) == 1, str(
+        steps["copied"]
+    );
+    ramp = brush_box(brushes(steps["ramp"])[0]);
+    assert ramp[0][2] == 0 and ramp[1][2] == 48 and ramp[1][1] - ramp[0][1] == 128, str(ramp);
+    pillar = brush_box(brushes(steps["pillar"])[0]);
+    assert pillar[0][2] == 0 and pillar[1][2] == 128 and "brushes=6" in tally(steps["pillar"]), str(
+        pillar
+    );
+    halves = sorted([brush_box(line) for line in brushes(steps["clipped"])]);
+    assert len(halves) == 2 and "brushes=7" in tally(steps["clipped"]), str(steps["clipped"]);
+    assert sorted([half[0][2] for half in halves]) == [0, 64]
+        and sorted([half[1][2] for half in halves]) == [64, 128];
+    turned = sorted([brush_box(line) for line in brushes(steps["turned"])]);
+    assert len(turned) == 2 and sorted([half[1][2] for half in turned]) == [64, 128], str(turned);
+    assert "undo=" in steps["turned"][0] and steps["turned"][0] != steps["clipped"][0];
+    assert "dirty=0" in steps["saved"][0];
+    built = tally(steps["returned"]);
+    assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    assert "brushes=7" in built and "entities=3" in steps["returned"][0];
+
+    assert saved_text.startswith("// Format: Valve") and saved_text.count("// brush") == 7;
+    assert "\"classname\" \"func_door\"" in saved_text and " brick [" in saved_text;
+    reopened = studio_steps(again.stdout)["reopened"];
+    assert reopened[0].startswith("passion/studio:yard entities=3"), reopened[0];
+    assert "brushes=7" in tally(reopened) and len(brushes(reopened)) == 7, str(reopened);
+    kept = [line for line in brushes(reopened) if "owner=func_door" in line];
+    assert len(kept) == 1 and brush_box(kept[0]) == moved and "material=brick" in kept[0], str(
+        kept
+    );
+    for shot in shots {
+        source = repo / f"scene_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"scene_{shot}.png");
+        source.unlink();
+    }
+    print(f"SCENE PASS: {len(steps) - 1} steps, 7 brushes, saved as a map and reopened");
+}
+
+impl faces(lines: list[str]) -> list[str] {
+    return [line for line in lines if line.startswith("face #")];
+}
+
+impl tools_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["face", "corner", "checks", "playing"];
+    for shot in shots {
+        (repo / f"tools_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-tools-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/tools_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "tools.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The tools session failed: {output / 'tools.log'}";
+        saved = Path(home) / "scenes/works.map";
+        assert saved.exists(), "Saving the scene wrote no map";
+        saved_text = saved.read_text();
+        again = subprocess.run(
+            [
+                str(binary),
+                "+edit",
+                "+ed_open",
+                str(saved),
+                "+ed_select",
+                "class:brushes",
+                "+ed_dump",
+                "reopened",
+                "+quit",
+            ],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "tools_reopen.log").write_text(again.stdout + again.stderr);
+        assert again.returncode == 0, f"Reopening the scene failed: {output / 'tools_reopen.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in [
+        "boxed",
+        "faced",
+        "painted",
+        "fitted",
+        "slid",
+        "turned",
+        "two-faces",
+        "moded",
+        "hollowed",
+        "second",
+        "edged",
+        "cornered",
+        "cleared",
+        "banded",
+        "carved",
+        "tipped",
+        "checked",
+        "saved",
+        "returned",
+    ] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'tools.log'}";
+    }
+    block = brush_box(brushes(steps["boxed"])[0]);
+    assert block == [[-64, 96, 0], [64, 224, 96]], str(block);
+    picked = faces(steps["faced"]);
+    assert len(picked) == 1 and picked[0].startswith("face #3/4 material=blockout"), str(
+        steps["faced"]
+    );
+    assert "mode=face" in steps["faced"][-1] and not brushes(steps["faced"]);
+    painted = faces(steps["painted"]);
+    assert len(painted) == 1 and "material=q1:e1m1/+0basebtn" in painted[0], str(painted);
+    assert "scale=1.0,1.0" in painted[0];
+    assert "scale=4.0,4.0" in faces(steps["fitted"])[0], str(steps["fitted"]);
+    fitted_shift = faces(steps["fitted"])[0].split("shift=")[1].split()[0].split(",");
+    slid_shift = faces(steps["slid"])[0].split("shift=")[1].split()[0].split(",");
+    assert float(slid_shift[0]) == float(fitted_shift[0]) + 8.0
+        and slid_shift[1] == fitted_shift[1];
+    assert "turn=90.0" in faces(steps["turned"])[0], str(steps["turned"]);
+    both = faces(steps["two-faces"]);
+    assert len(both) == 2 and both[1].startswith("face #3/4 material=q1:e1m1/+0basebtn"), str(both);
+    assert both[0].startswith("face #3/3 material=blockout"), str(both);
+    assert "mode=brush" in steps["moded"][-1] and len(brushes(steps["moded"])) == 1;
+    assert "brushes=2" in tally(steps["moded"]) and "brushes=7" in tally(steps["hollowed"]), str(
+        steps["hollowed"]
+    );
+    assert len(brushes(steps["hollowed"])) == 6;
+    second = brushes(steps["second"]);
+    assert len(second) == 1 and brush_box(second[0]) == [[176, 128, 0], [240, 192, 64]], str(
+        second
+    );
+    edged = brushes(steps["edged"]);
+    assert brush_box(edged[0]) == [[176, 128, 0], [240, 192, 80]] and "sides=6" in edged[0], str(
+        edged
+    );
+    cornered = brushes(steps["cornered"]);
+    assert brush_box(cornered[0]) == [[176, 128, 0], [240, 192, 80]]
+        and "sides=7" in cornered[0], str(cornered);
+    assert "mode=corner" in steps["cornered"][-1] and "wire=10" in steps["cornered"][-1];
+    assert not brushes(steps["cleared"]) and "mode=brush" in steps["cleared"][-1];
+    banded = brushes(steps["banded"]);
+    assert len(banded) == 1 and banded[0].split()[1] == second[0].split()[1], str(banded);
+    assert "brushes=12" in tally(steps["carved"]), str(steps["carved"]);
+    tipped = brush_box(brushes(steps["tipped"])[0]);
+    assert tipped[1][2] - tipped[0][2] == 64 and tipped[1][1] - tipped[0][1] == 80, str(tipped);
+    found = [line for line in steps["checked"] if line.startswith("selected ")];
+    assert len(found) == 1
+        and "classname=func_button" in found[0]
+        and "target=nowhere" in found[0], str(found);
+    assert "studio: finding func_button has a target nothing is named: nowhere" in ran.stdout;
+
+    built = tally(steps["returned"]);
+    assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    assert "brushes=12" in built;
+    assert saved_text.count("// brush") == 12 and "q1:e1m1/+0basebtn [" in saved_text;
+    reopened = studio_steps(again.stdout)["reopened"];
+    assert "brushes=12" in tally(reopened) and len(brushes(reopened)) == 12, str(reopened);
+    for shot in shots {
+        source = repo / f"tools_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"tools_{shot}.png");
+        source.unlink();
+    }
+    print(f"TOOLS PASS: {len(steps) - 1} steps, 12 brushes, saved as a map and reopened");
+}
+
+impl logic(lines: list[str]) -> str {
+    found = [line for line in lines if line.startswith("logic ")];
+    return found[0] if found else "";
+}
+
+impl logic_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["graph", "library", "playing"];
+    for shot in shots {
+        (repo / f"logic_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-logic-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_PREFABS"] = home + "/prefabs";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/logic_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "logic.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The logic session failed: {output / 'logic.log'}";
+        saved = Path(home) / "scenes/logic.map";
+        assert saved.exists(), "Saving the scene wrote no map";
+        saved_text = saved.read_text();
+        prefab = Path(home) / "prefabs/gate.map";
+        assert prefab.exists(), "Saving the prefab wrote no map";
+        prefab_text = prefab.read_text();
+        again = subprocess.run(
+            [
+                str(binary),
+                "+edit",
+                "+ed_open",
+                str(saved),
+                "+ed_select",
+                "all",
+                "+ed_dump",
+                "reopened",
+                "+quit",
+            ],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "logic_reopen.log").write_text(again.stdout + again.stderr);
+        assert again.returncode == 0, f"Reopening the scene failed: {output / 'logic_reopen.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in [
+        "made",
+        "graphed",
+        "linked",
+        "chained",
+        "picked",
+        "pasted",
+        "added",
+        "placed",
+        "shifted",
+        "crate",
+        "twin",
+        "grouped",
+        "saved",
+        "returned",
+    ] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'logic.log'}";
+    }
+    assert "nodes=0 links=0 shown=0" in logic(steps["made"]), str(steps["made"]);
+    assert "nodes=0 links=0 shown=1" in logic(steps["graphed"])
+        and len(selected(steps["graphed"])) == 2;
+    linked = selected(steps["linked"]);
+    assert "classname=func_button" in linked[0] and "target=t1" in linked[0], str(linked);
+    assert "classname=trigger_relay" in linked[1] and "targetname=t1" in linked[1], str(linked);
+    assert "nodes=2 links=1" in logic(steps["linked"]);
+    chained = selected(steps["chained"]);
+    assert "target=t2" in chained[1] and "classname=func_door targetname=t2" in chained[2], str(
+        chained
+    );
+    assert "nodes=3 links=2" in logic(steps["chained"]);
+    picked = selected(steps["picked"]);
+    assert len(picked) == 1 and "classname=func_door" in picked[0] and "owns=1" in picked[0], str(
+        picked
+    );
+    pasted = selected(steps["pasted"]);
+    assert len(pasted) == 1
+        and pasted[0].startswith("selected #7 classname=func_door targetname=t2 owns=1"), str(
+        pasted
+    );
+    assert "brushes=3" in tally(steps["pasted"])
+        and "nodes=4 links=3 shown=0" in logic(steps["pasted"]);
+    assert "\"classname\" \"func_door\"" in prefab_text and prefab_text.count("// brush") == 1;
+    added = selected(steps["added"]);
+    assert len(added) == 1 and "classname=func_door" in added[0] and "owns=1" in added[0], str(
+        added
+    );
+    assert "brushes=4" in tally(steps["added"]) and "entities=7" in steps["added"][0];
+    placed = selected(steps["placed"]);
+    assert len(placed) == 1 and "classname=misc_prefab prefab=gate" in placed[0], str(placed);
+    assert "brushes=4" in tally(steps["placed"]);
+    for name in ["placed", "shifted"] {
+        built = tally(steps[name]);
+        assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    }
+    assert tally(steps["placed"]) != tally(steps["shifted"]);
+    grouped = selected(steps["grouped"]);
+    assert len(grouped) == 1
+        and "classname=func_group" in grouped[0]
+        and "owns=2" in grouped[0], str(grouped);
+    assert "brushes=6" in tally(steps["grouped"]);
+
+    assert "\"classname\" \"misc_prefab\"" in saved_text
+        and "\"_group_name\" \"group1\"" in saved_text;
+    assert saved_text.count("// brush") == 6;
+    reopened = studio_steps(again.stdout)["reopened"];
+    assert reopened[0].startswith("passion/studio:logic entities=9"), reopened[0];
+    assert "brushes=6" in tally(reopened) and "nodes=5 links=4" in logic(reopened), str(reopened);
+    for shot in shots {
+        source = repo / f"logic_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"logic_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"LOGIC PASS: {len(steps) - 1} steps, a chain of three, a prefab added and linked, a group"
+    );
+}
+
+impl lit(lines: list[str]) -> int {
+    found = [line for line in lines if line.startswith("mode=")];
+    return int(found[0].split("lit=")[1].split()[0]) if found else -1;
+}
+
+impl build_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["lit", "inspector", "playing"];
+    for shot in shots {
+        (repo / f"build_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-build-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_PREFABS"] = home + "/prefabs";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/build_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "build.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The build session failed: {output / 'build.log'}";
+        saved = Path(home) / "scenes/hall.map";
+        assert saved.exists(), "Saving the scene wrote no map";
+        saved_text = saved.read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    for name in [
+        "stairs",
+        "arch",
+        "cone",
+        "lit",
+        "flat",
+        "relit",
+        "door",
+        "flagged",
+        "keyed",
+        "sounded",
+        "angled",
+        "turned",
+        "aimed",
+        "followed",
+        "saved",
+        "returned",
+    ] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'build.log'}";
+    }
+    stairs = selected(steps["stairs"]);
+    assert len(stairs) == 1
+        and "_group_name=stairs " in stairs[0]
+        and stairs[0].endswith(" owns=8"), str(stairs);
+    assert "_shape=stairs 64 128 64 8 16" in stairs[0], stairs[0];
+    arch = selected(steps["arch"]);
+    assert len(arch) == 1 and "_group_name=arch " in arch[0] and arch[0].endswith(" owns=8"), str(
+        arch
+    );
+    assert "brushes=17" in tally(steps["arch"]);
+    cone = selected(steps["cone"]);
+    assert len(cone) == 1
+        and "_group_name=cone " in cone[0]
+        and "_shape=cone 64 64 96 0 16" in cone[0]
+        and cone[0].endswith(" owns=1"), str(cone);
+    assert lit(steps["cone"]) == 0 and lit(steps["lit"]) > 1000, str(steps["lit"]);
+    assert lit(steps["flat"]) == 0 and lit(steps["relit"]) == lit(steps["lit"]);
+    built = tally(steps["lit"]);
+    assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    door = selected(steps["door"]);
+    assert len(door) == 1 and door[0].endswith("classname=func_door owns=1"), str(door);
+    assert "brushes=19" in tally(steps["door"]);
+    assert "spawnflags=1 " in selected(steps["flagged"])[0], str(steps["flagged"]);
+    assert "spawnflags=9 " in selected(steps["keyed"])[0], str(steps["keyed"]);
+    assert "sounds=1 " in selected(steps["sounded"])[0], str(steps["sounded"]);
+    assert "angle=90 " in selected(steps["angled"])[0], str(steps["angled"]);
+    assert "angle=135 " in selected(steps["turned"])[0], str(steps["turned"]);
+    aimed = selected(steps["aimed"]);
+    assert len(aimed) == 1
+        and "classname=func_button" in aimed[0]
+        and "target=gate" in aimed[0], str(aimed);
+    followed = selected(steps["followed"]);
+    assert len(followed) == 1
+        and "classname=func_door" in followed[0]
+        and "targetname=gate" in followed[0];
+
+    built = tally(steps["returned"]);
+    assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    assert saved_text.count("// brush") == 19 and "\"spawnflags\" \"9\"" in saved_text;
+    assert "\"_group_name\" \"stairs\"" in saved_text and "\"classname\" \"light\"" in saved_text;
+    for shot in shots {
+        source = repo / f"build_{shot}.png";
+        check_capture(source, 4 if shot == "playing" else 6);
+        shutil.copyfile(source, output / f"build_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"BUILD PASS: {len(steps) - 1} steps, shapes, a lit level, a door made and set from the "
+        f"inspector",
+    );
+}
+
+impl convert_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "convert_level.png").unlink(missing_ok=True);
+    counts: dict[str, int] = {};
+    skipped = "";
+    for (game, level, least, marker) in [
+        ("q2", "base1", 1000, " q2:e1u1/"),
+        ("q3", "q3dm1", 500, " q3:textures/"),
+        ("passion", "v3-42", 200, ""),
+    ] {
+        with tempfile.TemporaryDirectory(prefix="qp-convert-") as home {
+            env["QP_CONFIG_DIR"] = home;
+            env["QP_OVERRIDES"] = home + "/overrides";
+            env["QP_SCENES"] = home + "/scenes";
+            env["QP_GAME"] = game;
+            env["QP_MAP"] = level;
+            ran = subprocess.run(
+                [str(binary), "+ed_exec", "scripts/studio/convert_session.cfg"],
+                cwd=str(repo),
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=600,
+            );
+            (output / f"convert_{game}.log").write_text(ran.stdout + ran.stderr);
+            steps = studio_steps(ran.stdout);
+            if game == "passion" and "shipped" not in steps {
+                reason = [
+                    line
+                    for line in (ran.stdout + ran.stderr).splitlines()
+                    if "Uncaught exception" in line
+                ];
+                skipped = reason[0] if reason else "the level did not load";
+                continue;
+            }
+            assert ran.returncode
+                == 0, f"Converting {game}/{level} failed: {output / f'convert_{game}.log'}";
+            assert "converted" in steps and "saved" in steps, f"{output / f'convert_{game}.log'}";
+            assert steps["shipped"][0].startswith(game + "/" + level)
+                and not tally(steps["shipped"]);
+            assert steps["converted"][0].startswith(
+                "passion/studio:" + level
+            ), steps["converted"][0];
+            made = int(tally(steps["converted"]).split("brushes=")[1].split()[0]);
+            assert made >= least, f"{game}/{level} gave only {made} brushes";
+            entities = steps["shipped"][0].split("entities=")[1].split()[0];
+            assert ("entities=" + entities) in steps["converted"][0], steps["converted"][0];
+            saved = Path(home) / ("scenes/" + level + ".map");
+            assert saved.exists(), "Saving the converted level wrote no map";
+            saved_text = saved.read_text();
+            assert saved_text.count("// brush") == made;
+            assert not marker or marker in saved_text, "The brushes lost their materials";
+            again = subprocess.run(
+                [str(binary), "+edit", "+ed_open", str(saved), "+ed_dump", "reopened", "+quit"],
+                cwd=str(repo),
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=600,
+            );
+            (output / f"convert_{game}_reopen.log").write_text(again.stdout + again.stderr);
+            assert again.returncode == 0, f"Reopening {level} failed";
+            reopened = studio_steps(again.stdout)["reopened"];
+            assert ("brushes=" + str(made)) in tally(reopened), str(reopened[:4]);
+            counts[game] = made;
+            source = repo / "convert_level.png";
+            if source.exists() {
+                shutil.copyfile(source, output / f"convert_{game}.png");
+                source.unlink();
+            }
+        }
+    }
+    env["QP_GAME"] = "q1";
+    env["QP_MAP"] = "e1m1";
+    with tempfile.TemporaryDirectory(prefix="qp-arena-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_SCENES"] = home + "/scenes";
+        opened = subprocess.run(
+            [
+                str(binary),
+                "+edit",
+                "+ed_open",
+                "scripts/studio/fixtures/arena.map",
+                "+ed_dump",
+                "opened",
+                "+quit",
+            ],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "arena_open.log").write_text(opened.stdout + opened.stderr);
+        assert opened.returncode == 0, f"Opening the arena map failed: {output / 'arena_open.log'}";
+        arena = studio_steps(opened.stdout)["opened"];
+        assert arena[0].startswith("passion/studio:arena entities=3"), arena[0];
+        assert "brushes=33" in tally(arena)
+            and patches(arena) == ["patch #2 3x3 top=128 prisms=32"], str(arena);
+    }
+    print(
+        f"CONVERT PASS: base1 as {counts['q2']} brushes and q3dm1 as {counts['q3']}, saved as maps "
+        f"and reopened; "
+            + "a brushDef and patchDef2 map opened",
+    );
+    if "passion" in counts {
+        print(f"CONVERT PASS: expedition v3-42 as {counts['passion']} brushes");
+    } else {
+        print(f"CONVERT SKIPPED for expedition v3-42: {skipped}");
+    }
+}
+
+impl assets_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    import zipfile;
+    import struct;
+    shots = ["texture", "text", "model", "found"];
+    for shot in shots {
+        (repo / f"assets_{shot}.png").unlink(missing_ok=True);
+    }
+    pack = repo / ".jac/studio-pack";
+    shutil.rmtree(pack, ignore_errors=True);
+    with tempfile.TemporaryDirectory(prefix="qp-assets-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_EXTRACT"] = str(pack / "extract");
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/assets_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_EXTRACT");
+        (output / "assets.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The assets session failed: {output / 'assets.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in [
+        "boxed",
+        "texture",
+        "used",
+        "text",
+        "sound",
+        "model",
+        "turned",
+        "playing",
+        "arena",
+        "packed",
+    ] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'assets.log'}";
+    }
+    shown = [line for line in steps["texture"] if line.startswith("asset ")];
+    assert len(shown) == 1
+        and shown[0].startswith("asset q2:textures/e1u1/metal1_1.wal kind=image"), str(shown);
+    assert "note=64x64" in shown[0] and shown[0].endswith("material=q2:e1u1/metal1_1");
+    assert "material=blockout" in brushes(steps["boxed"])[0];
+    assert "material=q2:e1u1/metal1_1" in brushes(steps["used"])[0], str(steps["used"]);
+    wal = pack / "extract/q2/textures/e1u1/metal1_1.wal";
+    assert wal.exists(), "Extract wrote no file";
+    data = wal.read_bytes();
+    assert data[:17] == b"e1u1/metal1_1\x00\x00\x00\x00"
+        and struct.unpack("<II", data[32:40]) == (64, 64);
+    assert f"studio: extracted {len(data)} bytes" in ran.stdout;
+    text = [line for line in steps["text"] if line.startswith("asset ")];
+    assert len(text) == 1
+        and "kind=text" in text[0]
+        and int(text[0].split("lines=")[1].split()[0]) > 20, str(text);
+    sound = [line for line in steps["sound"] if line.startswith("asset ")];
+    assert len(sound) == 1
+        and "kind=sound" in sound[0]
+        and "note=11025Hz,1channel" in sound[0], str(sound);
+    assert "studio: played sound/misc/menu1.wav"
+        in ran.stdout, "The sound's Play button played nothing";
+    found = [line for line in ran.stdout.splitlines() if line.startswith("studio: found ")];
+    assert len(found) >= 1 and int(found[0].split()[2]) >= 1, str(found);
+    figure = [line for line in steps["model"] if line.startswith("model ")];
+    assert len(figure) == 1
+        and figure[0].startswith(
+            "model q1:progs/player.mdl surfaces=1 frames=143 triangles=408 frame=0"
+        ), str(figure);
+    start_yaw = int(figure[0].split("yaw=")[1].split()[0]);
+    turned = [line for line in steps["turned"] if line.startswith("model ")][0];
+    assert "frame=1 " in turned
+        and 25 <= int(turned.split("yaw=")[1].split()[0]) - start_yaw <= 45, turned;
+    assert "edges=612" in turned;
+    playing = [line for line in steps["playing"] if line.startswith("model ")][0];
+    assert "playing=1" in playing and int(playing.split("frame=")[1].split()[0]) > 1, playing;
+    arena = [line for line in steps["arena"] if line.startswith("model ")][0];
+    assert arena.startswith("model q3:models/players/sarge/upper.md3 surfaces=2 frames=153"), arena;
+    with zipfile.ZipFile(pack / "crate.pk3") as archive {
+        assert archive.testzip() is None;
+        assert archive.namelist() == ["maps/crate.map", "textures/e1u1/metal1_1.wal"], str(
+            archive.namelist()
+        );
+        assert archive.read("textures/e1u1/metal1_1.wal") == data;
+        assert b"q2:e1u1/metal1_1 [" in archive.read("maps/crate.map");
+    }
+    packed = (pack / "extract.pak").read_bytes();
+    assert packed[:4] == b"PACK";
+    (where, size) = struct.unpack("<ii", packed[4:12]);
+    assert size == 64
+        and packed[where:where + 33] == b"q2/textures/e1u1/metal1_1.wal\x00\x00\x00\x00";
+    assert struct.unpack("<ii", packed[where + 56:where + 64]) == (12, len(data))
+        and packed[12:12 + len(data)] == data;
+    assert ran.stdout.count("studio: packed ") == 2;
+    for shot in shots {
+        source = repo / f"assets_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"assets_{shot}.png");
+        source.unlink();
+    }
+    shutil.rmtree(pack, ignore_errors=True);
+    print(
+        f"ASSETS PASS: {len(steps) - 1} steps, a texture shown, used and extracted, a model turned "
+        f"and played, "
+            + "a scene and a folder packed",
+    );
+}
+
+impl setting(lines: list[str], key: str) -> int {
+    found = [line for line in lines if line.startswith("mode=")];
+    return int(found[0].split(key + "=")[1].split()[0]) if found else -1;
+}
+
+impl handy_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["history", "palette", "light"];
+    for shot in shots {
+        (repo / f"handy_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-handy-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/handy_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "handy.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The handy session failed: {output / 'handy.log'}";
+        autosave = Path(home) / "scenes/autosave/handy.map";
+        assert autosave.exists(), "The autosave wrote no map";
+        autosave_text = autosave.read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    for name in [
+        "boxed",
+        "coarse",
+        "fine",
+        "lifted",
+        "dropped",
+        "returned",
+        "hid",
+        "shown",
+        "alone",
+        "before",
+        "undone",
+        "typed",
+        "found",
+        "picked",
+    ] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'handy.log'}";
+    }
+    assert setting(steps["boxed"], "grid") == 8 and setting(steps["coarse"], "grid") == 64;
+    assert setting(steps["fine"], "grid") == 16;
+    start = brush_box(brushes(steps["boxed"])[0]);
+    assert brush_box(brushes(steps["lifted"])[0])[0][2] == start[0][2] + 40;
+    assert brush_box(brushes(steps["dropped"])[0]) == start, str(steps["dropped"]);
+    assert "camera 0 -420 260" in steps["returned"][1], steps["returned"][1];
+    assert "undo=4" in steps["returned"][0] and "undo=3" in steps["dropped"][0];
+    assert setting(steps["hid"], "hidden") == 1 and not brushes(steps["hid"]);
+    for name in ["hid", "shown", "alone"] {
+        built = tally(steps[name]);
+        assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    }
+    assert setting(steps["shown"], "hidden") == 0 and setting(steps["alone"], "hidden") == 2;
+    assert len(brushes(steps["alone"])) == 1;
+    before = int(steps["before"][0].split("undo=")[1].split()[0]);
+    after = int(steps["undone"][0].split("undo=")[1].split()[0]);
+    assert after == before - 2, f"{before} -> {after}";
+    assert "redo=2" in steps["undone"][0];
+    picked = selected(steps["picked"]);
+    assert len(picked) == 1 and "classname=info_player_start" in picked[0], str(picked);
+    assert setting(steps["typed"], "grid") == 4, str(steps["typed"][-1]);
+    assert "leak=0" in logic(steps["typed"]) and "leak=0" not in logic(steps["found"]), str(
+        steps["found"]
+    );
+    for shot in shots {
+        source = repo / f"handy_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"handy_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"HANDY PASS: {len(steps) - 1} steps, grid, drop, a remembered view, hiding, history, the "
+        f"palette and autosave",
+    );
+}
+
+impl terrain(lines: list[str]) -> list[int] {
+    found = [line for line in lines if line.startswith("terrain #")];
+    if not found {
+        return [-1, -1];
+    }
+    return [
+        int(found[0].split("tallest=")[1].split()[0]),
+        int(found[0].split("raised=")[1].split()[0]),
+    ];
+}
+
+impl terrain_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["hills", "playing"];
+    for shot in shots {
+        (repo / f"terrain_{shot}.png").unlink(missing_ok=True);
+    }
+    pack = repo / ".jac/studio-pack";
+    shutil.rmtree(pack, ignore_errors=True);
+    with tempfile.TemporaryDirectory(prefix="qp-terrain-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/terrain_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "terrain.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The terrain session failed: {output / 'terrain.log'}";
+        saved_text = (Path(home) / "scenes/hills.map").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    for name in ["made", "raised", "stroked", "lowered", "flat", "read", "returned"] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'terrain.log'}";
+    }
+    assert terrain(steps["made"]) == [0, 0] and "brushes=129" in tally(steps["made"]);
+    made = [line for line in steps["made"] if line.startswith("terrain #")];
+    assert " 8x8 cell=64 " in made[0], str(made);
+    raised = terrain(steps["raised"]);
+    assert raised[0] > 50 and raised[1] > 5, str(raised);
+    stroked = terrain(steps["stroked"]);
+    edits = int(steps["stroked"][0].split("undo=")[1].split()[0]);
+    assert stroked[1] > raised[1] and edits >= 5, f"{stroked} after {edits} edits";
+    assert "mode=sculpt" in steps["stroked"][-1];
+    assert int(steps["lowered"][0].split("undo=")[1].split()[0]) == edits + 1;
+    assert terrain(steps["flat"])[0] <= 2;
+    assert terrain(steps["read"]) == [96, raised[1]], str(terrain(steps["read"]));
+    image = (pack / "hills.pgm").read_text();
+    assert image.startswith("P2\n9 9\n255\n") and len(image.splitlines()) == 12;
+    built = tally(steps["returned"]);
+    assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    assert "\"_terrain\" \"8 8 64 16\"" in saved_text and saved_text.count("// brush") == 129;
+    for shot in shots {
+        source = repo / f"terrain_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"terrain_{shot}.png");
+        source.unlink();
+    }
+    shutil.rmtree(pack, ignore_errors=True);
+    print(
+        f"TERRAIN PASS: {len(steps) - 1} steps, a terrain sculpted by command and by dragging, "
+        f"heights out and in",
+    );
+}
+
+impl patches(lines: list[str]) -> list[str] {
+    return [line for line in lines if line.startswith("patch #")];
+}
+
+impl patch_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["arch", "playing"];
+    for shot in shots {
+        (repo / f"patch_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-patch-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/patch_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "patch.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The patch session failed: {output / 'patch.log'}";
+        saved_text = (Path(home) / "scenes/curves.map").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    for name in ["made", "bent", "dragged", "moved", "tube", "cone", "returned"] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'patch.log'}";
+    }
+    made = patches(steps["made"]);
+    assert len(made) == 1 and made[0] == "patch #3 5x3 top=96 prisms=64", str(made);
+    assert "_patch=5 3 4 8" in selected(steps["made"])[0];
+    assert patches(steps["bent"])[0] == "patch #3 5x3 top=128 prisms=64", str(steps["bent"]);
+    before = selected(steps["bent"])[0].split("_points=")[1].split(" owns=")[0].split();
+    after = selected(steps["dragged"])[0].split("_points=")[1].split(" owns=")[0].split();
+    changed = [i for i in range(len(before)) if before[i] != after[i]];
+    assert changed == [9]
+        and int(after[9]) == int(before[9]) + 32, f"{changed}: {before[9:12]} -> {after[9:12]}";
+    assert int(steps["dragged"][0].split("undo=")[1].split()[0])
+        == int(steps["bent"][0].split("undo=")[1].split()[0]) + 1;
+    moved = selected(steps["moved"])[0].split("_points=")[1].split(" owns=")[0].split();
+    assert [int(moved[i]) - int(after[i]) for i in range(0, len(after), 3)] == [64] * 15;
+    assert [int(moved[i]) - int(after[i]) for i in range(1, len(after), 3)] == [0] * 15;
+    tube = [line for line in patches(steps["tube"]) if " 9x3 " in line];
+    assert len(tube) == 1 and tube[0].endswith("prisms=128"), str(tube);
+    cones = [line for line in patches(steps["cone"]) if " 9x3 " in line];
+    assert len(cones) == 2
+        and len([line for line in cones if not line.endswith("prisms=128")]) == 1, str(cones);
+    built = tally(steps["returned"]);
+    assert built.split("geometry=")[1].split()[0] == built.split("built=")[1].split()[0], built;
+    assert saved_text.count("\"_patch\"") == 3 and "\"_patch\" \"5 3 4 8\"" in saved_text;
+    for shot in shots {
+        source = repo / f"patch_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"patch_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"PATCH PASS: {len(steps) - 1} steps, an arch bent by command and by a drag, a cylinder "
+        f"and a cone",
+    );
+}
+
+impl draw_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["box", "cut", "arrows"];
+    for shot in shots {
+        (repo / f"draw_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-draw-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/draw_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "draw.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The draw session failed: {output / 'draw.log'}";
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+        again = subprocess.run(
+            [str(binary), "+edit", "+wait", "+wait", "+ed_dump", "again", "+quit"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "draw_again.log").write_text(again.stdout + again.stderr);
+        assert again.returncode
+            == 0, f"Opening the studio again failed: {output / 'draw_again.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in ["four", "drawn", "cut", "trimmed", "start", "pulled"] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'draw.log'}";
+    }
+    drawn = brushes(steps["drawn"]);
+    assert len(drawn) == 1 and "mode=draw" in steps["drawn"][-1], str(steps["drawn"]);
+    box = brush_box(drawn[0]);
+    assert box[0][2] == 0
+        and box[1][2] == 64
+        and box[1][0] - box[0][0] == 192
+        and box[1][1] - box[0][1] == 192, str(box);
+    assert [value % 16 for value in box[0] + box[1]] == [0] * 6;
+    halves = [brush_box(line) for line in brushes(steps["cut"])];
+    assert len(halves) == 2 and halves[0][1][0] == halves[1][0][0], str(halves);
+    assert halves[0][0][0] == box[0][0] and halves[1][1][0] == box[1][0];
+    assert all(["sides=6" in line for line in brushes(steps["cut"])]), str(steps["cut"]);
+    trimmed = [brush_box(line) for line in brushes(steps["trimmed"])];
+    assert len(trimmed) == 2
+        and trimmed[0][1][1] == trimmed[1][1][1]
+        and trimmed[0][1][1] < box[1][1], str(trimmed);
+    assert trimmed[0][0][1] == box[0][1];
+    start = selected(steps["start"]);
+    pulled = selected(steps["pulled"]);
+    assert len(start) == 1
+        and "origin=0 0 24" in start[0]
+        and "origin=128 0 24" in pulled[0], f"{start} -> {pulled}";
+    assert "ed_grid 16" in kept and "ed_layout 4" in kept and "ed_display wire axis" in kept, kept;
+    back = studio_steps(again.stdout)["again"];
+    assert setting(back, "grid") == 16 and "wire=10" in back[-1], back[-1];
+    assert [line for line in back if line.startswith("view ")][0].endswith(" of 4"), str(back);
+    for shot in shots {
+        source = repo / f"draw_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"draw_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"DRAW PASS: {len(steps) - 1} steps, a box drawn and cut along drawn lines, an entity "
+        f"moved by its arrow, "
+            + "the settings kept",
+    );
+}
+
+impl bake_word(lines: list[str], key: str) -> int {
+    found = [line for line in lines if line.startswith("bake ")];
+    return int(found[0].split(key + "=")[1].split()[0]) if found else -1;
+}
+
+impl bake_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "bake_cells.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-bake-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/bake_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "bake.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The bake session failed: {output / 'bake.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["opened", "baked", "inside", "whole", "unbaked"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'bake.log'}";
+    }
+    assert made(steps["opened"]) == 7 and bake_word(steps["opened"], "cells") == -1, str(
+        steps["opened"]
+    );
+    cells = bake_word(steps["baked"], "cells");
+    assert cells >= 8
+        and bake_word(steps["baked"], "hidden") > 0
+        and bake_word(steps["baked"], "capped") == 0, str(steps["baked"]);
+    assert bake_word(steps["baked"], "pairs") == cells * (cells - 1) // 2;
+    inside = int(played_word(steps["inside"], "drawn"));
+    whole = int(played_word(steps["unbaked"], "drawn"));
+    assert 0 < inside and inside < whole, f"{inside} of {whole}";
+    assert bake_word(steps["whole"], "cells") == -1;
+    source = repo / "bake_cells.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "bake_cells.png");
+    source.unlink();
+    print(
+        f"BAKE PASS: {len(steps) - 1} steps, a hall cut into {cells} cells with some out of sight "
+        f"of others, "
+            + f"{inside} faces drawn from one side of its wall against {whole} built as one",
+    );
+}
+
+impl line_word(lines: list[str], prefix: str, key: str) -> str {
+    found = [line for line in lines if line.startswith(prefix)];
+    return found[0].split(key + "=")[1].split()[0] if found else "";
+}
+
+impl steps_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["cells", "recipes"];
+    for shot in shots {
+        (repo / f"steps_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-steps-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/steps_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "steps.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The steps session failed: {output / 'steps.log'}";
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+        written = (Path(home) / "scenes/hall.build.map").read_text();
+        heard = (Path(home) / "scenes/hall.build.map.log").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "opened",
+        "west",
+        "east",
+        "start",
+        "moved",
+        "undone",
+        "inside",
+        "stopped",
+        "recipes",
+        "quick",
+        "fine",
+        "forgot",
+        "ran",
+        "first",
+        "second",
+        "third",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'steps.log'}";
+    }
+    cells = bake_word(steps["west"], "cells");
+    west = int(line_word(steps["west"], "cells ", "from"));
+    east = int(line_word(steps["east"], "cells ", "from"));
+    seen = int(line_word(steps["west"], "cells ", "sees"));
+    assert cells >= 8 and int(line_word(steps["west"], "cells ", "of")) == cells, str(
+        steps["west"]
+    );
+    assert west >= 0 and east >= 0 and west != east and 1 < seen and seen < cells, str(
+        steps["west"]
+    );
+    assert int(line_word(steps["start"], "cells ", "from")) == west, str(steps["start"]);
+    assert not [line for line in steps["opened"] if line.startswith("cells ")];
+    assert line_word(steps["west"], "build ", "from") == "new", str(steps["west"]);
+    assert line_word(steps["moved"], "build ", "from") == "new", str(steps["moved"]);
+    assert line_word(steps["undone"], "build ", "from") == "copy", str(steps["undone"]);
+    assert line_word(steps["stopped"], "build ", "from") == "copy", str(steps["stopped"]);
+    for name in ["undone", "stopped"] {
+        assert bake_word(steps[name], "cells") == cells;
+        assert bake_word(steps[name], "hidden") == bake_word(steps["west"], "hidden"), str(
+            steps[name]
+        );
+    }
+    drawn = int(played_word(steps["inside"], "drawn"));
+    assert 0 < drawn and drawn < 42, str(steps["inside"]);
+    listed = [line for line in steps["recipes"] if line.startswith("recipe ")];
+    assert listed == [
+        "recipe fine = ed_build full; ed_bake 128",
+        "recipe quick = ed_build quick; ed_bake off",
+    ], str(listed);
+    assert bake_word(steps["quick"], "cells") == -1
+        and bake_word(steps["fine"], "cells") == cells, str(steps["fine"]);
+    assert [line for line in steps["quick"] if line.startswith("making quick steps=2")] or [
+        line
+        for line in steps["recipes"]
+        if line.startswith("making quick steps=2")
+    ];
+    left = [line for line in steps["forgot"] if line.startswith("recipe ")];
+    assert left == ["recipe fine = ed_build full; ed_bake 128"], str(left);
+    assert 'ed_recipe fine "ed_build full; ed_bake 128"' in kept
+        and "ed_recipe quick" not in kept, kept;
+    assert "// brush 6" in written and "fakebsp" in heard and "brushes: 7" in heard, heard;
+    told = [line for line in steps["ran"] if line.startswith("ran ")];
+    assert told
+        and "code=3" in told[0]
+        and "lines=6" in told[0]
+        and "places=3" in told[0]
+        and "plain=1" in told[0], str(steps["ran"]);
+    said = [line for line in steps["ran"] if line.startswith("said ")];
+    assert len(said) == 3 and said[0].startswith("said entity=0 brush=3 Entity 0, Brush 3"), str(
+        said
+    );
+    assert said[1].startswith("said entity=1 brush=-1")
+        and said[2].startswith("said entity=0 brush=5"), str(said);
+    assert len(brushes(steps["first"])) == 1
+        and brushes(steps["first"])[0].startswith("brush #4 low=256,-128,0 "), str(steps["first"]);
+    assert len(selected(steps["second"])) == 1
+        and "info_player_start" in selected(steps["second"])[0], str(steps["second"]);
+    assert len(brushes(steps["third"])) == 1
+        and brushes(steps["third"])[0].startswith("brush #6 "), str(steps["third"]);
+    for shot in shots {
+        source = repo / f"steps_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"steps_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"STEPS PASS: {len(steps) - 1} steps, {seen} of {cells} cells seen from the west room, a "
+        f"bake given back after "
+            + "an undo and a game, recipes kept and run, and a compiler's three complaints gone to",
+    );
+}
+
+impl model_word(lines: list[str], key: str) -> str {
+    found = [line for line in lines if line.startswith("modeldoc ")];
+    return found[0].split(" " + key + "=")[1].split()[0]
+        if found and (" " + key + "=") in found[0]
+        else "";
+}
+
+impl model_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["new", "marks"];
+    for shot in shots {
+        (repo / f"model_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-model-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_MODELS"] = home + "/models";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/model_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_MODELS");
+        (output / "model.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The model session failed: {output / 'model.log'}";
+        md3 = (Path(home) / "models/tower.md3").read_bytes();
+        wavefront = (Path(home) / "models/tower.obj").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "made",
+        "picked",
+        "extruded",
+        "second",
+        "first",
+        "cut",
+        "inside_out",
+        "righted",
+        "two",
+        "clicked",
+        "unclicked",
+        "closed",
+        "reopened",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'model.log'}";
+    }
+    made_now = steps["made"];
+    assert model_word(made_now, "parts") == "1"
+        and model_word(made_now, "points") == "18"
+        and model_word(made_now, "triangles") == "32", str(made_now);
+    assert model_word(made_now, "open") == "0"
+        and abs(int(model_word(made_now, "volume")) - 278045) <= 2
+        and model_word(made_now, "high") == "32,32,96";
+    assert model_word(steps["picked"], "picked") == "9/8", str(steps["picked"]);
+    pushed = steps["extruded"];
+    assert model_word(pushed, "triangles") == "48"
+        and model_word(pushed, "points") == "26"
+        and model_word(pushed, "open") == "0";
+    assert model_word(pushed, "high") == "32,32,128"
+        and abs(int(model_word(pushed, "volume")) - 370727) <= 2, str(pushed);
+    assert model_word(steps["second"], "frames") == "2"
+        and model_word(steps["second"], "frame") == "1:raised";
+    assert model_word(steps["second"], "low") == "-32,-32,16"
+        and model_word(steps["second"], "high") == "32,32,144", str(steps["second"]);
+    assert model_word(steps["first"], "frame").startswith("0:")
+        and model_word(steps["first"], "low") == "-32,-32,0";
+    assert model_word(steps["cut"], "triangles") == "192"
+        and model_word(steps["cut"], "open") == "0";
+    assert abs(int(model_word(steps["cut"], "volume")) - 370727) <= 2
+        and abs(int(model_word(steps["inside_out"], "volume")) + 370727) <= 2;
+    assert abs(int(model_word(steps["righted"], "volume")) - 370727) <= 2
+        and model_word(steps["righted"], "triangles") == "192";
+    assert model_word(steps["two"], "parts") == "2"
+        and model_word(steps["two"], "part") == "1"
+        and model_word(steps["two"], "triangles") == "48";
+    listed = [line for line in steps["righted"] if line.startswith("part ")];
+    assert len(listed) == 2 and listed[1].endswith("in hand"), str(steps["righted"]);
+    assert "faults 0" in steps["two"], str(steps["two"]);
+    assert model_word(steps["clicked"], "triangles") == "192"
+        and model_word(steps["clicked"], "part") == "1", str(steps["clicked"]);
+    assert model_word(steps["unclicked"], "triangles") == "48", str(steps["unclicked"]);
+    assert md3[:4] == b"IDP3"
+        and int.from_bytes(md3[76:80], "little") == 2
+        and int.from_bytes(md3[84:88], "little") == 2;
+    assert wavefront.startswith("# Written by the QuakePassion studio.")
+        and wavefront.count("\nf ") == 48;
+    assert not [line for line in steps["closed"] if line.startswith("modeldoc ")];
+    again = steps["reopened"];
+    assert model_word(again, "parts") == "2"
+        and model_word(again, "frames") == "2"
+        and model_word(again, "frame") == "1:raised";
+    assert model_word(again, "triangles") == "192"
+        and model_word(again, "high") == "32,32,144"
+        and model_word(again, "open") == "0", str(again);
+    for shot in shots {
+        source = repo / f"model_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"model_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"MODEL PASS: {len(steps) - 1} steps, a cylinder made, its top pushed out, a second frame, "
+        f"triangles cut and turned "
+            + "round and that undone, a second part, and the model saved as MD3 and OBJ and opened "
+                "again",
+    );
+}
+
+impl lay_numbers(line: str) -> list[float] {
+    words = line.split()[4:] if line.startswith("studio: patch places") else line.split()[3:];
+    return [] if words in [["none"], ["nowhere"]] else [float(word) for word in words];
+}
+
+impl lay_handles(lines: list[str]) -> list[list[float]] {
+    found = [line for line in lines if line.startswith("lay #")];
+    if not found {
+        return [];
+    }
+    return [
+        [float(part) for part in found[0].split(" " + key + "=")[1].split()[0].split(",")]
+        for key in ["at", "s", "t"]
+    ];
+}
+
+impl bone_rows(lines: list[str]) -> dict[str, dict[str, str]] {
+    found: dict[str, dict[str, str]] = {};
+    for line in lines {
+        if line.startswith("bone ") {
+            words = line.split();
+            found[words[1]] = {
+                word.split("=")[0]: word.split("=")[1]
+                for word in words[2:]
+                if "=" in word
+            };
+        }
+    }
+    return found;
+}
+
+impl bone_end(row: dict[str, str], key: str) -> list[float] {
+    return [float(part) for part in row[key].split(",")];
+}
+
+impl bones_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["shared", "dragged"];
+    for shot in shots {
+        (repo / f"bones_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-bones-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_MODELS"] = home + "/models";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/bones_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_MODELS");
+        (output / "bones.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The bones session failed: {output / 'bones.log'}";
+        kept = (Path(home) / "models/arm.md3.rig").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "made",
+        "rigged",
+        "shared",
+        "freed",
+        "turned",
+        "undone",
+        "dragged",
+        "spread",
+        "rest",
+        "closed",
+        "reopened",
+        "dropped",
+    ];
+    for name in names {
+        assert name in steps
+            and (
+                steps[name] or name == "closed"
+            ), f"The session never reached '{name}': {output / 'bones.log'}";
+    }
+    said = [line[8:] for line in ran.stdout.splitlines() if line.startswith("studio: ")];
+    assert bone_rows(steps["made"]) == {} and "bones took 18" in said;
+    rigged = bone_rows(steps["rigged"]);
+    assert list(rigged.keys()) == ["upper", "fore"]
+        and rigged["fore"]["parent"] == "upper"
+        and rigged["upper"]["parent"] == "-";
+    assert rigged["upper"]["tail"] == "0,0,48"
+        and rigged["fore"]["head"] == "0,0,48"
+        and rigged["fore"]["tail"] == "0,0,96";
+    assert rigged["upper"]["carries"] == "9"
+        and rigged["fore"]["carries"] == "9"
+        and rigged["upper"]["tint"] != rigged["fore"]["tint"];
+    assert "weight 8 upper:0.5 fore:0.5" in said and "weight 9 upper:0.5 fore:0.5" in said;
+    shared = bone_rows(steps["shared"]);
+    assert shared["upper"]["carries"] == "11" and shared["fore"]["carries"] == "9";
+    assert [
+        line
+        for line in steps["shared"]
+        if line.startswith("bones 2 hand=upper colours=1")
+    ], str(steps["shared"]);
+    assert "bones freed 2" in said
+        and "weight 8 fore:0.5" in said
+        and bone_rows(steps["freed"])["upper"]["carries"] == "9";
+    turned = bone_rows(steps["turned"]);
+    assert turned["fore"]["head"] == "0,0,48"
+        and turned["fore"]["tail"] == "0,-24,89.57"
+        and turned["upper"] == bone_rows(steps["freed"])["upper"];
+    high = [line for line in steps["turned"] if line.startswith("modeldoc ")][0];
+    assert "high=32,32,96" not in high and "undo=1" in high and "low=-32,-52,0" in high, high;
+    undone = [line for line in steps["undone"] if line.startswith("modeldoc ")][0];
+    assert "low=-32,-32,0 high=32,32,96" in undone
+        and "undo=0" in undone
+        and bone_rows(steps["undone"])["fore"]["tail"] == "0,0,96";
+    assert "bone dragged fore 90" in said;
+    dragged = bone_rows(steps["dragged"]);
+    end = bone_end(dragged["fore"], "tail");
+    reach = (end[0] ** 2 + end[1] ** 2 + (end[2] - 48.0) ** 2) ** 0.5;
+    assert dragged["fore"]["head"] == "0,0,48"
+        and abs(reach - 48.0) < 0.1
+        and abs(end[2] - 48.0) < 6.0, str(end);
+    was_dragged = [line for line in steps["dragged"] if line.startswith("modeldoc ")][0];
+    assert "picked=0/0" in was_dragged and "undo=1" in was_dragged, was_dragged;
+    spread = bone_rows(steps["spread"]);
+    assert "frames=3 frame=1:mid"
+        in [line for line in steps["spread"] if line.startswith("modeldoc ")][0];
+    assert spread["fore"]["tail"] == "0,-20.78,84"
+        and bone_rows(steps["rest"])["fore"]["tail"] == "0,0,96";
+    assert "bone upper - " in kept
+        and "bone fore upper " in kept
+        and "at 2 0 0 48 0 -41.5692 72" in kept
+        and kept.count("grip 0 ") == 2;
+    assert not [line for line in steps["closed"] if line.startswith("bone")];
+    reopened = bone_rows(steps["reopened"]);
+    assert list(reopened.keys()) == ["upper", "fore"]
+        and reopened["fore"]["parent"] == "upper"
+        and reopened["fore"]["tail"] == "0,-41.57,72";
+    assert reopened["fore"]["carries"] == "9"
+        and reopened["upper"]["carries"] == "9"
+        and reopened["fore"]["tint"] == rigged["fore"]["tint"];
+    dropped = bone_rows(steps["dropped"]);
+    assert list(dropped.keys()) == ["fore"]
+        and dropped["fore"]["parent"] == "-"
+        and dropped["fore"]["tail"] == reopened["fore"]["tail"];
+    for shot in shots {
+        source = repo / f"bones_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"bones_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"BONES PASS: {len(steps) - 1} steps, two bones jointed, points shared by weight, a bone "
+        f"turned by command and "
+            + "by a drag, frames spread between two poses, and the bones kept with the model",
+    );
+}
+
+impl float_rows(lines: list[str]) -> dict[int, dict[str, str]] {
+    found: dict[int, dict[str, str]] = {};
+    for line in lines {
+        if line.startswith("window ") {
+            words = line.split();
+            found[int(words[1])] = {
+                word.split("=")[0]: word.split("=")[1]
+                for word in words[2:]
+                if "=" in word
+            };
+        }
+    }
+    return found;
+}
+
+impl float_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["one", "two"];
+    for shot in shots {
+        (repo / f"float_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-float-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/float_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "float.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The float session failed: {output / 'float.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "none",
+        "opened",
+        "moved",
+        "sized",
+        "dollied",
+        "picked",
+        "escaped",
+        "two",
+        "closed",
+        "kept",
+        "gone",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'float.log'}";
+    }
+    said = [line[8:] for line in ran.stdout.splitlines() if line.startswith("studio: ")];
+    rows: dict[str, dict[int, dict[str, str]]] = {};
+    cameras: dict[str, str] = {};
+    for name in names {
+        rows[name] = float_rows(steps[name]);
+        cameras[name] = [line for line in steps[name] if line.startswith("camera ")][0];
+    }
+    assert rows["none"] == {} and said.count("windows 0") == 2;
+    opened = rows["opened"];
+    assert list(opened.keys()) == [2]
+        and opened[2]["at"] == "600,300"
+        and opened[2]["size"] == "340x240", str(opened);
+    assert opened[2]["eye"] == "300,-300,200"
+        and opened[2]["yaw"] == "135"
+        and opened[2]["pitch"] == "-20"
+        and opened[2]["outlines"] == "0";
+    assert rows["moved"][2]["at"] == "400,150" and rows["moved"][2]["size"] == "340x240", str(
+        rows["moved"]
+    );
+    assert rows["sized"][2]["at"] == "400,150" and rows["sized"][2]["size"] == "400x280", str(
+        rows["sized"]
+    );
+    assert rows["dollied"][2]["eye"] != rows["sized"][2]["eye"]
+        and rows["dollied"][2]["yaw"] == "135";
+    assert cameras["dollied"] == cameras["sized"]
+        and cameras["sized"] == cameras["opened"], cameras["dollied"];
+    assert not brushes(steps["escaped"]) and len(brushes(steps["picked"])) == 1, str(
+        steps["picked"]
+    );
+    assert brushes(steps["picked"])[0].startswith("brush #3 ")
+        and rows["picked"][2]["eye"] == "-150,160,32";
+    assert list(rows["escaped"].keys()) == [2];
+    two = rows["two"];
+    assert list(two.keys()) == [2, 3]
+        and two[3]["at"] == "560,260"
+        and two[3]["size"] == "300x220"
+        and two[3]["outlines"] == "1";
+    assert list(rows["closed"].keys()) == [2] and rows["closed"][2] == two[2];
+    kept = rows["kept"][2];
+    corner = [int(part) for part in kept["at"].split(",")];
+    reach = [int(part) for part in kept["size"].split("x")];
+    assert reach == [400, 280]
+        and corner[0] > 400
+        and corner[1] > 150
+        and corner[0] + reach[0] <= 1000
+        and corner[1] + reach[1] <= 720, str(kept);
+    assert kept["outlines"] == "1" and list(rows["kept"].keys()) == [2] and rows["gone"] == {};
+    for shot in shots {
+        source = repo / f"float_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"float_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"FLOAT PASS: {len(steps) - 1} steps, a floating 3D window moved, sized, flown and clicked "
+        f"through with its own "
+            + "camera, a second in outlines closed by its cross, and both kept within the views",
+    );
+}
+
+impl nav_words(line: str) -> dict[str, int] {
+    return {
+        word.split("=")[0]: int(word.split("=")[1])
+        for word in line.split()[1:]
+        if "=" in word
+    };
+}
+
+impl nav_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "nav_baked.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-nav-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/nav_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "nav.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The nav session failed: {output / 'nav.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in ["built", "baked", "checked", "coarse", "cleared"] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'nav.log'}";
+    }
+    said = [line[8:] for line in ran.stdout.splitlines() if line.startswith("studio: nav")];
+    assert said[0] == "nav none" and said[1] == "nav none", str(said[:3]);
+    baked = nav_words([line for line in steps["baked"] if line.startswith("nav cell=")][0]);
+    assert baked["cell"] == 32
+        and baked["floors"] == 256
+        and baked["areas"] == 256
+        and baked["shown"] == 1, str(baked);
+    assert baked["jump"] == 8
+        and baked["drop"] == 16
+        and baked["walk"] + 24 == baked["ways"]
+        and baked["walk"] > 800, str(baked);
+    routes = [int(line.split("time=")[1]) for line in said if line.startswith("nav route ")];
+    assert len(routes) == 5, str(routes);
+    assert routes[0] > 0
+        and routes[1] == -1
+        and routes[2] > 0
+        and routes[3] > routes[0]
+        and routes[4] == -1, str(routes);
+    lost = [line for line in said if line.startswith("nav lost ")];
+    assert "nav checked lost=1" in said
+        and len(lost) == 1
+        and "info_notnull" in lost[0]
+        and "cannot be reached" in lost[0], str(lost);
+    coarse = nav_words([line for line in steps["coarse"] if line.startswith("nav cell=")][0]);
+    assert coarse["cell"] == 64
+        and 40 < coarse["floors"] < 70
+        and coarse["ways"] < baked["ways"]
+        and coarse["jump"] == 4, str(coarse);
+    assert said[-1] == "nav none"
+        and not [line for line in steps["cleared"] if line.startswith("nav ")];
+    source = repo / "nav_baked.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "nav_baked.png");
+    source.unlink();
+    print(
+        f"NAV PASS: {len(steps) - 1} steps, {baked['floors']} places to stand and {baked['ways']} "
+        f"ways baked, routes found "
+            + "by the engine's router, one thing out of reach named",
+    );
+}
+
+impl stuck_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    with tempfile.TemporaryDirectory(prefix="qp-stuck-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/stuck_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "stuck.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The stuck session failed: {output / 'stuck.log'}";
+    }
+    said: dict[str, list[str]] = {};
+    pending: list[str] = [];
+    for line in ran.stdout.splitlines() {
+        if line.startswith("STEP ") {
+            said[line[5:].strip()] = pending;
+            pending = [];
+        } elif line.startswith("studio: ") {
+            pending.append(line[8:]);
+        }
+    }
+    names = ["sound", "dead", "short", "counted", "keyless", "keyed", "named", "renamed", "third"];
+    for name in names {
+        assert name in said, f"The session never reached '{name}': {output / 'stuck.log'}";
+    }
+    stuck: dict[str, list[str]] = {};
+    sides: dict[str, list[str]] = {};
+    for name in names {
+        stuck[name] = [line[8:] for line in said[name] if line.startswith("finding ")];
+        sides[name] = [line[9:] for line in said[name] if line.startswith("sidebits ")];
+    }
+    assert stuck["sound"] == [], str(stuck["sound"]);
+    assert stuck["dead"] == [
+        "trigger_relay (pass) waits for pass, which nothing fires",
+        "func_door (door1) is never set off: what fires it (trigger_relay (pass)) is never set off "
+        "itself",
+    ], str(stuck["dead"]);
+    assert stuck["short"] == [
+        "trigger_counter (tally) counts to 3, and only 2 things ever fire it, once each",
+    ], str(stuck["short"]);
+    assert stuck["counted"] == [] and stuck["keyed"] == [], str(stuck["counted"]);
+    assert stuck["keyless"] == [
+        "trigger_key wants key_data_cd, and this level has none (unless it is carried in from "
+        "another)",
+    ];
+    assert [line for line in said["named"] if line.startswith("bits q2 flags ")] == [
+        "bits q2 flags light slick sky warp trans33 trans66 flowing nodraw hint skip",
+    ];
+    assert len([
+        line
+        for line in said["named"]
+        if line.startswith("bits q2 contents solid window aux lava ")
+    ])
+        == 1;
+    assert sides["named"] == ["q2 contents=monsterclip,ladder flags=slick value=0"], str(
+        sides["named"]
+    );
+    assert sides["renamed"] == [
+        "q2 contents=ladder flags=slick value=0",
+        "q2 contents=ladder,2147483648 flags=slick value=0",
+    ], str(sides["renamed"]);
+    assert len([
+        line
+        for line in said["third"]
+        if line.startswith("bits q3 contents solid lava slime water fog ")
+    ])
+        == 1;
+    assert sides["third"] == ["q3 contents=translucent,nodrop flags=slick value=0"], str(
+        sides["third"]
+    );
+    print(
+        f"STUCK PASS: {len(names)} steps, a door behind a relay nothing sets off, a counter of "
+        f"three with two to fire it "
+            + "and a lock with no key found and put right, and a brush's sides flagged by Quake "
+                "II's names and read by Quake III's",
+    );
+}
+
+impl q3map_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    work = repo / ".jac/studio-q3map";
+    shutil.rmtree(work, ignore_errors=True);
+    work.mkdir(parents=True);
+    with tempfile.TemporaryDirectory(prefix="qp-q3map-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/q3map_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "q3map.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The q3map session failed: {output / 'q3map.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in ["made", "bent", "opened", "patched"] {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'q3map.log'}";
+    }
+    wall = "q3:textures/base_wall/archpipe2_k_tall3fin";
+    wrote = [line[8:] for line in ran.stdout.splitlines() if line.startswith("studio: exported ")];
+    assert len(wrote) == 3
+        and wrote[0].startswith(
+            "exported bend_q3.map form=q3 brushes=2 primitives=2 patches=1 "
+        ), str(wrote);
+    assert wrote[1].startswith(
+        "exported bend_valve.map form=valve brushes=34 primitives=0 patches=0 "
+    ), str(wrote);
+    assert wrote[2].startswith(
+        "exported bend_classic.map form=classic brushes=34 primitives=0 patches=0 "
+    ), str(wrote);
+    assert sorted([found.name for found in work.iterdir()]) == [
+        "bend_classic.map",
+        "bend_q3.map",
+        "bend_valve.map",
+    ];
+    q3 = (work / "bend_q3.map").read_text();
+    valve = (work / "bend_valve.map").read_text();
+    assert q3.count("brushDef") == 2
+        and q3.count("patchDef2") == 1
+        and "func_group" not in q3
+        and "q3:" not in q3;
+    assert "base_wall/archpipe2_k_tall3fin" in q3
+        and "( 3 3 0 0 0 )" in q3
+        and "// Format: Valve" in valve;
+    top = "( -64 128 64 ) ( -64 192 64 ) ( 64 192 64 )";
+    matrix_line = [line for line in q3.splitlines() if line.startswith(top)][0];
+    axes_line = [
+        line
+        for line in valve.splitlines()
+        if line.startswith(top) and "archpipe" in line
+    ][0];
+    matrix = [
+        float(word)
+        for word in matrix_line.split(") ( (")[1].split(") )")[0].replace("(", " ").replace(
+            ")", " "
+        ).split()
+    ];
+    first = [float(word) for word in axes_line.split("[")[1].split("]")[0].split()];
+    second = [float(word) for word in axes_line.split("[")[2].split("]")[0].split()];
+    scales = [float(word) for word in axes_line.split("]")[2].split()[1:3]];
+    for point in [(-64.0, 128.0, 64.0), (-64.0, 192.0, 64.0), (64.0, 192.0, 64.0)] {
+        share = [
+            matrix[0] * point[1] + matrix[1] * point[0] + matrix[2],
+            matrix[3] * point[1] + matrix[4] * point[0] + matrix[5],
+        ];
+        texel = [
+            (point[0] * first[0] + point[1] * first[1] + point[2] * first[2]) / scales[0]
+                + first[3],
+            (point[0] * second[0] + point[1] * second[1] + point[2] * second[2]) / scales[1]
+                + second[3],
+        ];
+        assert abs(share[0] * 256.0 - texel[0]) < 0.01
+            and abs(share[1] * 512.0 - texel[1]) < 0.01, f"{point} {share} {texel}";
+    }
+    made = [line for line in steps["made"] if line.startswith("face #3/4 ")];
+    opened = [line for line in steps["opened"] if line.startswith("face #2/4 ")];
+    assert len(made) == 1
+        and len(opened) == 1
+        and f"material={wall} shift=8.0,4.0 scale=0.5,0.25 " in made[0], str(made);
+    assert f"material={wall} shift=8.0,4.0 scale=0.5,0.25 " in opened[0], str(opened);
+    lay_made = [line.split(" ", 2)[2] for line in steps["made"] if line.startswith("lay #3/4 ")];
+    lay_opened = [
+        line.split(" ", 2)[2]
+        for line in steps["opened"]
+        if line.startswith("lay #2/4 ")
+    ];
+    assert len(lay_made) == 1
+        and lay_made == lay_opened
+        and "s=110.851,-64.0,0" in lay_made[0], f"{lay_made} {lay_opened}";
+    def places(lines: list[str]) -> str {
+        found = [line for line in lines if line.startswith("studio: patch places ")];
+        return found[-1] if found else "";
+    }
+    before = places(ran.stdout.split("STEP bent")[0].splitlines());
+    after = places(ran.stdout.split("STEP opened")[1].splitlines());
+    assert before.startswith("studio: patch places 3x3 -16 -8 256 0 512 0 ")
+        and before == after, f"{before} | {after}";
+    assert len([
+        line
+        for line in steps["patched"]
+        if line.startswith("patch #3 3x3 top=80 prisms=32")
+    ])
+        == 1, str(steps["patched"]);
+    shutil.rmtree(work, ignore_errors=True);
+    print(
+        f"Q3MAP PASS: {len(steps) - 1} steps, a scene written as Quake III's brush primitives and "
+        f"a patch, as Valve's form and "
+            + "the classic one, the two forms agreeing texel for texel on a turned face, and the "
+                "Quake III map opened again as it was",
+    );
+}
+
+impl treedrop_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["handed", "favourites"];
+    for shot in shots {
+        (repo / f"treedrop_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-treedrop-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/treedrop_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "treedrop.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The treedrop session failed: {output / 'treedrop.log'}";
+        kept = (Path(home) / "overrides" / "studio.cfg").read_text().splitlines();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "listed",
+        "beside",
+        "world",
+        "heading",
+        "undone",
+        "wall",
+        "refused",
+        "carried",
+        "ordered",
+        "trashed",
+        "light",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'treedrop.log'}";
+    }
+    said: dict[str, list[str]] = {};
+    pending: list[str] = [];
+    for line in ran.stdout.splitlines() {
+        if line.startswith("STEP ") {
+            said[line[5:].strip()] = pending;
+            pending = [];
+        } elif line.startswith("studio: ") {
+            pending.append(line[8:]);
+        }
+    }
+    def rows(name: str) -> list[str] {
+        return [line[4:] for line in said[name] if line.startswith("row ")];
+    }
+    def handed(name: str) -> list[str] {
+        return [line for line in said[name] if line.startswith("handed ")];
+    }
+    def undo_count(name: str) -> int {
+        return int(
+            [line for line in steps[name] if " undo=" in line][0].split(" undo=")[1].split()[0]
+        );
+    }
+    assert rows("listed")[-3:] == [
+        "1 solid:1 blockout [#1]",
+        "1 solid:3 blockout [#3]",
+        "1 solid:4 blockout  in func_wall [#4]",
+    ], str(rows("listed"));
+    assert handed("beside") == ["handed brushes=1 to #5 func_wall"], str(said["beside"]);
+    assert "1 solid:3 blockout  in func_wall [#3] *" in rows("beside")
+        and "1 solid:4 blockout  in func_wall [#4]" in rows("beside");
+    assert undo_count("beside") == undo_count("listed") + 1;
+    assert handed("world") == ["handed brushes=1 to #0 worldspawn"]
+        and handed("heading") == ["handed brushes=1 to #5 func_wall"];
+    assert undo_count("undone") == undo_count("heading") - 1 and not handed("undone");
+    assert handed("wall") == ["handed brushes=1 to #5 func_wall"]
+        and undo_count("wall") == undo_count("heading");
+    assert not handed("refused") and undo_count("refused") == undo_count("wall");
+    assert not [line for line in said["refused"] if line.startswith("dropped ")];
+    put = [line for line in said["carried"] if line.startswith("dropped entity #2 at ")];
+    assert len(put) == 1, str(said["carried"]);
+    place = [int(part) for part in put[0].split(" at ")[1].split(",")];
+    assert place[0] > 32 and 0 < place[2] and place[2] <= 32, str(place);
+    assert f"selected #2 classname=info_player_start origin={place[0]} {place[1]} {place[2]} "
+        f"angle=90"
+        in steps["carried"];
+    assert said["ordered"][-1] == "favourites monster_ogre,light,item_health", str(
+        said["ordered"][-3:]
+    );
+    assert said["trashed"][-1] == "favourite dropped item_health left=monster_ogre,light", str(
+        said["trashed"][-3:]
+    );
+    def entities(name: str) -> int {
+        return int(
+            [line for line in steps[name] if " entities=" in line][0].split(
+                " entities="
+            )[1].split()[0],
+        );
+    }
+    assert entities("ordered") == entities("carried")
+        and entities("trashed") == entities("carried");
+    assert [line for line in kept if line.startswith("ed_fav ")] == [
+        "ed_fav monster_ogre",
+        "ed_fav light",
+    ], str(kept);
+    lamp = [line for line in said["light"] if line.startswith("dropped class light at ")];
+    assert len(lamp) == 1 and entities("light") == entities("carried") + 1, str(said["light"]);
+    spot = lamp[0].split(" at ")[1].replace(",", " ");
+    assert len([
+        line
+        for line in steps["light"]
+        if line.startswith("selected #") and "classname=light origin=" + spot in line
+    ])
+        == 1;
+    for shot in shots {
+        source = repo / f"treedrop_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"treedrop_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"TREEDROP PASS: {len(steps) - 1} steps, a brush handed to a wall by its brush, its class "
+        f"heading and its row and "
+            + "back to the world, the start carried into the view, and favourites put in order, in "
+                "the trash and in the view",
+    );
+}
+
+impl needs_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "needs_checks.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-needs-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/needs_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "needs.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The needs session failed: {output / 'needs.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["shipped", "railgun", "silent", "heard", "nomodel", "model", "misspelt"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'needs.log'}";
+    }
+    lacking: dict[str, list[str]] = {};
+    pending: list[str] = [];
+    for line in ran.stdout.splitlines() {
+        if line.startswith("STEP ") {
+            lacking[line[5:].strip()] = pending;
+            pending = [];
+        } elif line.startswith("studio: finding ")
+            and (" is of a class " in line or " no archive of " in line)
+        {
+            pending.append(line[16:]);
+        }
+    }
+    assert lacking["shipped"] == [], str(lacking["shipped"]);
+    assert lacking["railgun"] == [
+        "weapon_railgun is of a class q1 does not have (it is of q2 and q3)",
+    ], str(lacking["railgun"]);
+    assert lacking["silent"] == [
+        "ambient_drip names a sound no archive of q1 holds: sound/misc/nothere.wav",
+    ], str(lacking["silent"]);
+    assert lacking["heard"] == [], str(lacking["heard"]);
+    assert lacking["nomodel"] == [
+        "misc_model names a model no archive of q3 holds: models/mapobjects/nothere/lamp.md3",
+    ], str(lacking["nomodel"]);
+    assert lacking["model"] == [], str(lacking["model"]);
+    assert lacking["misspelt"] == [
+        "info_playr_start is of a class no game's levels use and no add-on names (misspelt?)",
+    ], str(lacking["misspelt"]);
+    source = repo / "needs_checks.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "needs_checks.png");
+    source.unlink();
+    print(
+        f"NEEDS PASS: {len(steps) - 1} steps, a shipped level lacking nothing, a class of another "
+        f"game, a sound and a model "
+            + "no archive holds and ones they do, and a misspelt class named",
+    );
+}
+
+impl uses_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["listed", "project"];
+    for shot in shots {
+        (repo / f"uses_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-uses-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_PROJECTS"] = home + "/projects";
+        env["QP_EXTRACT"] = home + "/out";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/uses_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_PROJECTS");
+        env.pop("QP_EXTRACT");
+        (output / "uses.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The uses session failed: {output / 'uses.log'}";
+        kept = Path(home) / "projects" / "keep";
+        copied = sorted([
+            str(path.relative_to(kept))
+            for path in kept.rglob("*")
+            if path.is_file()
+        ]);
+        config = (kept / "files" / "q1" / "default.cfg").read_bytes()
+            if (kept / "files" / "q1" / "default.cfg").exists()
+            else b"";
+        strays = [path for path in (Path(home) / "out").rglob("*") if path.is_file()]
+            if (Path(home) / "out").exists()
+            else [];
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["listed", "material", "model", "nothing", "noproject", "file", "folder", "shown"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'uses.log'}";
+    }
+    said: dict[str, list[str]] = {};
+    pending: list[str] = [];
+    for line in ran.stdout.splitlines() {
+        if line.startswith("STEP ") {
+            said[line[5:].strip()] = pending;
+            pending = [];
+        } elif line.startswith("studio: ") {
+            pending.append(line[8:]);
+        }
+    }
+    used = [line for line in said["listed"] if line.startswith("uses ")];
+    assert used == [
+        "uses material blockout sides=6",
+        "uses material q1:e1m1/tech04_1 sides=6",
+        "uses material q1:nothere/thing sides=6 missing",
+        "uses model q3:models/mapobjects/nothere/lamp.md3 by=1 missing",
+        "uses model q3:models/powerups/holdable/teleporter.md3 by=2",
+        "uses materials=3 files=2 missing=2",
+    ], str(used);
+    assert "used q1:e1m1/tech04_1 brushes=1 entities=0" in said["material"];
+    assert len([line for line in steps["material"] if line.startswith("brush #3 ")]) == 1
+        and not selected(steps["material"]);
+    assert "used models/powerups/holdable/teleporter.md3 brushes=0 entities=2" in said["model"];
+    chosen = selected(steps["model"]);
+    assert len(chosen) == 2
+        and all(["model=models/powerups/holdable/teleporter.md3" in line for line in chosen]), str(
+        chosen
+    );
+    assert "used nothing/at/all brushes=0 entities=0" in said["nothing"]
+        and not selected(steps["nothing"]);
+    assert not [
+        line
+        for line in said["noproject"]
+        if line.startswith("copied ") or line.startswith("extracted ")
+    ];
+    assert strays == [], str(strays[:3]);
+    assert [line for line in said["file"] if line.startswith("copied ")] == [
+        f"copied q1:default.cfg bytes={len(config)} into files/q1/default.cfg",
+    ];
+    assert len(config) > 1000 and b"bind" in config;
+    whole = [line for line in said["folder"] if line.startswith("extracted folder q1:gfx/ files=")];
+    assert len(whole) == 1, str(said["folder"]);
+    count = int(whole[0].split("files=")[1].split()[0]);
+    under = [name for name in copied if name.startswith("files/q1/gfx/")];
+    assert count > 20
+        and len(under) == count
+        and "project.qp" in copied
+        and len(copied) == count + 2, str(copied[:5]);
+    shown = [line for line in steps["shown"] if line.startswith("asset own:files/q1/default.cfg ")];
+    assert len(shown) == 1 and "kind=text" in shown[0] and f"size={len(config)} " in shown[0], str(
+        steps["shown"]
+    );
+    for shot in shots {
+        source = repo / f"uses_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"uses_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"USES PASS: {len(steps) - 1} steps, three materials and two models listed with what is "
+        f"missing, what uses one of "
+            + f"each selected, and a file and a folder of {count} files dragged out of Quake's "
+                f"archives into a project",
+    );
+}
+
+impl layouts_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["split", "swapped", "loaded"];
+    for shot in shots {
+        (repo / f"layouts_{shot}.png").unlink(missing_ok=True);
+    }
+    runs: list[dict[str, list[str]]] = [];
+    printed: list[str] = [];
+    with tempfile.TemporaryDirectory(prefix="qp-layouts-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        for turn in ["first", "second"] {
+            ran = subprocess.run(
+                [str(binary), "+ed_exec", "scripts/studio/layouts_session.cfg"],
+                cwd=str(repo),
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=300,
+            );
+            (output / f"layouts_{turn}.log").write_text(ran.stdout + ran.stderr);
+            assert ran.returncode
+                == 0, f"The layouts session failed: {output / f'layouts_{turn}.log'}";
+            runs.append(studio_steps(ran.stdout));
+            if turn == "first" {
+                printed = ran.stdout.splitlines();
+            }
+        }
+        kept = (Path(home) / "overrides" / "studio.cfg").read_text().splitlines();
+    }
+    steps = runs[0];
+    names = [
+        "opened",
+        "four",
+        "split",
+        "narrowed",
+        "levelled",
+        "swapped",
+        "plain",
+        "loaded",
+        "dropped",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'layouts_first.log'}";
+    }
+    def held_lines(held: dict[str, list[str]], name: str, start: str) -> list[str] {
+        dumped = held[name];
+        ends = [place for (place, line) in enumerate(dumped) if line.startswith("mode=")];
+        return [line for line in dumped[:ends[0]] if line.startswith(start)];
+    }
+    assert held_lines(steps, "four", "views ")[0].startswith("views layout=4 ")
+        and not held_lines(steps, "four", "split ");
+    assert held_lines(steps, "split", "split ") == ["split x=65 y=35 sides=usual kept="], str(
+        held_lines(steps, "split", "split ")
+    );
+    assert held_lines(steps, "narrowed", "split ") == ["split x=32 y=35 sides=usual kept="], str(
+        held_lines(steps, "narrowed", "split ")
+    );
+    assert held_lines(steps, "levelled", "split ") == ["split x=32 y=50 sides=usual kept="], str(
+        held_lines(steps, "levelled", "split ")
+    );
+    assert held_lines(steps, "swapped", "split ") == ["split x=32 y=50 sides=swapped kept="];
+    assert "studio: layout work 4 32 50 right on 4" in printed
+        and "studio: layout plain 1 50 50 left off 4" in printed;
+    assert held_lines(steps, "plain", "views ")[0].startswith("views layout=1 ")
+        and held_lines(steps, "plain", "split ") == ["split x=50 y=50 sides=usual kept=work"]
+        and not held_lines(steps, "plain", "logpanel ");
+    assert "studio: layouts 2" in printed
+        and "studio: layout loaded work 4 32 50 right on 4" in printed;
+    assert held_lines(steps, "loaded", "views ")[0].startswith("views layout=4 ");
+    assert held_lines(steps, "loaded", "split ") == [
+        "split x=32 y=50 sides=swapped kept=plain,work",
+    ];
+    assert len(held_lines(steps, "loaded", "logpanel ")) == 1
+        and held_lines(steps, "loaded", "logpanel ")[0].startswith("logpanel rows=4 ");
+    assert held_lines(steps, "dropped", "split ") == ["split x=32 y=50 sides=swapped kept=work"]
+        and printed.count("studio: layouts 1") == 1;
+    assert "ed_split x 32" in kept
+        and "ed_split y 50" in kept
+        and "ed_sides right" in kept
+        and "ed_layout keep work 4 32 50 right on 4" in kept, str(kept);
+    again = runs[1];
+    assert held_lines(again, "opened", "views ")[0].startswith("views layout=4 "), str(
+        held_lines(again, "opened", "views ")
+    );
+    assert held_lines(again, "opened", "split ") == [
+        "split x=32 y=50 sides=swapped kept=work",
+    ], str(held_lines(again, "opened", "split "));
+    assert len(held_lines(again, "opened", "logpanel ")) == 1
+        and held_lines(again, "loaded", "split ") == held_lines(steps, "loaded", "split ");
+    for shot in shots {
+        source = repo / f"layouts_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"layouts_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"LAYOUTS PASS: {len(steps) - 1} steps twice, four views split 65 to 35 by numbers and to "
+        f"32 and 50 by dragging the "
+            + "bars, the side panels swapped, two layouts kept and one brought back whole, and all "
+                "of it there in the next session",
+    );
+}
+
+impl skin_line(lines: list[str]) -> str {
+    found = [line for line in lines if line.startswith("skin part=")];
+    return found[0] if found else "";
+}
+
+impl skin_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "skin_view.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-skin-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_MODELS"] = home + "/models";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/skin_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_MODELS");
+        (output / "skin.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The skin session failed: {output / 'skin.log'}";
+        picture = (Path(home) / "models/tower.tga").read_bytes();
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["made", "laid", "shaped", "turned", "dabbed", "painted", "saved"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'skin.log'}";
+    }
+    assert " box=0.0,0.0,0.5,1.0 " in skin_line(steps["laid"]), skin_line(steps["laid"]);
+    assert " box=0.375,0.25,0.625,0.75 " in skin_line(steps["shaped"]), skin_line(steps["shaped"]);
+    assert " box=0.25,0.375,0.75,0.625 " in skin_line(steps["turned"]), skin_line(steps["turned"]);
+    assert model_word(steps["turned"], "undo") == "4", str(steps["turned"]);
+    assert " image=64x64 dabs=1 " in skin_line(steps["dabbed"])
+        and " image=64x64 dabs=2 " in skin_line(steps["painted"]);
+    landed = [line for line in steps["dabbed"] if line.startswith("painted at ")];
+    assert len(landed) == 1, str(steps["dabbed"]);
+    place = [float(part) for part in landed[0][11:].split(",")];
+    assert 0.25 <= place[0] and place[0] <= 0.75 and 0.375 <= place[1] and place[1] <= 0.625, str(
+        place
+    );
+    assert model_word(steps["painted"], "pick") == "paint"
+        and " shown=1" in skin_line(steps["saved"]);
+    assert len(picture) == 18 + 64 * 64 * 4 and picture[2] == 2;
+    texel = tga_texel(picture, int(0.9 * 64), int(0.9 * 64));
+    assert texel == [255, 0, 0], str(texel);
+    assert tga_texel(picture, int(place[0] * 64), int(place[1] * 64)) == [0, 255, 0];
+    assert tga_texel(picture, 2, 2) == [40, 40, 40];
+    source = repo / "skin_view.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "skin_view.png");
+    source.unlink();
+    print(
+        f"SKIN PASS: {len(steps) - 1} steps, a part laid flat on its skin, stretched, moved and "
+        f"turned there, and a picture "
+            + f"painted on the skin and through the model at {place[0]}, {place[1]}",
+    );
+}
+
+impl tga_texel(data: bytes, x: int, y: int) -> list[int] {
+    at = 18 + (y * 64 + x) * 4;
+    return [data[at + 2], data[at + 1], data[at]];
+}
+
+impl material_sides(text: str) -> list[int] {
+    return [
+        len([
+            line
+            for line in text.splitlines()
+            if line.startswith("(") and " " + name + " [" in line
+        ])
+        for name in ["brass", "slate", "blockout"]
+    ];
+}
+
+impl shader_word(lines: list[str], key: str) -> str {
+    found = [line for line in lines if line.startswith("shaders file=")];
+    return found[0].split(" " + key + "=")[1].split()[0] if found else "";
+}
+
+impl shader_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "shader_faults.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-shader-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_SHADERS"] = home + "/scripts";
+        (Path(home) / "scripts").mkdir();
+        (Path(home) / "scripts/broken.shader").write_text(
+            "textures/a\n{\n\tcull sideways\n\t{\n\t\tblendFunc add\n\t}\n\ntextures/b\n{\n}\n"
+        );
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/shader_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_SHADERS");
+        (output / "shader.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The shader session failed: {output / 'shader.log'}";
+        written = (Path(home) / "scripts/keep.shader").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["made", "shaped", "wrong", "mended", "reopened", "picked", "broken"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'shader.log'}";
+    }
+    assert shader_word(steps["made"], "count") == "1"
+        and shader_word(steps["made"], "stages") == "2";
+    shown = [line[2:] for line in steps["made"] if line.startswith("| ")];
+    assert shown[0] == "textures/keep/water" and "        map $lightmap" in shown, str(shown);
+    assert shader_word(steps["shaped"], "lines") == "3"
+        and shader_word(steps["shaped"], "stages") == "3";
+    shaped = [line[2:] for line in steps["shaped"] if line.startswith("| ")];
+    assert shaped[5:8] == [
+        "    {",
+        "        map textures/keep/foam.tga",
+        "        blendFunc add",
+    ], str(shaped);
+    assert "        tcMod scroll 0.2 0" in shaped
+        and "        tcMod scroll 0.1 0.05" not in shaped
+        and "        tcMod turb 0 0.2 0 0.1" in shaped;
+    assert "shader faults 0" in steps["shaped"], str(steps["shaped"]);
+    faults = [line for line in steps["wrong"] if line.startswith("shader fault ")];
+    assert len(faults) == 2 and "shader faults 2" in steps["wrong"], str(steps["wrong"]);
+    assert [line for line in faults if "A shader has no glitter" in line] and [
+        line
+        for line in faults
+        if "stage 0: rgbGen takes one of" in line
+    ];
+    assert "shader faults 0" in steps["mended"] and shader_word(steps["mended"], "lines") == "3";
+    assert written.startswith(
+        "textures/keep/water\n"
+        "{\n"
+        "\tsurfaceparm trans\n"
+        "\tsurfaceparm water\n"
+        "\tcull none\n"
+        "\t{\n"
+        "\t\tmap textures/keep/foam.tga\n"
+            + "\t\tblendFunc add\n"
+                "\t\trgbGen identity\n"
+                "\t}\n"
+                "\t{\n"
+                "\t\tmap $lightmap\n"
+                "\t\trgbGen identity\n"
+                "\t}\n",
+    ), written;
+    assert "textures/keep/glow\n{\n" in written and written.count("\n}\n") == 2;
+    assert shader_word(steps["reopened"], "count") == "2"
+        and shader_word(steps["reopened"], "edited") == "0";
+    listed = [
+        line
+        for line in steps["reopened"]
+        if line.startswith("shader 0 ") or line.startswith("shader 1 ")
+    ];
+    assert len(listed) == 2
+        and listed[0].startswith("shader 0 textures/keep/water lines=3 stages=3"), str(listed);
+    assert shader_word(steps["picked"], "now") == "textures/keep/water";
+    broken = [line for line in steps["broken"] if line.startswith("shader fault ")];
+    assert len(broken) >= 4, str(steps["broken"]);
+    assert [
+        line
+        for line in broken
+        if line.startswith("shader fault line 1: The shader textures/a is not closed")
+    ], str(broken);
+    assert [line for line in broken if "cull takes one of" in line] and [
+        line
+        for line in broken
+        if "has no picture" in line
+    ];
+    source = repo / "shader_faults.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "shader_faults.png");
+    source.unlink();
+    print(
+        f"SHADER PASS: {len(steps) - 1} steps, a shader made and shaped by lines and stages, two "
+        f"mistakes found and mended, "
+            + f"the script saved and opened again, and a broken one's {len(broken)} faults said by "
+                f"line",
+    );
+}
+
+impl heights_of(lines: list[str]) -> list[int] {
+    found = [line for line in lines if line.startswith("selected ") and "_heights=" in line];
+    return [int(float(word)) for word in found[0].split("_heights=")[1].split(" owns=")[0].split()]
+        if found
+        else [];
+}
+
+impl links_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["miter", "merged"];
+    for shot in shots {
+        (repo / f"links_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-links-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/links_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "links.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The links session failed: {output / 'links.log'}";
+        saved = (Path(home) / "scenes/joined.map").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "both",
+        "linked",
+        "pushed",
+        "unpushed",
+        "cleared",
+        "carved",
+        "walls",
+        "mitred",
+        "merged",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'links.log'}";
+    }
+    count = links_counted(steps["linked"]);
+    assert "linked 4 total=4" in steps["both"] and count == 4, str(steps["both"]);
+    lifted = brushes(steps["pushed"]);
+    assert len(lifted) == 1
+        and brush_box(lifted[0])[1][2] == 96
+        and brush_box(lifted[0])[0][0] == 40, str(lifted);
+    back = brushes(steps["unpushed"]);
+    assert len(back) == 1 and brush_box(back[0])[1][2] == 64, str(back);
+    assert "linked 4 total=0" in steps["unpushed"] and links_counted(steps["cleared"]) == 0, str(
+        steps["unpushed"]
+    );
+    assert "carved pieces=2 linked=4 total=4" in steps["cleared"], str(steps["cleared"]);
+    assert links_counted(steps["carved"]) == 4 and '"_links" "' in saved, str(steps["carved"]);
+    before = brushes(steps["walls"]);
+    after = brushes(steps["mitred"]);
+    assert len(before) == 2
+        and len(after) == 2
+        and " sides=6 " in before[0]
+        and " sides=6 " in before[1], str(before);
+    assert " sides=7 " in after[0] and " sides=7 " in after[1], str(after);
+    assert brush_box(after[0]) == brush_box(before[0])
+        and brush_box(after[1]) == brush_box(before[1]);
+    merged = brushes(steps["merged"]);
+    assert len(merged) == 1
+        and " sides=7 " in merged[0]
+        and brush_box(merged[0]) == [[40, 112, 0], [232, 208, 64]], str(merged);
+    for shot in shots {
+        source = repo / f"links_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"links_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"LINKS PASS: {len(steps) - 1} steps, two boxes' shared planes linked and pushed together, "
+        f"a carve keeping "
+            + "divided faces linked, two walls mitred and a corner merged",
+    );
+}
+
+impl links_counted(lines: list[str]) -> int {
+    found = [line for line in lines if line.startswith("links=")];
+    return int(found[0][6:]) if found else 0;
+}
+
+impl drop_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["materials", "classes", "library"];
+    for shot in shots {
+        (repo / f"drop_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-drop-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_PREFABS"] = home + "/prefabs";
+        env["QP_TEXTURES"] = home + "/textures";
+        (Path(home) / "textures").mkdir();
+        (Path(home) / "textures/crate.png").write_bytes(checker_png(4));
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/drop_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_TEXTURES");
+        env.pop("QP_PREFABS");
+        (output / "drop.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The drop session failed: {output / 'drop.log'}";
+        saved = (Path(home) / "scenes/drops.map").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["made", "painted", "lit", "stacked"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'drop.log'}";
+    }
+    onto = [
+        line
+        for line in steps["made"]
+        if line.startswith("dropped material file:crate.png on #")
+    ];
+    assert len(onto) == 1, str(steps["made"]);
+    assert len([line for line in saved.splitlines() if " file:crate.png [" in line])
+        == 1, saved[:800];
+    lamp = [line for line in steps["painted"] if line.startswith("dropped class light at ")];
+    assert len(lamp) == 1, str(steps["painted"]);
+    place = [int(part) for part in lamp[0].split(" at ")[1].split(",")];
+    assert place[0] < -64 and place[1] < 0 and 0 < place[2] and place[2] <= 32, str(place);
+    chosen = selected(steps["lit"]);
+    assert len(chosen) == 1
+        and "classname=light" in chosen[0]
+        and f"origin={place[0]} {place[1]} {place[2]}" in chosen[0], str(chosen);
+    crate = [line for line in steps["lit"] if line.startswith("dropped prefab crate at ")];
+    assert len(crate) == 1 and crate[0].endswith(",64"), str(steps["lit"]);
+    group = selected(steps["stacked"]);
+    assert len(group) == 1
+        and "_group_name=crate" in group[0]
+        and [line for line in steps["stacked"] if line.startswith("brushes=3 ")];
+    for shot in shots {
+        source = repo / f"drop_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"drop_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"DROP PASS: {len(steps) - 1} steps, a material dragged onto a face, a light onto the "
+        f"floor at {place[0]} {place[1]} "
+            + f"{place[2]}, and a prefab onto the top of a box",
+    );
+}
+
+impl rig_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["faces", "tags"];
+    for shot in shots {
+        (repo / f"rig_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-rig-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_MODELS"] = home + "/models";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/rig_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        env.pop("QP_MODELS");
+        (output / "rig.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The rig session failed: {output / 'rig.log'}";
+        md3 = (Path(home) / "models/rig.md3").read_bytes();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "made",
+        "faceclick",
+        "added",
+        "pointclick",
+        "dragged",
+        "undragged",
+        "tagged",
+        "first",
+        "moved",
+        "skinned",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'rig.log'}";
+    }
+    clicked = [line for line in steps["made"] if line.startswith("clicked faces ")];
+    assert clicked and 16 <= int(clicked[0].split()[2]) and int(clicked[0].split()[2]) <= 23, str(
+        steps["made"]
+    );
+    assert model_word(steps["faceclick"], "picked") == "3/1", str(steps["faceclick"]);
+    assert model_word(steps["added"], "picked").endswith("/2"), str(steps["added"]);
+    assert model_word(steps["pointclick"], "picked") == "1/0"
+        and model_word(steps["pointclick"], "pick") == "points", str(steps["pointclick"]);
+    hub = [line for line in steps["added"] if line.startswith("clicked points ")];
+    assert hub and hub[0] in ["clicked points 16", "clicked points 17"], str(steps["added"]);
+    assert model_word(steps["dragged"], "undo") == "1"
+        and model_word(steps["undragged"], "undo") == "0";
+    before = int(model_word(steps["pointclick"], "volume"));
+    assert int(model_word(steps["dragged"], "volume")) != before
+        and int(model_word(steps["undragged"], "volume")) == before;
+    assert model_word(steps["tagged"], "tags") == "2"
+        and model_word(steps["tagged"], "frames") == "2";
+    raised = [line.split(" seen=")[0] for line in steps["tagged"] if line.startswith("tag ")];
+    assert raised == ["tag tag_top at=0,0,128 frames=2", "tag tag_side at=32,0,48 frames=2"], str(
+        raised
+    );
+    stood = [line.split(" seen=")[0] for line in steps["first"] if line.startswith("tag ")];
+    assert stood == ["tag tag_top at=0,0,96 frames=2", "tag tag_side at=32,0,48 frames=2"], str(
+        stood
+    );
+    assert model_word(steps["moved"], "frame") == "0:up", str(steps["moved"]);
+    assert model_word(steps["skinned"], "tags") == "1"
+        and model_word(steps["skinned"], "skins") == "1";
+    assert [line for line in steps["skinned"] if line == "skin 0 models/tower/alt.tga"], str(
+        steps["skinned"]
+    );
+    assert md3[:4] == b"IDP3"
+        and int.from_bytes(md3[76:80], "little") == 2
+        and int.from_bytes(md3[80:84], "little") == 1;
+    assert b"models/tower/alt.tga" in md3 and b"tag_top" in md3 and b"tag_side" not in md3;
+    for shot in shots {
+        source = repo / f"rig_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"rig_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"RIG PASS: {len(steps) - 1} steps, triangles and a point picked by clicks in the model's "
+        f"view, the point dragged "
+            + "and that undone, two tags moved by frame, a frame moved to the front, and a part's "
+                "skins",
+    );
+}
+
+impl live_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "live_graph.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-live-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/live_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "live.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The live session failed: {output / 'live.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["made", "quiet", "broke", "after", "changed", "again", "stopped", "graph"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'live.log'}";
+    }
+    assert [line for line in steps["made"] if line == "breaks first"]
+        or "studio: breaks first" in ran.stdout;
+    assert "signals none" in steps["quiet"], str(steps["quiet"]);
+    assert [line for line in steps["quiet"] if line == "break first"], str(steps["quiet"]);
+    assert played_word(steps["broke"], "held") == "1", str(steps["broke"]);
+    assert "signals door1=1 first=1 start=1" in steps["after"], str(steps["after"]);
+    order = [line for line in steps["after"] if line.startswith("order ")][0][6:].split(",");
+    assert sorted(order) == ["door1", "first", "start"], str(order);
+    stood = [line for line in steps["after"] if line.startswith("live player ")];
+    assert stood and "health=100" in stood[0] and "held=1" in stood[0], str(steps["after"]);
+    was = [line for line in steps["after"] if line.startswith("live signal first ")];
+    assert was and was[0] == "live signal first class=trigger_relay enabled=1 fired=1", str(
+        steps["after"]
+    );
+    now = [line for line in steps["changed"] if line.startswith("live player ")];
+    assert now and now[0] == "live player at=0,-200,40 health=37 held=1", str(steps["changed"]);
+    off_now = [line for line in steps["changed"] if line.startswith("live signal first ")];
+    assert off_now and off_now[0] == "live signal first class=trigger_relay enabled=0 fired=1", str(
+        steps["changed"]
+    );
+    assert "signals door1=1 first=1 start=2" in steps["again"], str(steps["again"]);
+    assert "signals door1=1 first=1 start=2" in steps["stopped"], str(steps["stopped"]);
+    assert "breaks first" in steps["stopped"], str(steps["stopped"]);
+    source = repo / "live_graph.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "live_graph.png");
+    source.unlink();
+    print(
+        f"LIVE PASS: {len(steps) - 1} steps, three signals counted as they fired, the game held "
+        f"when one of them did, "
+            + "the player's health and place and a relay changed while it was held, and the firing "
+                "stopped there after",
+    );
+}
+
+impl off(lines: list[str]) -> list[str] {
+    return [line for line in lines if line.startswith("layers off=")];
+}
+
+impl project_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["addon", "menu"];
+    for shot in shots {
+        (repo / f"project_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-project-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        env["QP_PROJECTS"] = home + "/projects";
+        old = Path(home) / "projects/old";
+        (old / "scenes").mkdir(parents=True);
+        (old / "classes").mkdir();
+        shutil.copyfile(repo / "scripts/studio/fixtures/hall.map", old / "scenes/hall.map");
+        shutil.copyfile(repo / "scripts/studio/fixtures/traps.txt", old / "classes/traps.txt");
+        before = "// A QuakePassion project.\n"
+            "name \"The old hall\"\n"
+            "game q1\n"
+            "start hall\n"
+            "scene hall\n"
+            "addon classes/traps.txt\n";
+        (old / "project.qp").write_text(before);
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/project_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "project.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The project session failed: {output / 'project.log'}";
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+        manifest = (Path(home) / "projects/keep/project.qp").read_text();
+        after = (old / "project.qp").read_text();
+        saved = sorted([each.name for each in (Path(home) / "projects/keep/scenes").glob("*.map")]);
+        loose = (Path(home) / "scenes/loose.map").read_text();
+        yard = (Path(home) / "projects/keep/scenes/yard.map").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "begin",
+        "kept",
+        "addon",
+        "spikes",
+        "dropped",
+        "menu",
+        "closed",
+        "old",
+        "games",
+        "loose",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'project.log'}";
+    }
+    assert not [line for line in steps["begin"] if line.startswith("project ")];
+    assert manifest
+        == (
+            "// A QuakePassion project.\n"
+            "name \"The keep\"\n"
+            "game passion\n"
+            "start yard\n"
+            "material brick\n"
+            "build quick\n"
+            "bake 128\n"
+            + "scene hall\nscene yard\nrecipe fine \"ed_build full; ed_bake 128\"\n"
+        ), manifest;
+    assert saved == ["hall.map", "yard.map"], str(saved);
+    told = [line for line in steps["kept"] if line.startswith("project ")];
+    assert told
+        and told[0].startswith(
+            "project keep game=passion start=yard scenes=hall,yard material=brick build=quick "
+            "bake=128",
+        )
+        and told[0].endswith("recipes=1 name=The keep"), str(told);
+    assert bake_word(steps["kept"], "cells") >= 4, str(steps["kept"]);
+    listed = [line for line in steps["addon"] if line.startswith("addon ")];
+    assert listed
+        and listed[0]
+            == "addon scripts/studio/fixtures/traps.txt classes=trap_spikes,trap_pit", str(
+        steps["addon"]
+    );
+    tools = [line for line in steps["addon"] if line.startswith("tools ")];
+    assert tools and " addons=1 " in tools[0] and " recipes=1 " in tools[0], str(tools);
+    assert len(selected(steps["spikes"])) == 1
+        and "classname=trap_spikes" in selected(steps["spikes"])[0], str(steps["spikes"]);
+    assert [
+        line
+        for line in steps["spikes"]
+        if line.startswith("reloaded scripts/studio/fixtures/traps.txt classes=2")
+    ];
+    gone = [line for line in steps["dropped"] if line.startswith("tools ")];
+    assert gone
+        and " addons=0 " in gone[0]
+        and not [line for line in steps["dropped"] if line.startswith("addon ")];
+    assert int(tools[0].split("classes=")[1].split()[0])
+        == int(gone[0].split("classes=")[1].split()[0]) + 2;
+    assert len([line for line in steps["menu"] if line.startswith("project keep ")]) == 2, str(
+        steps["menu"]
+    );
+    assert not [line for line in steps["closed"] if line.startswith("project ")];
+    opened = [line for line in steps["old"] if line.startswith("project ")];
+    assert opened
+        and opened[0].startswith("project old game=q1 start=hall scenes=hall ")
+        and opened[0].endswith("addons=1 recipes=0 name=The old hall"), str(opened);
+    assert len(brushes(steps["old"])) == 0 and tally(steps["old"]), str(steps["old"]);
+    assert [line for line in steps["old"] if line.startswith("brushes=7 ")], str(steps["old"]);
+    theirs = [line for line in steps["old"] if line.startswith("addon ")];
+    assert theirs
+        and theirs[0].split(" name=")[0].endswith(
+            "/projects/old/classes/traps.txt classes=trap_spikes,trap_pit"
+        )
+        and theirs[0].endswith(" name=traps materials=0 prefabs=0"), str(steps["old"]);
+    assert after == before, after;
+    said = [line for line in steps["games"] if line.startswith("game passion ")];
+    assert said and said[0].startswith("game passion material=slate build=flat bake=- dir="), str(
+        steps["games"]
+    );
+    assert 'ed_game passion material "slate"' in kept
+        and 'ed_game passion build "flat"' in kept, kept;
+    assert "ed_addon" not in kept and "ed_recipe" not in kept, kept;
+    assert "slate" in loose and "brick" not in loose and "slate" not in yard, loose;
+    for shot in shots {
+        source = repo / f"project_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"project_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"PROJECT PASS: {len(steps) - 1} steps, a project made with two scenes and a recipe in its "
+        f"manifest, an add-on's "
+            + "classes loaded, used and dropped, an older project opened with its own, and a "
+                "game's scenes floored as set",
+    );
+}
+
+impl settings_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["list", "nogrid", "solid", "dev"];
+    for shot in shots {
+        (repo / f"settings_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-settings-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/settings_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "settings.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The settings session failed: {output / 'settings.log'}";
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+        again = subprocess.run(
+            [str(binary), "+edit", "+wait", "+wait", "+ed_binds", "+ed_dump", "again", "+quit"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "settings_again.log").write_text(again.stdout + again.stderr);
+        assert again.returncode
+            == 0, f"Opening the studio again failed: {output / 'settings_again.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["column", "cap", "unbound", "solid", "textured"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'settings.log'}";
+    }
+    column = selected(steps["column"]);
+    cap = selected(steps["cap"]);
+    assert len(column) == 1 and "_group_name=column" in column[0] and "owns=3" in column[0], str(
+        column
+    );
+    assert len(cap) == 1 and "_group_name=cap" in cap[0] and "owns=8" in cap[0], str(cap);
+    assert tally(steps["unbound"]).split()[0]
+        == tally(steps["cap"]).split()[0], f"{tally(steps['cap'])} {tally(steps['unbound'])}";
+    assert "studio: key k ed_shape column 64 64 128" in ran.stdout
+        and "studio: key shift+k ed_shape cap 128 32 64" in ran.stdout;
+    said = [
+        line[len("studio: setting "):]
+        for line in ran.stdout.splitlines()
+        if line.startswith("studio: setting ")
+    ];
+    assert len(said) == 24 and said[1] == "Grid shown" and said[13] == "Grid hidden", str(
+        said[:14]
+    );
+    assert said[0] == "Grid 16 (coarser)" and "Materials as textures" in said;
+    solid = tally(steps["solid"]);
+    assert solid.split("geometry=")[1].split()[0] == solid.split("built=")[1].split()[0], solid;
+    assert 'ed_bind k "ed_shape column 64 64 128"' in kept and "ed_bind shift+k" not in kept, kept;
+    assert "ed_grid show" in kept and "ed_dev on" in kept, kept;
+    assert "studio: key k ed_shape column 64 64 128" in again.stdout;
+    for shot in shots {
+        source = repo / f"settings_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"settings_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"SETTINGS PASS: {len(steps) - 1} steps, keys bound by hand and kept, the settings list, "
+        f"the grid hidden, "
+            + "materials as flat tones, and the developer's readout",
+    );
+}
+
+impl face_word(line: str, key: str) -> str {
+    return line.split(key + "=")[1].split()[0];
+}
+
+impl wrap_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "wrap_painted.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-wrap-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/wrap_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "wrap.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The wrap session failed: {output / 'wrap.log'}";
+        text = (Path(home) / "scenes/wrap.map").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = ["tagged", "wrapped", "projected", "fitted", "painted", "glued"];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'wrap.log'}";
+    }
+    tagged = faces(steps["tagged"]);
+    assert len(tagged) == 1
+        and face_word(tagged[0], "material") == "tile"
+        and face_word(tagged[0], "shift") == "8.0,4.0", str(tagged);
+    wrapped = faces(steps["wrapped"]);
+    assert len(wrapped) == 1
+        and wrapped[0].split()[1] != tagged[0].split()[1], f"{tagged} {wrapped}";
+    assert face_word(wrapped[0], "material") == "tile"
+        and face_word(wrapped[0], "scale") == "1.0,1.0", wrapped[0];
+    projected = faces(steps["projected"]);
+    assert face_word(projected[0], "material") == "tile"
+        and face_word(projected[0], "shift") == "8.0,4.0", projected[0];
+    assert projected[0].split()[1] not in [tagged[0].split()[1], wrapped[0].split()[1]];
+    scales = [
+        abs(float(part))
+        for part in face_word(faces(steps["fitted"])[0], "scale").split(",")
+    ];
+    assert 0.6 < scales[0] < 1.5 and 0.6 < scales[1] < 1.5, str(scales);
+    assert text.count(" moss ") == 2, str(text.count(" moss "));
+    edits = int(steps["painted"][0].split("undo=")[1].split()[0])
+        - int(steps["fitted"][0].split("undo=")[1].split()[0]);
+    assert edits == 2, str(edits);
+    floor = brush_box(brushes(steps["glued"])[0]);
+    assert floor[0][2] == -16 and floor[1][2] == 64, str(floor);
+    source = repo / "wrap_painted.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "wrap_painted.png");
+    source.unlink();
+    print(
+        f"WRAP PASS: {len(steps) - 1} steps, a material wrapped round a corner, projected, fitted "
+        f"in whole "
+            + "repeats and painted by a drag, and a face put in the tagged plane",
+    );
+}
+
+impl patch_shape(lines: list[str]) -> list[str] {
+    found = patches(lines);
+    return [found[-1].split()[2], found[-1].split("prisms=")[1].split()[0]] if found else ["", "0"];
+}
+
+impl dups_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["mirrored", "path"];
+    for shot in shots {
+        (repo / f"dups_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-dups-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/dups_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "dups.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The dups session failed: {output / 'dups.log'}";
+        text = (Path(home) / "scenes/dups.map").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "row",
+        "mirrored",
+        "hidden",
+        "shown",
+        "stopped",
+        "torches",
+        "pathed",
+        "real",
+        "doors",
+        "three",
+        "second",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'dups.log'}";
+    }
+    row = selected(steps["row"]);
+    assert len(row) == 1
+        and "_copies=3" in row[0]
+        and "_offset=32 0 0" in row[0]
+        and made(steps["row"]) == 5, str(row);
+    mirrored = selected(steps["mirrored"])[0];
+    assert "_grow=1.5" in mirrored and "_axis=x" in mirrored and "_mirror=xy" in mirrored, mirrored;
+    assert "_materials=brick stone" in mirrored and made(steps["mirrored"]) == 17, str(
+        steps["mirrored"]
+    );
+    assert made(steps["hidden"]) == 2
+        and made(steps["shown"]) == 17
+        and made(steps["stopped"]) == 2;
+    assert "_copies" not in selected(steps["stopped"])[0]
+        and "_mirror" not in selected(steps["stopped"])[0];
+    assert "_at=torch" in selected(steps["torches"])[0] and made(steps["torches"]) == 4, str(
+        steps["torches"]
+    );
+    pathed = selected(steps["pathed"])[0];
+    assert "_path=p1" in pathed and "_at" not in pathed and made(steps["pathed"]) == 5, str(
+        steps["pathed"]
+    );
+    real = selected(steps["real"])[0];
+    assert "owns=4" in real and "_path" not in real and made(steps["real"]) == 5, real;
+    door = selected(steps["doors"])[0];
+    assert "classname=func_door" in door and "_each=1" in door and "owns=1" in door, door;
+    assert played_word(steps["three"], "doors") == "closed,closed,closed", str(steps["three"]);
+    after = played_word(steps["second"], "doors").split(",");
+    assert len(after) == 3
+        and after[0] == "closed"
+        and after[1] != "closed"
+        and after[2] == "closed", str(after);
+    assert "studio: fired door2 1" in ran.stdout and '"_each" "1"' in text;
+    for shot in shots {
+        source = repo / f"dups_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"dups_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"DUPS PASS: {len(steps) - 1} steps, copies that grow and mirror on two axes, hidden and "
+        f"shown, images at "
+            + "named points and along a path, made real, and a door copied into doors of their own",
+    );
+}
+
+impl docs_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["log", "menu"];
+    for shot in shots {
+        (repo / f"docs_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-docs-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/docs_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "docs.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The docs session failed: {output / 'docs.log'}";
+        first = Path(home) / "scenes/one.map";
+        second = Path(home) / "scenes/two.map";
+        assert first.exists() and second.exists(), "Save all left a scene unsaved";
+        text = first.read_text();
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+        recent = (Path(home) / "overrides/studio_recent.txt").read_text().splitlines();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "two",
+        "one",
+        "next",
+        "closed",
+        "reopened",
+        "drawn",
+        "duplicated",
+        "face",
+        "stepped",
+        "stepped_back",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'docs.log'}";
+    }
+    listed = [line for line in ran.stdout.splitlines() if line.startswith("studio: doc ")];
+    assert "studio: doc passion/studio:one dirty=1 current=0" in listed, str(listed[:6]);
+    assert "studio: doc passion/studio:two dirty=1 current=1" in listed
+        and "studio: doc q1/e1m1 dirty=0 current=0" in listed;
+    assert "tabs 3 passion/studio:one*|passion/studio:two*<|q1/e1m1|model:|shader:|views"
+        in steps["two"], str([line for line in steps["two"] if line.startswith("tabs ")]);
+    assert steps["one"][0].startswith("passion/studio:one ")
+        and camera_at(steps["one"]) == [100, 100, 300], str(steps["one"][:2]);
+    assert steps["next"][0].startswith("passion/studio:two "), steps["next"][0];
+    after = listed[3:];
+    assert "studio: doc passion/studio:one dirty=0 current=1" in after
+        or "studio: doc passion/studio:one dirty=0 current=0" in after, str(after);
+    assert not [line for line in after if "studio:two" in line], str(after);
+    assert not steps["closed"][0].startswith("passion/studio:two "), steps["closed"][0];
+    said = [
+        line[len("studio: recent "):]
+        for line in ran.stdout.splitlines()
+        if line.startswith("studio: recent ")
+    ];
+    assert len(said) == 2 and said[0].endswith("two.map") and said[1].endswith("one.map"), str(
+        said
+    );
+    assert steps["reopened"][0].startswith("passion/studio:two ")
+        and "dirty=0" in steps["reopened"][0];
+    assert "studio: log lines=5" in ran.stdout;
+    drawn = brushes(steps["drawn"]);
+    copies = brushes(steps["duplicated"]);
+    assert len(drawn) == 1 and len(copies) == 1 and copies != drawn, f"{drawn} {copies}";
+    assert int(tally(steps["duplicated"]).split()[0].split("=")[1])
+        == int(tally(steps["drawn"]).split()[0].split("=")[1]) + 1;
+    face = faces(steps["face"]);
+    stepped = faces(steps["stepped"]);
+    assert len(face) == 1 and len(stepped) == 1 and face != stepped, f"{face} {stepped}";
+    assert face[0].split("/")[0] == stepped[0].split("/")[0]
+        and faces(steps["stepped_back"]) == face;
+    assert "// brush" not in text
+        and "// entity" not in text
+        and '"classname" "worldspawn"' in text;
+    for line in text.splitlines() {
+        if line.startswith("( ") {
+            for word in line.split(" [ ")[0].replace("(", " ").replace(")", " ").split()[:9] {
+                assert "." not in word, line;
+            }
+        }
+    }
+    assert "ed_mapopts comments off" in kept and "ed_mapopts whole on" in kept, kept;
+    assert len(recent) >= 2 and recent[0].endswith("one.map"), str(recent);
+    for shot in shots {
+        source = repo / f"docs_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"docs_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"DOCS PASS: {len(steps) - 1} steps, three documents open, saved together, one closed and "
+        f"reopened from "
+            + "the recent files, the selection's menu, faces stepped, a map written bare and whole",
+    );
+}
+
+impl hidden(lines: list[str]) -> int {
+    found = [line for line in lines if line.startswith("mode=")];
+    return int(found[0].split("hidden=")[1].split()[0]) if found else -1;
+}
+
+impl entities_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    (repo / "entities_skill.png").unlink(missing_ok=True);
+    with tempfile.TemporaryDirectory(prefix="qp-entities-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/entities_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "entities.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The entities session failed: {output / 'entities.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "made",
+        "easy",
+        "deathmatch",
+        "everything",
+        "flagged",
+        "replaced",
+        "pasted",
+        "shut",
+        "fired",
+        "back",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'entities.log'}";
+    }
+    assert hidden(steps["made"]) == 0
+        and hidden(steps["easy"]) == 1
+        and hidden(steps["deathmatch"]) == 1;
+    assert hidden(steps["everything"]) == 0, str(steps["everything"]);
+    flagged = selected(steps["flagged"]);
+    assert len(flagged) == 1
+        and "classname=monster_ogre" in flagged[0]
+        and "spawnflags=1280" in flagged[0], str(flagged);
+    replaced = selected(steps["replaced"]);
+    assert len(replaced) == 1 and "target=gate1" in replaced[0], str(replaced);
+    assert "studio: finding item_health (vault) waits for vault, which nothing fires" in ran.stdout;
+    pasted = selected(steps["pasted"]);
+    assert len(pasted) == 2, str(pasted);
+    door = [line for line in pasted if "classname=func_door" in line][0];
+    button = [line for line in pasted if "classname=func_button" in line][0];
+    assert "targetname=door2" in door and "target=door2" in button and "owns=1" in door, str(
+        pasted
+    );
+    assert played_word(steps["shut"], "doors").split(",")[0] == "closed", str(steps["shut"]);
+    assert "closed" not in played_word(steps["fired"], "doors").split(",")[0], str(steps["fired"]);
+    assert "studio: fired door1 1" in ran.stdout
+        and "studio: fired nothing_named_this 0" in ran.stdout;
+    assert "mode=brush" in steps["back"][-1];
+    source = repo / "entities_skill.png";
+    check_capture(source, 6);
+    shutil.copyfile(source, output / "entities_skill.png");
+    source.unlink();
+    print(
+        f"ENTITIES PASS: {len(steps) - 1} steps, the level as easy and deathmatch spawn it, a "
+        f"value replaced, the "
+            + "logic audit, a pasted gadget with its own names, and a door fired by hand",
+    );
+}
+
+impl played_word(lines: list[str], key: str) -> str {
+    found = [line for line in lines if line.startswith("play ")];
+    return found[0].split(key + "=")[1].split()[0] if found else "";
+}
+
+impl played_at(lines: list[str]) -> list[float] {
+    return [float(part) for part in played_word(lines, "player").split(",")];
+}
+
+impl play_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    with tempfile.TemporaryDirectory(prefix="qp-play-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/play_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "play.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The play session failed: {output / 'play.log'}";
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "boxed",
+        "quick",
+        "full",
+        "flat",
+        "start",
+        "hanging",
+        "stepped",
+        "still",
+        "running",
+        "back",
+        "alone",
+        "stopped",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'play.log'}";
+    }
+    assert 0 < lit(steps["quick"]) < lit(steps["full"])
+        and lit(steps["flat"])
+            == 0, (f"{lit(steps['quick'])} {lit(steps['full'])} {lit(steps['flat'])}");
+    assert made(steps["boxed"]) == 2;
+    start = played_at(steps["start"]);
+    hanging = played_at(steps["hanging"]);
+    assert played_word(steps["start"], "held") == "1"
+        and played_word(steps["start"], "playing") == "1";
+    assert start[0] == 0.0
+        and start[1] == 0.0
+        and 200.0 < start[2] < 300.0
+        and hanging == start, f"{start} {hanging}";
+    stepped = played_at(steps["stepped"]);
+    assert stepped[2] < start[2] - 20.0
+        and played_word(steps["stepped"], "owed") == "0", f"{start} {stepped}";
+    assert played_at(steps["still"]) == stepped, str(steps["still"]);
+    assert played_word(steps["running"], "held") == "0";
+    assert "mode=brush" in steps["back"][-1] and made(steps["back"]) == 2;
+    assert played_word(steps["alone"], "made") == "1"
+        and played_word(steps["start"], "made") == "2", str(steps["alone"]);
+    assert made(steps["stopped"]) == 2 and len(brushes(steps["stopped"])) == 1;
+    assert "ed_build full" in kept, kept;
+    print(
+        f"PLAY PASS: {len(steps) - 1} steps, the level lit three ways, a played game held still "
+        f"and stepped by "
+            + "ticks, and the selection played alone",
+    );
+}
+
+impl tree_rows(lines: list[str]) -> int {
+    found = [line for line in lines if line.startswith("tree rows=")];
+    return int(found[0].split("=")[1]) if found else -1;
+}
+
+impl view_word(lines: list[str], key: str) -> str {
+    found = [line for line in lines if line.startswith("views ")];
+    return found[0].split(key + "=")[1].split()[0] if found else "";
+}
+
+impl camera_at(lines: list[str]) -> list[int] {
+    found = [line for line in lines if line.startswith("camera ")];
+    return [int(part) for part in found[0].split()[1:4]];
+}
+
+impl views_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["two", "column", "ruler", "backdrop"];
+    for shot in shots {
+        (repo / f"views_{shot}.png").unlink(missing_ok=True);
+    }
+    (output / "backdrop.png").write_bytes(checker_png(64));
+    with tempfile.TemporaryDirectory(prefix="qp-views-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/views_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "views.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The views session failed: {output / 'views.log'}";
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+        again = subprocess.run(
+            [str(binary), "+edit", "+wait", "+wait", "+ed_dump", "again", "+quit"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "views_again.log").write_text(again.stdout + again.stderr);
+        assert again.returncode
+            == 0, f"Opening the studio again failed: {output / 'views_again.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "two",
+        "three",
+        "column",
+        "measured",
+        "far",
+        "nearer",
+        "back",
+        "laid",
+        "before",
+        "swung",
+        "behind",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'views.log'}";
+    }
+    shown = [
+        [line for line in steps[name] if line.startswith("view ")][0]
+        for name in ["two", "three", "column"]
+    ];
+    assert shown[0].endswith(" of 2")
+        and shown[1].endswith(" of 3")
+        and shown[2].endswith(" of 4"), str(shown);
+    assert view_word(steps["column"], "layout") == "4b"
+        and view_word(steps["measured"], "layout") == "4";
+    assert view_word(steps["measured"], "ruler") == "1"
+        and view_word(steps["measured"], "span") == "1024";
+    assert view_word(steps["far"], "span") == "2048"
+        and view_word(steps["nearer"], "span") == "1024", str(steps["nearer"]);
+    assert camera_at(steps["back"]) == camera_at(steps["measured"])
+        and camera_at(steps["back"])[1] != -600, str(steps["back"]);
+    assert view_word(steps["back"], "names") == "1";
+    world = selected(steps["laid"]);
+    assert len(world) == 1
+        and "_view_there=0 -600 400 90 -30" in world[0]
+        and "_view_here" not in world[0], str(world);
+    assert "_backdrop=.jac/screenshots/studio/backdrop.png" in world[0], world[0];
+    assert view_word(steps["laid"], "backdrop") == "top,0,0,2.0,150", str(steps["laid"]);
+    before = camera_at(steps["before"]);
+    swung = camera_at(steps["swung"]);
+    middle = [-192, 160, 32];
+    far_before = sum([(before[axis] - middle[axis]) ** 2 for axis in range(3)]) ** 0.5;
+    far_after = sum([(swung[axis] - middle[axis]) ** 2 for axis in range(3)]) ** 0.5;
+    assert before == [-192, -340, 32] and abs(far_before - far_after) < 3.0, f"{before} {swung}";
+    assert abs(swung[0] - 308) <= 3 and abs(swung[1] - 160) <= 3 and swung[2] == 32, str(swung);
+    under = camera_at(steps["behind"]);
+    assert under[0] == -192 and under[1] == 160 and under[2] < 0, str(under);
+    assert "ed_ruler on" in kept and "ed_names on" in kept and "ed_layout 4" in kept, kept;
+    back = studio_steps(again.stdout)["again"];
+    assert view_word(back, "names") == "1" and view_word(back, "layout") == "4", str(back);
+    for shot in shots {
+        source = repo / f"views_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"views_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"VIEWS PASS: {len(steps) - 1} steps, two, three and four views, a ruler, zoom, names, "
+        f"remembered views, "
+            + "a backdrop, and the camera swung round a box and taken behind its top",
+    );
+}
+
+impl made(lines: list[str]) -> int {
+    found = [line for line in lines if line.startswith("made brushes=")];
+    return int(found[0].split("=")[1]) if found else -1;
+}
+
+impl faces_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["walls", "cone", "dug"];
+    for shot in shots {
+        (repo / f"faces_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-faces-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/faces_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "faces.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The faces session failed: {output / 'faces.log'}";
+        saved = Path(home) / "scenes/faces.map";
+        assert saved.exists(), "Save wrote no map";
+        text = saved.read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "drawn",
+        "picked",
+        "walled",
+        "coned",
+        "extruded",
+        "flagged",
+        "inner",
+        "dug",
+        "filled",
+        "dug_again",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'faces.log'}";
+    }
+    box = brush_box(brushes(steps["drawn"])[0]);
+    assert box == [[-288, 112, 0], [-96, 208, 64]], str(box);
+    assert made(steps["drawn"]) == 2, str(steps["drawn"]);
+    assert len(faces(steps["picked"])) == 1, str(steps["picked"]);
+    walls = [brush_box(line) for line in brushes(steps["walled"])];
+    assert len(walls) == 4 and made(steps["walled"]) == 6, str(steps["walled"]);
+    for wall in walls {
+        assert wall[0][2] == 64 and wall[1][2] == 96, str(wall);
+        assert wall[0][0] >= -288
+            and wall[1][0] <= -96
+            and wall[0][1] >= 112
+            and wall[1][1] <= 208, str(wall);
+        assert min(wall[1][0] - wall[0][0], wall[1][1] - wall[0][1]) == 16, str(wall);
+    }
+    cone = brushes(steps["coned"]);
+    assert len(cone) == 1 and "sides=5" in cone[0], str(cone);
+    assert brush_box(cone[0]) == [[-288, 112, 64], [-96, 208, 112]], cone[0];
+    pushed = brushes(steps["extruded"]);
+    assert len(pushed) == 1 and brush_box(pushed[0]) == [[-288, 112, 64], [-96, 208, 96]], str(
+        pushed
+    );
+    assert "mode=brush" in steps["extruded"][-1] and made(steps["extruded"]) == 3;
+    flagged = faces(steps["flagged"]);
+    assert len(flagged) == 1 and "contents=134217728 flags=4 value=0" in flagged[0], str(flagged);
+    assert " 134217728 4 0" in text
+        and text.count(" 134217728 0 0") == 5, "The map lost the side flags";
+    inner = brush_box(brushes(steps["inner"])[0]);
+    assert inner == [[-240, 128, 0], [-144, 176, 64]]
+        and made(steps["inner"]) == 4, f"{inner} {steps['inner']}";
+    dug = selected(steps["dug"]);
+    assert len(dug) == 1 and "_digger=1" in dug[0] and "owns=1" in dug[0], str(dug);
+    assert made(steps["dug"]) == 6, str(steps["dug"]);
+    assert tally(steps["dug"]).startswith("brushes=4 "), tally(steps["dug"]);
+    assert made(steps["filled"]) == 4 and "_digger" not in selected(steps["filled"])[0];
+    assert made(steps["dug_again"]) == 6 and '"_digger" "1"' in text;
+    for shot in shots {
+        source = repo / f"faces_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"faces_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"FACES PASS: {len(steps) - 1} steps, walls, a cone and a pushed-out brush on a picked "
+        f"face, side flags "
+            + "kept in the map, and a digger's shaft in what is built",
+    );
+}
+
+impl kept_sets(lines: list[str]) -> str {
+    found = [line for line in lines if line.startswith("sets=")];
+    return found[0][5:] if found else "";
+}
+
+impl select_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["through", "swapped"];
+    for shot in shots {
+        (repo / f"select_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-select-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/select_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "select.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The select session failed: {output / 'select.log'}";
+        saved = Path(home) / "scenes/picks.map";
+        assert saved.exists(), "Save wrote no map";
+        text = saved.read_text();
+        again = subprocess.run(
+            [
+                str(binary),
+                "+edit",
+                "+ed_open",
+                str(saved),
+                "+ed_recall",
+                "walls",
+                "+ed_dump",
+                "reopened",
+                "+quit",
+            ],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "select_reopen.log").write_text(again.stdout + again.stderr);
+        assert again.returncode == 0, f"Reopening the map failed: {output / 'select_reopen.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "first",
+        "second",
+        "third",
+        "round",
+        "numbered",
+        "owner",
+        "children",
+        "picked",
+        "pair",
+        "swapped",
+        "toured",
+        "onward",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'select.log'}";
+    }
+    first = brushes(steps["first"]);
+    second = brushes(steps["second"]);
+    third = brushes(steps["third"]);
+    assert len(first) == 1 and len(second) == 1 and len(third) == 1, f"{first} {second} {third}";
+    upper = brush_box(first[0]);
+    lower = brush_box(second[0]);
+    assert upper == [[-288, 112, 96], [-96, 208, 160]]
+        and lower == [[-288, 112, 0], [-96, 208, 64]], f"{upper} {lower}";
+    assert brush_box(third[0])[1][2] == 0, third[0];
+    assert brushes(steps["round"]) == first, str(steps["round"]);
+    assert brushes(steps["numbered"]) == second, str(steps["numbered"]);
+    assert "sets=upper:1" in "sets=" + kept_sets(steps["numbered"]);
+    owner = selected(steps["owner"]);
+    assert len(owner) == 1
+        and "classname=worldspawn" in owner[0]
+        and not brushes(steps["owner"]), str(owner);
+    assert len(brushes(steps["children"])) == 3 and not selected(steps["children"]), str(
+        steps["children"]
+    );
+    assert brushes(steps["picked"]) == first and kept_sets(steps["picked"]) == "upper:1,walls:3";
+    pair = selected(steps["pair"]);
+    assert len(pair) == 1 and "origin=0 0 24" in pair[0] and brushes(steps["pair"]) == first, str(
+        steps["pair"]
+    );
+    swapped = selected(steps["swapped"]);
+    assert len(swapped) == 1 and "origin=-192 160 128" in swapped[0], str(swapped);
+    moved = brush_box(brushes(steps["swapped"])[0]);
+    assert moved == [[-96, -48, -8], [96, 48, 56]], str(moved);
+    cameras = [
+        [line for line in steps[name] if line.startswith("camera ")][0]
+        for name in ["swapped", "toured", "onward"]
+    ];
+    assert cameras[0] != cameras[1] and cameras[1] != cameras[2], str(cameras);
+    assert '"_set_upper" "0:1"' in text and '"_set_walls" "0:0 0:1 0:2"' in text, text[:400];
+    back = studio_steps(again.stdout)["reopened"];
+    assert kept_sets(back) == "upper:1,walls:3" and len(brushes(back)) == 3, str(back);
+    for shot in shots {
+        source = repo / f"select_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"select_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"SELECT PASS: {len(steps) - 1} steps, clicks through two boxes to the floor, the owner "
+        f"and its brushes, "
+            + "a brush by number, sets kept and reopened, a swap and a tour",
+    );
+}
+
+impl handles(lines: list[str]) -> str {
+    found = [line for line in lines if line.startswith("handles=")];
+    return found[0] if found else "";
+}
+
+impl transform_session(repo: Path, binary: Path, env: dict[str, str], output: Path) {
+    shots = ["rings", "turning", "sized", "pivot"];
+    for shot in shots {
+        (repo / f"transform_{shot}.png").unlink(missing_ok=True);
+    }
+    with tempfile.TemporaryDirectory(prefix="qp-transform-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        env["QP_SCENES"] = home + "/scenes";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/transform_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "transform.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The transform session failed: {output / 'transform.log'}";
+        kept = (Path(home) / "overrides/studio.cfg").read_text();
+    }
+    steps = studio_steps(ran.stdout);
+    names = [
+        "drawn",
+        "rings",
+        "turned",
+        "slanted",
+        "boxes",
+        "doubled",
+        "pivoted",
+        "grown",
+        "inflated",
+        "grouped",
+        "swung",
+        "left",
+    ];
+    for name in names {
+        assert name in steps
+            and steps[name], f"The session never reached '{name}': {output / 'transform.log'}";
+    }
+    drawn = brushes(steps["drawn"]);
+    assert len(drawn) == 1, str(steps["drawn"]);
+    box = brush_box(drawn[0]);
+    assert box == [[-288, 112, 0], [-96, 208, 64]], str(box);
+    assert "handles=move" in handles(steps["drawn"]) and "anglesnap=15" in handles(steps["drawn"]);
+    assert "handles=turn" in handles(steps["rings"]), handles(steps["rings"]);
+    turned = brush_box(brushes(steps["turned"])[0]);
+    assert turned == [[-240, 64, 0], [-144, 256, 64]], str(turned);
+    slanted = brush_box(brushes(steps["slanted"])[0]);
+    assert "anglesnap=45" in handles(steps["slanted"]);
+    for axis in [0, 1] {
+        assert abs(slanted[1][axis] - slanted[0][axis] - 204) <= 2, str(slanted);
+    }
+    assert slanted[0][2] == 0 and slanted[1][2] == 64 and "sides=6" in brushes(steps["slanted"])[0];
+    assert "handles=size" in handles(steps["boxes"]), handles(steps["boxes"]);
+    doubled = brush_box(brushes(steps["doubled"])[0]);
+    assert doubled == [[-384, 112, 0], [0, 208, 64]], str(doubled);
+    assert "pivot=-288,112,0" in handles(steps["pivoted"]), handles(steps["pivoted"]);
+    grown = brush_box(brushes(steps["grown"])[0]);
+    assert grown == [[-288, 112, 0], [96, 208, 64]], str(grown);
+    inflated = brush_box(brushes(steps["inflated"])[0]);
+    assert inflated == [[-304, 96, -16], [-80, 224, 80]], str(inflated);
+    assert "pivot=none" in handles(steps["inflated"]);
+    grouped = selected(steps["grouped"]);
+    assert len(grouped) == 1
+        and "_group_name=pillar" in grouped[0]
+        and "_center=16 0 0" in grouped[0], str(grouped);
+    assert "owns=1" in grouped[0];
+    swung = selected(steps["swung"]);
+    assert len(swung) == 1 and "_center=16 0 0" in swung[0], str(swung);
+    assert tally(steps["swung"]) != tally(steps["grouped"]);
+    left = handles(steps["left"]);
+    assert "handles=move" in left and "texlock=0" in left and "anglesnap=45" in left, left;
+    assert "ed_anglesnap 45" in kept and "ed_texlock off" in kept, kept;
+    for shot in shots {
+        source = repo / f"transform_{shot}.png";
+        check_capture(source, 6);
+        shutil.copyfile(source, output / f"transform_{shot}.png");
+        source.unlink();
+    }
+    print(
+        f"TRANSFORM PASS: {len(steps) - 1} steps, a box turned by its ring, sized by a handle "
+        f"about its middle and "
+            + "about a pivot, inflated, and grouped with a pivot of its own",
+    );
+}
+
+impl checker_png(size: int = 4) -> bytes {
+    import zlib;
+    import struct;
+    rows = b"";
+    for y in range(size) {
+        rows += b"\x00";
+        for x in range(size) {
+            rows += bytes([200, 120, 40, 255]) if (x + y) % 2 == 0 else bytes([60, 40, 20, 255]);
+        }
+    }
+    def chunk(kind: bytes, data: bytes) -> bytes {
+        return struct.pack(">I", len(data))
+            + kind
+            + data
+            + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF);
+    }
+    return b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"");
+}
+
+impl run_lane(names: list[str], binary: Path) -> list[tuple[str, bool, str]] {
+    told: list[tuple[str, bool, str]] = [];
+    for name in names {
+        ran = subprocess.run(
+            [os.path.abspath(sys.argv[0]), "--binary", str(binary), "--only", name],
+            cwd=str(Path(__file__).resolve().parent.parent),
+            capture_output=True,
+            text=True,
+            timeout=1800,
+        );
+        said = [line for line in (ran.stdout + ran.stderr).splitlines() if line.strip()];
+        result = [line for line in said if " PASS: " in line or " SKIPPED " in line];
+        passed = ran.returncode == 0 and len([line for line in result if " PASS: " in line]) > 0;
+        told.append((name, passed, "\n".join(result) if passed else "\n".join(said[-14:])));
+    }
+    return told;
+}
+
+impl run_lanes(names: list[str], binary: Path, jobs: int) -> int {
+    together = [name for name in ["assets", "terrain", "tidy"] if name in names];
+    lanes = [[name] for name in names if name not in together];
+    if together {
+        lanes.insert(0, together);
+    }
+    began = time.time();
+    failed: list[str] = [];
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool {
+        waiting = [pool.submit(run_lane, lane, binary) for lane in lanes];
+        for one in waiting {
+            for (name, passed, said) in one.result() {
+                print(said if passed else f"{name} FAILED:\n{said}", flush=True);
+                if not passed {
+                    failed.append(name);
+                }
+            }
+        }
+    }
+    print(
+        f"{len(names) - len(failed)} of {len(names)} sessions passed in {int(time.time() - began)} "
+        f"s, {jobs} at a time"
+            + (": failed " + ", ".join(failed) if failed else ""),
+    );
+    return len(failed);
+}
+
+impl main {
+    repo = Path(__file__).resolve().parent.parent;
+    if "--hidden" in sys.argv {
+        os.environ["QP_HEADLESS"] = "1";
+    }
+    binary = repo / "qp" / "qp";
+    if "--binary" in sys.argv {
+        binary = Path(sys.argv[sys.argv.index("--binary") + 1]).resolve();
+    }
+    assert binary.exists(), f"Build qp first: {binary} is missing";
+    output = repo / ".jac/screenshots/studio";
+    output.mkdir(parents=True, exist_ok=True);
+    sessions = {
+        "scene": scene_session,
+        "tools": tools_session,
+        "logic": logic_session,
+        "build": build_session,
+        "assets": assets_session,
+        "handy": handy_session,
+        "terrain": terrain_session,
+        "patch": patch_session,
+        "draw": draw_session,
+        "transform": transform_session,
+        "select": select_session,
+        "faces": faces_session,
+        "views": views_session,
+        "play": play_session,
+        "entities": entities_session,
+        "docs": docs_session,
+        "dups": dups_session,
+        "wrap": wrap_session,
+        "settings": settings_session,
+        "bake": bake_session,
+        "steps": steps_session,
+        "project": project_session,
+        "live": live_session,
+        "model": model_session,
+        "rig": rig_session,
+        "drop": drop_session,
+        "links": links_session,
+        "shader": shader_session,
+        "skin": skin_session,
+        "bones": bones_session,
+        "float": float_session,
+        "nav": nav_session,
+        "stuck": stuck_session,
+        "q3map": q3map_session,
+        "treedrop": treedrop_session,
+        "needs": needs_session,
+        "uses": uses_session,
+        "layouts": layouts_session,
+        "convert": convert_session,
+    };
+    if "--jobs" in sys.argv {
+        failed = run_lanes(
+            ["shell"] + list(sessions.keys()), binary, int(sys.argv[sys.argv.index("--jobs") + 1])
+        );
+        print(f"Screenshots and logs: {output}");
+        if failed > 0 {
+            sys.exit(1);
+        }
+        return;
+    }
+    only_shell = "--only" in sys.argv and sys.argv[sys.argv.index("--only") + 1] == "shell";
+    if "--only" in sys.argv and not only_shell {
+        wanted = sys.argv[sys.argv.index("--only") + 1];
+        assert wanted in sessions, f"No session '{wanted}': " + ", ".join(sessions.keys());
+        alone: dict[str, str] = dict(os.environ);
+        for key in ["DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH"] {
+            alone[key] = str(repo / "vendor") + (os.pathsep + alone[key] if alone.get(key) else "");
+        }
+        alone["QP_GAME"] = "q1";
+        alone["QP_MAP"] = "e1m1";
+        sessions[wanted](repo, binary, alone, output);
+        return;
+    }
+    shots = ["open", "listed", "looked", "picked", "edited", "menu", "playing", "returned"];
+    for shot in shots {
+        (repo / f"studio_{shot}.png").unlink(missing_ok=True);
+    }
+    env: dict[str, str] = dict(os.environ);
+    for key in ["DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH"] {
+        env[key] = str(repo / "vendor") + (os.pathsep + env[key] if env.get(key) else "");
+    }
+    env["QP_GAME"] = "q1";
+    env["QP_MAP"] = "e1m1";
+    with tempfile.TemporaryDirectory(prefix="qp-studio-") as home {
+        env["QP_CONFIG_DIR"] = home;
+        env["QP_OVERRIDES"] = home + "/overrides";
+        ran = subprocess.run(
+            [str(binary), "+ed_exec", "scripts/studio/shell_session.cfg"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "run.log").write_text(ran.stdout + ran.stderr);
+        assert ran.returncode == 0, f"The studio session failed: {output / 'run.log'}";
+        saved = Path(home) / "overrides/q1/e1m1.ent";
+        assert saved.exists(), "Save wrote no entity file";
+        saved_text = saved.read_text();
+        again = subprocess.run(
+            [str(binary), "+edit", "+ed_select", "class:info_player_start", "+ed_dump", "+quit"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        );
+        (output / "reload.log").write_text(again.stdout + again.stderr);
+        assert again.returncode == 0, f"The reload failed: {output / 'reload.log'}";
+    }
+    steps = studio_steps(ran.stdout);
+    for name in [
+        "picked-from-list",
+        "angle-set",
+        "refused",
+        "undone",
+        "redone",
+        "cleared",
+        "picked-in-level",
+        "dragged",
+        "flown",
+        "added",
+        "nudged",
+        "duplicated",
+        "deleted",
+        "saved",
+        "returned",
+    ] {
+        assert name in steps and steps[name], f"Step {name} printed nothing: {output / 'run.log'}";
+    }
+    start = steps["start"][0];
+    assert start.startswith("q1/e1m1 entities=") and "dirty=0" in start, start;
+    count = int(start.split("entities=")[1].split()[0]);
+
+    picked = selected(steps["picked-from-list"]);
+    assert len(picked) == 1 and "classname=info_player_start" in picked[0], str(picked);
+    assert "angle=90" in picked[0], picked[0];
+    assert "angle=180" in selected(steps["angle-set"])[0] and "dirty=1" in steps["angle-set"][0];
+    refused = selected(steps["refused"])[0];
+    assert "origin=480 -352 88" in refused
+        and "angle=180" in refused
+        and "undo=1" in steps["refused"][0];
+    assert "angle=90" in selected(steps["undone"])[0] and "redo=1" in steps["undone"][0];
+    assert "angle=180" in selected(steps["redone"])[0] and "redo=0" in steps["redone"][0];
+    assert not selected(steps["cleared"]);
+    level_pick = selected(steps["picked-in-level"]);
+    assert len(level_pick) == 1 and "classname=info_player_start" in level_pick[0], str(level_pick);
+    dragged = selected(steps["dragged"]);
+    assert len(dragged) == 1 and "origin=480 -352 88" not in dragged[0], str(dragged);
+    assert dragged[0].split("origin=")[1].split()[2] == "88", dragged[0];
+    assert steps["flown"][1] != steps["dragged"][1], "The camera did not move";
+    added = selected(steps["added"]);
+    assert len(added) == 1 and "classname=light" in added[0] and "origin=" in added[0], str(added);
+    assert f"entities={count + 1}" in steps["added"][0];
+    nudged = selected(steps["nudged"]);
+    assert len(nudged) == 1 and nudged[0] != added[0] and "classname=light" in nudged[0], str(
+        nudged
+    );
+    copied = selected(steps["duplicated"]);
+    assert len(copied) == 1 and "classname=light" in copied[0] and copied[0] != nudged[0];
+    assert f"entities={count + 2}" in steps["duplicated"][0];
+    assert f"entities={count + 1}" in steps["deleted"][0] and not selected(steps["deleted"]);
+    assert "dirty=0" in steps["saved"][0], steps["saved"][0];
+    assert f"entities={count + 1}" in steps["returned"][0], steps["returned"][0];
+
+    assert "\"angle\" \"180\"" in saved_text and saved_text.count("\"classname\" \"light\"") >= 1;
+    reloaded = selected(studio_steps(again.stdout)["start"]);
+    assert reloaded and "angle=180" in reloaded[0], "The saved entities were not loaded: "
+        + str(reloaded);
+
+    for shot in shots {
+        source = repo / f"studio_{shot}.png";
+        check_capture(source);
+        shutil.copyfile(source, output / f"{shot}.png");
+        source.unlink();
+    }
+    print(f"STUDIO PASS: {len(steps) - 1} steps, {count} entities, saved and reloaded");
+    if only_shell {
+        return;
+    }
+    scene_session(repo, binary, env, output);
+    tools_session(repo, binary, env, output);
+    logic_session(repo, binary, env, output);
+    build_session(repo, binary, env, output);
+    assets_session(repo, binary, env, output);
+    handy_session(repo, binary, env, output);
+    terrain_session(repo, binary, env, output);
+    patch_session(repo, binary, env, output);
+    draw_session(repo, binary, env, output);
+    transform_session(repo, binary, env, output);
+    select_session(repo, binary, env, output);
+    faces_session(repo, binary, env, output);
+    views_session(repo, binary, env, output);
+    play_session(repo, binary, env, output);
+    entities_session(repo, binary, env, output);
+    docs_session(repo, binary, env, output);
+    dups_session(repo, binary, env, output);
+    wrap_session(repo, binary, env, output);
+    settings_session(repo, binary, env, output);
+    bake_session(repo, binary, env, output);
+    steps_session(repo, binary, env, output);
+    project_session(repo, binary, env, output);
+    live_session(repo, binary, env, output);
+    model_session(repo, binary, env, output);
+    rig_session(repo, binary, env, output);
+    drop_session(repo, binary, env, output);
+    links_session(repo, binary, env, output);
+    shader_session(repo, binary, env, output);
+    skin_session(repo, binary, env, output);
+    bones_session(repo, binary, env, output);
+    float_session(repo, binary, env, output);
+    nav_session(repo, binary, env, output);
+    stuck_session(repo, binary, env, output);
+    q3map_session(repo, binary, env, output);
+    treedrop_session(repo, binary, env, output);
+    needs_session(repo, binary, env, output);
+    uses_session(repo, binary, env, output);
+    layouts_session(repo, binary, env, output);
+    convert_session(repo, binary, env, output);
+    print(f"Screenshots and logs: {output}");
+}

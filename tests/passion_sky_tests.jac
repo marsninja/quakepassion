@@ -1,8 +1,3 @@
-"""A made level's sky: which kit's it is, and that every kit has a real one."""
-import from games.passion.kits { ALL_KITS, level_district, kit_of }
-import from games.passion.brushwork { sky_kit }
-import from games.passion.space { Space }
-
 test "a level shows the sky of the kit over most of its open floor" {
     jail = level_district("q2:jail1");
     base = level_district("q2:base1");
@@ -12,7 +7,7 @@ test "a level shows the sky of the kit over most of its open floor" {
         indoors,
         Space(id=1, district=base, w=4, d=4, sky=True),
         Space(id=2, district=jail, w=8, d=8, sky=True),
-        Space(id=3, district=base, w=9, d=9, sky=True)
+        Space(id=3, district=base, w=9, d=9, sky=True),
     ];
     open_kit = sky_kit(spaces);
     assert open_kit is not None and open_kit.name == kit_of(base).name;

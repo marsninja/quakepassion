@@ -1,13 +1,3 @@
-"""Exercise traversal through the application's fixed-step walking loop."""
-import from engine.core.app { App }
-import from engine.core.clock { Clock }
-import from engine.core.menu { game_directory }
-import from engine.render.renderer { Renderer }
-import from engine.world.level { load_level }
-import from engine.world.world { World, Player }
-import from engine.world.traversal { Traversal, HasTraversal }
-import from engine.math.vec3 { Vec3 }
-
 with entry {
     renderer = Renderer();
     renderer.open_window();
@@ -15,9 +5,7 @@ with entry {
         game = "q1" if scenario == 0 else ("q2" if scenario == 1 else "q3");
         name = "e1m2"
             if scenario == 0
-            else (
-                "jail1" if scenario == 1 else ("q3dm6" if scenario == 2 else "q3dm7")
-            );
+            else ("jail1" if scenario == 1 else ("q3dm6" if scenario == 2 else "q3dm7"));
         kind = "teleport" if scenario == 0 or scenario == 3 else "push";
         if scenario == 4 {
             game = "q2";
@@ -28,7 +16,7 @@ with entry {
         level = load_level(world, game_directory(game), name, game);
         triggers = [
             trigger
-            for trigger in [world->:HasTraversal:->][?:Traversal]
+            for trigger in [world ->:HasTraversal:->][?:Traversal]
             if trigger.kind == kind
         ];
         assert len(triggers) > 0;
@@ -42,9 +30,9 @@ with entry {
                                 Vec3(
                                     x=bounds.size().x * x,
                                     y=bounds.size().y * y,
-                                    z=bounds.size().z * z
-                                )
-                            )
+                                    z=bounds.size().z * z,
+                                ),
+                            ),
                         );
                     }
                 }
@@ -57,9 +45,7 @@ with entry {
                     for y in [0.1, 0.3, 0.5, 0.7, 0.9] {
                         for z in [0.1, 0.3, 0.5, 0.7, 0.9] {
                             candidates.append(
-                                model.mins.add(
-                                    Vec3(x=size.x * x, y=size.y * y, z=size.z * z)
-                                )
+                                model.mins.add(Vec3(x=size.x * x, y=size.y * y, z=size.z * z))
                             );
                         }
                     }
@@ -70,7 +56,8 @@ with entry {
         found = False;
         for candidate in candidates {
             if triggers[0].volume.trace(candidate, candidate).start_solid
-                and not level.collision.trace(candidate, candidate).start_solid {
+                and not level.collision.trace(candidate, candidate).start_solid
+            {
                 origin = candidate;
                 found = True;
                 break;
@@ -79,12 +66,7 @@ with entry {
         assert found;
         player = Player(pos=origin.add(Vec3(z=level.collision.eye_height)));
         app = App(
-            world=world,
-            player=player,
-            renderer=renderer,
-            clock=Clock(),
-            level=level,
-            walking=True
+            world=world, player=player, renderer=renderer, clock=Clock(), level=level, walking=True
         );
         app.renderer.cvars.novis.assign("1");
         app.host.overlay.assign("0");
@@ -105,10 +87,7 @@ with entry {
         assert app.step();
         assert triggers[0].activations == 1;
         if kind == "teleport" {
-            assert player.pos.sub(
-                origin.add(Vec3(z=level.collision.eye_height))
-            ).length()
-                > 32.0;
+            assert player.pos.sub(origin.add(Vec3(z=level.collision.eye_height))).length() > 32.0;
         } else {
             assert player.velocity.sub(triggers[0].velocity).length() < 0.0001;
             for i in range(30) {
@@ -116,10 +95,7 @@ with entry {
                 app.skip_time = True;
                 assert app.step();
             }
-            assert player.pos.sub(
-                origin.add(Vec3(z=level.collision.eye_height))
-            ).length()
-                > 16.0;
+            assert player.pos.sub(origin.add(Vec3(z=level.collision.eye_height))).length() > 16.0;
         }
         for i in range(3) {
             app.render_frame();

@@ -1,7 +1,3 @@
-"""The studio's faces, corners, wider selections and brush tools: their
-commands, the face inspector, the rectangle that selects, the materials
-gallery and the map check. Declarations live in studio.jac."""
-
 impl Studio.select_wide(scene: Scene, args: list[str]) -> bool {
     word = args[1];
     count = -1;
@@ -94,7 +90,6 @@ impl Studio.select_in_box(scene: Scene, port: int, area: Rect, add: bool) {
     }
     for seen in self.looks {
         holder = scene.owner_of(seen.solid);
-        # A brush entity's brushes come with the entity.
         if holder is None or holder.classname() != "worldspawn" or seen.dim or seen.locked {
             continue;
         }
@@ -118,7 +113,6 @@ impl Studio.draw_faces(scene: Scene) {
         for i in range(len(outline)) {
             wire_line(outline[i], outline[(i + 1) % len(outline)], ink(0xff7a18));
         }
-        # Lines to its middle mark it as a face rather than an edge loop.
         if len(outline) >= 3 {
             middle = Vec3();
             for point in outline {
@@ -166,14 +160,29 @@ impl Studio.fill_face_form(scene: Scene, ui: StudioUi) {
             ghost="" if same else "(mixed)",
             command="ed_material",
             grow=1,
-            hint="Enter gives the selected faces this material"
-        )
+            hint="Enter gives the selected faces this material",
+        ),
     );
     lay = side.mapping;
     fields = [
-        ("shift", field_words(lay.s_shift) + " " + field_words(lay.t_shift), "ed_tex shiftto", "Texels the material is slid by: across, then down"),
-        ("scale", field_words(lay.s_scale) + " " + field_words(lay.t_scale), "ed_tex scale", "World units to a texel: across, then down (negative mirrors)"),
-        ("angle", field_words(lay.rotation), "ed_tex turnto", "Degrees the material is turned on the face")
+        (
+            "shift",
+            field_words(lay.s_shift) + " " + field_words(lay.t_shift),
+            "ed_tex shiftto",
+            "Texels the material is slid by: across, then down",
+        ),
+        (
+            "scale",
+            field_words(lay.s_scale) + " " + field_words(lay.t_scale),
+            "ed_tex scale",
+            "World units to a texel: across, then down (negative mirrors)",
+        ),
+        (
+            "angle",
+            field_words(lay.rotation),
+            "ed_tex turnto",
+            "Degrees the material is turned on the face",
+        ),
     ];
     for (title, shown, asked, told) in fields {
         line = Box(across=True, gap=4);
@@ -183,59 +192,161 @@ impl Studio.fill_face_form(scene: Scene, ui: StudioUi) {
     }
     image = self.materials.texture(side.material);
     form.adopt(
-        Label(text="texture   " + str(image.width) + " x " + str(image.height) + " texels", tone="dim")
+        Label(
+            text="texture   " + str(image.width) + " x " + str(image.height) + " texels", tone="dim"
+        ),
     );
     form.adopt(Spacer(size=6));
     nudges = Box(across=True, gap=4);
     form.adopt(nudges);
-    nudges.adopt(PushButton(glyph="left", command="ed_tex shift -8 0", grow=1, hint="Slide the material 8 texels left"));
-    nudges.adopt(PushButton(glyph="right", command="ed_tex shift 8 0", grow=1, hint="Slide the material 8 texels right"));
-    nudges.adopt(PushButton(glyph="up", command="ed_tex shift 0 -8", grow=1, hint="Slide the material 8 texels up"));
-    nudges.adopt(PushButton(glyph="down", command="ed_tex shift 0 8", grow=1, hint="Slide the material 8 texels down"));
-    nudges.adopt(PushButton(text="-15", command="ed_tex turn -15", grow=1, hint="Turn the material 15 degrees back"));
-    nudges.adopt(PushButton(text="+15", command="ed_tex turn 15", grow=1, hint="Turn the material 15 degrees on"));
+    nudges.adopt(
+        PushButton(
+            glyph="left",
+            command="ed_tex shift -8 0",
+            grow=1,
+            hint="Slide the material 8 texels left",
+        ),
+    );
+    nudges.adopt(
+        PushButton(
+            glyph="right",
+            command="ed_tex shift 8 0",
+            grow=1,
+            hint="Slide the material 8 texels right",
+        ),
+    );
+    nudges.adopt(
+        PushButton(
+            glyph="up", command="ed_tex shift 0 -8", grow=1, hint="Slide the material 8 texels up"
+        ),
+    );
+    nudges.adopt(
+        PushButton(
+            glyph="down",
+            command="ed_tex shift 0 8",
+            grow=1,
+            hint="Slide the material 8 texels down",
+        ),
+    );
+    nudges.adopt(
+        PushButton(
+            text="-15", command="ed_tex turn -15", grow=1, hint="Turn the material 15 degrees back"
+        ),
+    );
+    nudges.adopt(
+        PushButton(
+            text="+15", command="ed_tex turn 15", grow=1, hint="Turn the material 15 degrees on"
+        ),
+    );
     fits = Box(across=True, gap=4);
     form.adopt(fits);
-    fits.adopt(PushButton(text="Fit", command="ed_tex fit", grow=1, hint="Cover the face with the whole texture once"));
-    fits.adopt(PushButton(text="Flat", command="ed_tex flat", grow=1, hint="Lay the material in the face's own plane"));
-    fits.adopt(PushButton(text="Reset", command="ed_tex reset", grow=1, hint="Lay the material as a new brush has it"));
+    fits.adopt(
+        PushButton(
+            text="Fit",
+            command="ed_tex fit",
+            grow=1,
+            hint="Cover the face with the whole texture once",
+        ),
+    );
+    fits.adopt(
+        PushButton(
+            text="Flat",
+            command="ed_tex flat",
+            grow=1,
+            hint="Lay the material in the face's own plane",
+        ),
+    );
+    fits.adopt(
+        PushButton(
+            text="Reset",
+            command="ed_tex reset",
+            grow=1,
+            hint="Lay the material as a new brush has it",
+        ),
+    );
     form.adopt(Spacer(size=6));
     others = Box(across=True, gap=4);
     form.adopt(others);
     others.adopt(
-        PushButton(text="Take material", command="ed_pickmat", grow=1, hint="New brushes and faces get this face's material")
+        PushButton(
+            text="Take material",
+            command="ed_pickmat",
+            grow=1,
+            hint="New brushes and faces get this face's material",
+        ),
     );
     others.adopt(
         PushButton(
             text="Whole brush",
             command="ed_select solid:" + str(first.solid.serial),
             grow=1,
-            hint="Select the brush this face is a side of"
-        )
-    );    spread = Box(across=True, gap=4);
-    form.adopt(spread);
-    spread.adopt(PushButton(text="All faces", command="ed_faces all", grow=1, hint="Pick every face of this brush"));
-    spread.adopt(PushButton(text="Others", command="ed_faces invert", grow=1, hint="Pick the brush's other faces instead"));
-    spread.adopt(
-        PushButton(text="Same plane", command="ed_faces extend", grow=1, hint="Pick every face that lies in this face's plane")
+            hint="Select the brush this face is a side of",
+        ),
     );
-    spread.adopt(PushButton(text="Tag", command="ed_tag", grow=1, hint="Remember this face, to glue brushes against"));
-    # What stands on the face, and the face itself taken off or turned.
+    spread = Box(across=True, gap=4);
+    form.adopt(spread);
+    spread.adopt(
+        PushButton(
+            text="All faces", command="ed_faces all", grow=1, hint="Pick every face of this brush"
+        ),
+    );
+    spread.adopt(
+        PushButton(
+            text="Others",
+            command="ed_faces invert",
+            grow=1,
+            hint="Pick the brush's other faces instead",
+        ),
+    );
+    spread.adopt(
+        PushButton(
+            text="Same plane",
+            command="ed_faces extend",
+            grow=1,
+            hint="Pick every face that lies in this face's plane",
+        ),
+    );
+    spread.adopt(
+        PushButton(
+            text="Tag", command="ed_tag", grow=1, hint="Remember this face, to glue brushes against"
+        ),
+    );
     form.adopt(Spacer(size=6));
     builds = Box(across=True, gap=4);
     form.adopt(builds);
-    builds.adopt(PushButton(text="Extrude", command="ed_extrude", grow=1, hint="Push the face out into a brush of its own"));
-    builds.adopt(PushButton(text="Cone", command="ed_cone", grow=1, hint="Stand a cone on the face"));
-    builds.adopt(PushButton(text="Walls", command="ed_walls", grow=1, hint="Stand walls round the face's edge"));
+    builds.adopt(
+        PushButton(
+            text="Extrude",
+            command="ed_extrude",
+            grow=1,
+            hint="Push the face out into a brush of its own",
+        ),
+    );
+    builds.adopt(
+        PushButton(text="Cone", command="ed_cone", grow=1, hint="Stand a cone on the face")
+    );
+    builds.adopt(
+        PushButton(
+            text="Walls", command="ed_walls", grow=1, hint="Stand walls round the face's edge"
+        ),
+    );
     edits = Box(across=True, gap=4);
     form.adopt(edits);
     edits.adopt(
         PushButton(
-            text="Delete face", command="ed_face_delete", grow=1, hint="Take the face off, where the others close without it"
-        )
+            text="Delete face",
+            command="ed_face_delete",
+            grow=1,
+            hint="Take the face off, where the others close without it",
+        ),
     );
     edits.adopt(
-        PushButton(text="Turn round", command="ed_face_flip", grow=1, hint="Leave what lay beyond the face instead")
+        PushButton(
+            text="Turn round",
+            command="ed_face_flip",
+            grow=1,
+            hint="Leave what lay beyond the face instead",
+        ),
     );
     marks = Box(across=True, gap=4);
     form.adopt(marks);
@@ -245,12 +356,11 @@ impl Studio.fill_face_form(scene: Scene, ui: StudioUi) {
             value=str(side.contents) + " " + str(side.flags) + " " + str(side.value),
             command="ed_sideflag all",
             grow=1,
-            hint="The side's contents, surface flags and value, as the game's own tools number them"
-        )
+            hint="The side's contents, surface flags and value, as the game's own tools number them",
+        ),
     );
 }
 
-"""A number as a form shows it: whole numbers without a point."""
 def:priv field_words(value: float) -> str {
     nearest = float(round(value));
     if abs(value - nearest) < 0.0005 {
@@ -259,8 +369,6 @@ def:priv field_words(value: float) -> str {
     return str(round(value, 3));
 }
 
-"""The numbers among a command's words (a field hands them over as one
-word)."""
 def:priv numbers_in(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in " ".join(words).split() {
@@ -298,10 +406,8 @@ impl Studio.fill_gallery(ui: StudioUi) {
     } elif self.shelf == "files" {
         names = shelf.file_names();
     } elif self.shelf.startswith("list:") {
-        # A list of materials kept by name, in the order they were put on it.
         names = list(self.all_lists().get(self.shelf[5:], []));
     } elif self.shelf == "recent" {
-        # What has been taken in hand, the latest first.
         names = list(self.recent_materials);
     } elif self.shelf == "found" {
         names = list(self.found_materials);
@@ -315,14 +421,15 @@ impl Studio.fill_gallery(ui: StudioUi) {
             continue;
         }
         if asked.size {
-            # Only those of the size asked for: each is read to know its size.
             picture = self.materials.texture(name);
             if not size_fits(asked.size, picture.width, picture.height) {
                 continue;
             }
             sized += 1;
         }
-        tiles.append(Tile(key=name, text=name.split("/")[-1].split(":")[-1], picked=name == self.material));
+        tiles.append(
+            Tile(key=name, text=name.split("/")[-1].split(":")[-1], picked=name == self.material)
+        );
         if not self.canvas.has_picture(name) and name not in self.thumbs {
             self.thumbs.append(name);
         }
@@ -350,7 +457,6 @@ impl Studio.load_thumbs {
             image = swatch_texture(name);
         }
         if len(image.rgba) == 0 and len(image.encoded) > 0 {
-            # Quake III keeps its images as files; the canvas decodes them.
             self.canvas.keep_encoded(name, image.extension, image.encoded);
             continue;
         }
@@ -362,7 +468,6 @@ impl Studio.load_thumbs {
 impl Studio.check(scene: Scene, args: list[str]) {
     ui = self.ui;
     if len(args) > 1 and args[1].startswith("uses:") {
-        # A row of what the scene uses: select what uses it.
         self.uses_command(scene, ["ed_uses", args[1][5:]]);
         return;
     }
@@ -388,11 +493,9 @@ impl Studio.check(scene: Scene, args: list[str]) {
     }
     self.findings = scene.problems();
     if len(args) > 1 and args[1] == "logic" {
-        # The deeper look at what fires what.
         for hanging in scene.audit() {
             self.findings.append(hanging);
         }
-        # And where it can leave a player stuck.
         for stuck in scene.softlocks() {
             self.findings.append(stuck);
         }
@@ -404,10 +507,8 @@ impl Studio.check(scene: Scene, args: list[str]) {
         self.findings.append(lacking);
     }
     for lost in self.nav_findings(scene) {
-        # What the baked navigation says cannot be reached.
         self.findings.append(lost);
     }
-    # Materials named as a game's that no archive holds draw as swatches.
     stock = self.archive;
     if stock is not None {
         looked: list[str] = [];
@@ -418,9 +519,18 @@ impl Studio.check(scene: Scene, args: list[str]) {
                     continue;
                 }
                 looked.append(name);
-                if name.split(":", 1)[0] in ["q1", "q2", "q3", "file"] and stock.fetch(name) is None {
+                if name.split(":", 1)[0] in ["q1", "q2", "q3", "file"]
+                    and stock.fetch(name) is None
+                {
                     self.findings.append(
-                        Finding(words="No archive holds the material " + name + " (brush #" + str(brush.serial) + ")", solid=brush)
+                        Finding(
+                            words="No archive holds the material "
+                                + name
+                                + " (brush #"
+                                + str(brush.serial)
+                                + ")",
+                            solid=brush,
+                        ),
                     );
                 }
             }
@@ -433,7 +543,12 @@ impl Studio.check(scene: Scene, args: list[str]) {
             grave += 1;
         }
         rows.append(
-            TreeRow(key=str(index), text=found.words, tone="text" if found.grave else "dim", note="!" if found.grave else "")
+            TreeRow(
+                key=str(index),
+                text=found.words,
+                tone="text" if found.grave else "dim",
+                note="!" if found.grave else "",
+            ),
         );
         print("studio: finding " + ("grave " if found.grave else "") + found.words);
     }
@@ -447,7 +562,9 @@ impl Studio.check(scene: Scene, args: list[str]) {
         self.say("Nothing is wrong with the map");
     } else {
         self.say(
-            str(len(self.findings)) + " findings" + (", " + str(grave) + " would stop it playing" if grave else "")
+            str(len(self.findings))
+                + " findings"
+                + (", " + str(grave) + " would stop it playing" if grave else ""),
         );
     }
 }
@@ -462,7 +579,6 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
         self.mode = args[1];
         picks = scene.faces();
         if self.mode != "face" and picks {
-            # The picked faces' brushes become the selection.
             scene.clear_selection();
             for face in picks {
                 if not scene.is_solid_selected(face.solid) {
@@ -472,21 +588,27 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
         }
         scene.picks += 1;
         self.say(
-            "Clicks pick brushes and entities" if self.mode == "brush" else (
-                "Clicks pick faces" if self.mode == "face" else (
-                    "The selected brush shows its corners and edges"
-                        if self.mode == "corner"
+            "Clicks pick brushes and entities"
+                if self.mode == "brush"
+                else (
+                    "Clicks pick faces"
+                        if self.mode == "face"
                         else (
-                            "A drag raises terrain; Shift lowers it, Ctrl smooths it"
-                                if self.mode == "sculpt"
+                            "The selected brush shows its corners and edges"
+                                if self.mode == "corner"
                                 else (
-                                    "Draw a line across a view to cut the selected brushes along it"
-                                        if self.mode == "clip"
-                                        else "Draw a rectangle in an axis view to make a box"
+                                    "A drag raises terrain; Shift lowers it, Ctrl smooths it"
+                                        if self.mode == "sculpt"
+                                        else (
+                                            "Draw a line across a view to cut the selected brushes "
+                                            "along it"
+                                                if self.mode == "clip"
+                                                else "Draw a rectangle in an axis view to make a "
+                                                    "box"
+                                        )
                                 )
                         )
-                )
-            )
+                ),
         );
         return True;
     }
@@ -525,16 +647,21 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
         } elif how == "minfit" {
             change = FaceEdit(how="minfit", sizes=self.material_sizes(scene));
         } elif how == "wrap" and len(args) > 2 and args[2] == "round" {
-            # From the tagged face on round its own brush, face to face.
             marked_solid = self.tagged_solid;
             if marked_solid is None or not marked_solid.held {
-                self.say("Tag a face of the brush first (ed_tag), then pick the faces the material goes round");
+                self.say(
+                    "Tag a face of the brush first (ed_tag), then pick the faces the material goes "
+                    "round",
+                );
                 return True;
             }
             took = scene.wrap_round(marked_solid, self.tagged_index);
             print("studio: wrapped round faces=" + str(took));
             self.say(
-                "The material goes round " + str(took) + " faces" if took else "Pick faces of the tagged face's own brush that it has not gone round already"
+                "The material goes round " + str(took) + " faces"
+                    if took
+                    else "Pick faces of the tagged face's own brush that it has not gone round "
+                        "already",
             );
             return True;
         } elif how == "wrap" or how == "project" {
@@ -547,12 +674,14 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
             change = FaceEdit(how=how);
         }
         if change is None {
-            self.say("ed_tex <shift|shiftto|scale|turn|turnto|fit|minfit|flat|reset|wrap|project> [a] [b]");
+            self.say(
+                "ed_tex <shift|shiftto|scale|turn|turnto|fit|minfit|flat|reset|wrap|project> [a] "
+                "[b]",
+            );
         } elif not scene.faces() and not scene.selected_solids() and not scene.selection() {
             self.say("Select faces or brushes first");
         } elif not scene.reface(change, "Material " + how) {
             self.say("Nothing to change");
-            # The inspector shows what the document still has.
             self.seen_revision = -1;
         }
         return True;
@@ -581,7 +710,11 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
     }
     if name == "ed_carve" {
         count = scene.carve_selection();
-        self.say("Carved " + str(count) + " brushes" if count > 0 else "The selection reaches no other brush");
+        self.say(
+            "Carved " + str(count) + " brushes"
+                if count > 0
+                else "The selection reaches no other brush",
+        );
         return True;
     }
     if name == "ed_intersect" {
@@ -617,9 +750,13 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         factors = Vec3(
-            x=-1.0 if args[1] == "x" else 1.0, y=-1.0 if args[1] == "y" else 1.0, z=-1.0 if args[1] == "z" else 1.0
+            x=-1.0 if args[1] == "x" else 1.0,
+            y=-1.0 if args[1] == "y" else 1.0,
+            z=-1.0 if args[1] == "z" else 1.0,
         );
-        if not scene.stretch_selection(factors, self.grid, "Mirror", self.pivot_for(scene), self.tex_turns()) {
+        if not scene.stretch_selection(
+            factors, self.grid, "Mirror", self.pivot_for(scene), self.tex_turns()
+        ) {
             self.say("Nothing to mirror");
         }
         return True;
@@ -634,7 +771,9 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
         if len(numbers) > 2 {
             factors = Vec3(x=numbers[0], y=numbers[1], z=numbers[2]);
         }
-        if not scene.stretch_selection(factors, self.grid, "Resize", self.pivot_for(scene), self.tex_turns()) {
+        if not scene.stretch_selection(
+            factors, self.grid, "Resize", self.pivot_for(scene), self.tex_turns()
+        ) {
             self.say("Nothing to resize (a factor cannot be nothing)");
         }
         return True;
@@ -647,18 +786,25 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
         }
         x0 = int(min(numbers[1], numbers[3]));
         y0 = int(min(numbers[2], numbers[4]));
-        band = Rect(x=x0, y=y0, w=int(abs(numbers[3] - numbers[1])) + 1, h=int(abs(numbers[4] - numbers[2])) + 1);
+        band = Rect(
+            x=x0,
+            y=y0,
+            w=int(abs(numbers[3] - numbers[1])) + 1,
+            h=int(abs(numbers[4] - numbers[2])) + 1,
+        );
         self.select_in_box(scene, int(numbers[0]), band, len(args) > 6 and args[6] == "add");
         return True;
     }
     if name == "ed_corner" and len(args) > 1 and args[1] == "lock" {
-        self.corner_lock = (not self.corner_lock) if len(args) < 3 or args[2] not in ["on", "off"] else args[2] == "on";
+        self.corner_lock = (not self.corner_lock)
+            if len(args) < 3 or args[2] not in ["on", "off"]
+            else args[2] == "on";
         self.keep_settings();
         print("studio: corner lock=" + ("1" if self.corner_lock else "0"));
         self.say(
             "A corner moved takes with it the corners of other brushes at the same point"
-            if self.corner_lock
-            else "A corner moved leaves other brushes as they are"
+                if self.corner_lock
+                else "A corner moved leaves other brushes as they are",
         );
         return True;
     }
@@ -666,7 +812,9 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
         numbers = numbers_in(args[1:]);
         chosen = scene.selected_solids();
         if len(numbers) < 6 or len(numbers) % 3 != 0 or len(chosen) != 1 {
-            self.say("ed_corner <dx> <dy> <dz> <x> <y> <z> [...] moves corners of the one selected brush");
+            self.say(
+                "ed_corner <dx> <dy> <dz> <x> <y> <z> [...] moves corners of the one selected brush"
+            );
             return True;
         }
         spots: list[Vec3] = [];
@@ -674,22 +822,30 @@ impl Studio.tool_command(scene: Scene, args: list[str]) -> bool {
             spots.append(Vec3(x=numbers[i * 3], y=numbers[i * 3 + 1], z=numbers[i * 3 + 2]));
         }
         if self.corner_lock {
-            shared = scene.move_corners_shared(chosen[0], spots, Vec3(x=numbers[0], y=numbers[1], z=numbers[2]));
+            shared = scene.move_corners_shared(
+                chosen[0], spots, Vec3(x=numbers[0], y=numbers[1], z=numbers[2])
+            );
             print("studio: corner moved brushes=" + str(shared));
             self.say(
-                "Moved the corner of " + str(shared) + " brushes" if shared > 1
-                else ("Moved the corner" if shared == 1 else "That would leave a brush flat, or it has no corner there")
+                "Moved the corner of " + str(shared) + " brushes"
+                    if shared > 1
+                    else (
+                        "Moved the corner"
+                            if shared == 1
+                            else "That would leave a brush flat, or it has no corner there"
+                    ),
             );
             return True;
         }
-        if not scene.move_corners(chosen[0], spots, Vec3(x=numbers[0], y=numbers[1], z=numbers[2])) {
+        if not scene.move_corners(
+            chosen[0], spots, Vec3(x=numbers[0], y=numbers[1], z=numbers[2])
+        ) {
             self.say("That would leave the brush flat, or it has no corner there");
         }
         return True;
     }
     if name == "ed_display" {
         if len(args) > 1 and args[1] == "solid" {
-            # Flat tones in place of textures, a tone a material.
             self.solid_tones = True;
             self.materials = SwatchMaterials();
             self.materials_changed += 1;

@@ -1,11 +1,4 @@
-"""Desktop model geometry, skin and vertex-animation inspection."""
 import os;
-import from engine.assets.pak { open_pak, PakArchive }
-import from engine.world.level { asset }
-import from engine.formats.q2.model { parse_md2, parse_pcx }
-import from engine.render.models { ModelRenderer }
-import from engine.render.renderer { Renderer }
-import from engine.math.vec3 { Vec3 }
 
 with entry {
     directory = os.getenv("HOME", "") + "/quake-assets/baseq2";

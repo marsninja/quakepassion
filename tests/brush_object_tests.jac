@@ -1,43 +1,18 @@
-import from engine.world.brushes {
-    BrushObject,
-    HasBrush,
-    BrushTick,
-    ShootBrush,
-    load_brushes
-}
-import from engine.world.world { Player }
-import from engine.world.combat { CombatState, Opponent, HasOpponent }
-import from engine.world.signals { Signal, Targets, Fire }
-import from engine.world.level { Level }
-import from engine.core.savegame { snapshot, restore }
-import from engine.math.vec3 { Vec3 }
-import from tests.door_support { DoorFixture, pair_fixture }
-
 test "toggle walls switch rendering and world collision together" {
     f = DoorFixture();
     f.setup("q2", {"classname": "func_wall", "spawnflags": "3"});
     load_brushes(f.world, f.bsp, f.collision);
-    brush = [f.world->:HasBrush:->][?:BrushObject][0];
+    brush = [f.world ->:HasBrush:->][?:BrushObject][0];
     player = Player(pos=Vec3(x=1000.0));
     state = CombatState();
     assert not brush.active and f.bsp.faces[0].hidden;
-    assert f.collision.trace_point(
-        Vec3(x=-100.0, z=40.0), Vec3(x=100.0, z=40.0)
-    ).fraction
-        == 1.0;
+    assert f.collision.trace_point(Vec3(x=-100.0, z=40.0), Vec3(x=100.0, z=40.0)).fraction == 1.0;
     brush.activation spawn Fire(emit=False);
-    f.world spawn BrushTick(
-        bsp=f.bsp, collision=f.collision, player=player, state=state
-    );
+    f.world spawn BrushTick(bsp=f.bsp, collision=f.collision, player=player, state=state);
     assert brush.active and not f.bsp.faces[0].hidden;
-    assert f.collision.trace_point(
-        Vec3(x=-100.0, z=40.0), Vec3(x=100.0, z=40.0)
-    ).fraction
-        < 1.0;
+    assert f.collision.trace_point(Vec3(x=-100.0, z=40.0), Vec3(x=100.0, z=40.0)).fraction < 1.0;
     brush.activation spawn Fire(emit=False);
-    f.world spawn BrushTick(
-        bsp=f.bsp, collision=f.collision, player=player, state=state
-    );
+    f.world spawn BrushTick(bsp=f.bsp, collision=f.collision, player=player, state=state);
     assert not brush.active and f.bsp.faces[0].hidden;
 }
 
@@ -45,7 +20,7 @@ test "destructible brush damage removes geometry emits targets and restores" {
     f = DoorFixture();
     f.setup("q2", {"classname": "func_explosive"});
     load_brushes(f.world, f.bsp, f.collision);
-    brush = [f.world->:HasBrush:->][?:BrushObject][0];
+    brush = [f.world ->:HasBrush:->][?:BrushObject][0];
     player = Player(pos=Vec3(x=1000.0));
     state = CombatState();
     sink = Signal();
@@ -82,12 +57,7 @@ test "brush explosions use shared opponent death effects and credit direct shots
     sink = Signal();
     enemy.activation +>:Targets:+> sink;
     f.world spawn ShootBrush(
-        model=1,
-        amount=100,
-        bsp=f.bsp,
-        collision=f.collision,
-        player=player,
-        state=state
+        model=1, amount=100, bsp=f.bsp, collision=f.collision, player=player, state=state
     );
     assert enemy.health == 0
         and not enemy.visual.visible
@@ -97,34 +67,20 @@ test "brush explosions use shared opponent death effects and credit direct shots
 
 test "trigger spawned explosives must appear before taking damage" {
     f = DoorFixture();
-    f.setup(
-        "q2", {"classname": "func_explosive", "spawnflags": "1", "targetname": "spawn"}
-    );
+    f.setup("q2", {"classname": "func_explosive", "spawnflags": "1", "targetname": "spawn"});
     load_brushes(f.world, f.bsp, f.collision);
-    brush = [f.world->:HasBrush:->][?:BrushObject][0];
+    brush = [f.world ->:HasBrush:->][?:BrushObject][0];
     player = Player(pos=Vec3(x=1000.0));
     state = CombatState();
     f.world spawn ShootBrush(
-        model=1,
-        amount=100,
-        bsp=f.bsp,
-        collision=f.collision,
-        player=player,
-        state=state
+        model=1, amount=100, bsp=f.bsp, collision=f.collision, player=player, state=state
     );
     assert brush.health == 100 and not brush.active;
     brush.activation spawn Fire(emit=False);
-    f.world spawn BrushTick(
-        bsp=f.bsp, collision=f.collision, player=player, state=state
-    );
+    f.world spawn BrushTick(bsp=f.bsp, collision=f.collision, player=player, state=state);
     assert brush.active and not brush.usable;
     f.world spawn ShootBrush(
-        model=1,
-        amount=100,
-        bsp=f.bsp,
-        collision=f.collision,
-        player=player,
-        state=state
+        model=1, amount=100, bsp=f.bsp, collision=f.collision, player=player, state=state
     );
     assert brush.destroyed;
 }
@@ -142,9 +98,9 @@ test "explosive brushes chain without reprocessing destroyed neighbors" {
         bsp=f.bsp,
         collision=f.collision,
         player=Player(pos=Vec3(x=1000.0)),
-        state=CombatState()
+        state=CombatState(),
     );
-    for brush in [f.world->:HasBrush:->][?:BrushObject] {
+    for brush in [f.world ->:HasBrush:->][?:BrushObject] {
         assert brush.destroyed and not brush.active;
     }
     assert len(f.collision.disabled) == 2;

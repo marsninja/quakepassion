@@ -1,14 +1,4 @@
-"""Validate Q1 MDL and Q3 MD3 archives against shared animation records, and
-report how every Q3 shader script a model or .skin file names is drawn: with
-its stages, hidden (a script without stages) or, with the reason, as the
-plain skin."""
 import os;
-import from engine.assets.pak { open_pak, PakArchive }
-import from engine.assets.pk3 { Pk3Assets }
-import from engine.world.level { asset }
-import from engine.formats.q1.model { parse_mdl }
-import from engine.formats.q3.model { parse_md3 }
-import from engine.assets.materials { material_name }
 
 with entry {
     directory = os.getenv("HOME", "") + "/quake-assets/";
@@ -39,7 +29,6 @@ with entry {
     pk3.open(directory + "baseq3");
     total = 0;
     frames = 0;
-    # Each shader a model surface or a .skin row names, and one user of it.
     users: dict[str, str] = {};
     for name in sorted(pk3.owners.keys()) {
         if name.endswith(".md3") {
@@ -86,5 +75,15 @@ with entry {
         }
     }
     pk3.close();
-    print("MODEL SHADERS", len(scripted), "scripted:", staged, "staged,", hidden, "hidden,", plain, "plain skin");
+    print(
+        "MODEL SHADERS",
+        len(scripted),
+        "scripted:",
+        staged,
+        "staged,",
+        hidden,
+        "hidden,",
+        plain,
+        "plain skin",
+    );
 }

@@ -1,18 +1,12 @@
-"""Rows carried within the side panels' lists: a brush put on the entity
-that is to hold it, a favourite put before another or in the trash.
-Declarations live in studio.jac."""
-
 impl Studio.drop_taker(scene: Scene, target: str) -> Item | None {
     if target == "class:brushes" or target == "class:worldspawn" {
         return scene.world();
     }
     if target.startswith("solid:") and target[6:].isdigit() {
-        # On a brush: beside it, in whatever holds it.
         beside = scene.find_solid(int(target[6:]));
         return scene.owner_of(beside) if beside is not None else None;
     }
     if target.startswith("class:") {
-        # A class's heading stands for its one entity, when it has but one.
         of_class = [item for item in scene.items() if item.classname() == target[6:]];
         if len(of_class) != 1 {
             return None;
@@ -27,7 +21,10 @@ impl Studio.drop_taker(scene: Scene, target: str) -> Item | None {
         return None;
     }
     known = class_info(found.classname());
-    if found.classname() == "worldspawn" or (known is not None and known.solid) or len(scene.solids_of(found)) > 0 {
+    if found.classname() == "worldspawn"
+        or (known is not None and known.solid)
+        or len(scene.solids_of(found)) > 0
+    {
         return found;
     }
     return None;
@@ -46,15 +43,18 @@ impl Studio.treedrop_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         if carried.isdigit() {
-            # A group carried: onto a group to be held by it, onto the
-            # groups' heading (or the world's) to be held by none.
             child = scene.find(int(carried));
             if child is not None and child.classname() == "func_group" {
                 holder = scene.find(int(target)) if target.isdigit() else None;
                 if holder is not None and holder.classname() == "func_group" {
                     if scene.nest([child], holder) {
                         self.opened[str(holder.serial)] = True;
-                        print("studio: nested 1 in #" + str(holder.serial) + " " + holder.fields.get("_group_name", ""));
+                        print(
+                            "studio: nested 1 in #"
+                                + str(holder.serial)
+                                + " "
+                                + holder.fields.get("_group_name", ""),
+                        );
                         self.say(child.title() + " is in " + holder.title() + " now");
                     } else {
                         self.say("It is there already, or the other is in it");
@@ -71,38 +71,54 @@ impl Studio.treedrop_command(scene: Scene, args: list[str]) -> bool {
             }
         }
         if not carried.startswith("solid:") {
-            self.say("Only brushes and groups change hands in the list: an entity is not held by another");
+            self.say(
+                "Only brushes and groups change hands in the list: an entity is not held by another"
+            );
             return True;
         }
         taker = self.drop_taker(scene, target);
         if taker is None {
-            self.say("Put a brush on the entity that is to hold it (one that holds brushes), on a brush it holds, or on the brushes' heading for the world");
+            self.say(
+                "Put a brush on the entity that is to hold it (one that holds brushes), on a brush "
+                "it holds, or on the brushes' heading for the world",
+            );
             return True;
         }
         handed = scene.hand_selection(taker);
-        print("studio: handed brushes=" + str(handed) + " to #" + str(taker.serial) + " " + taker.classname());
+        print(
+            "studio: handed brushes="
+                + str(handed)
+                + " to #"
+                + str(taker.serial)
+                + " "
+                + taker.classname(),
+        );
         if handed == 0 {
             self.say(taker.title() + " holds it already");
             self.seen_revision = -1;
         } else {
-            self.say(str(handed) + (" brush" if handed == 1 else " brushes") + " handed to " + taker.title());
+            self.say(
+                str(handed)
+                    + (" brush" if handed == 1 else " brushes")
+                    + " handed to "
+                    + taker.title(),
+            );
         }
         return True;
     }
     if parts[0] == "library" and carried.startswith("prefab:") {
-        # A prefab let go on a folder of prefabs, or on the shelf's own heading: kept there.
         into = "";
         if target.startswith("prefabdir:") {
             into = target[10:];
         } elif target.startswith("prefab:") and "/" in target[7:] {
-            # On a prefab: beside it.
             into = target[7:].rsplit("/", 1)[0];
         } elif target != "shelf:Prefabs" and not target.startswith("prefab:") {
-            self.say("Put a prefab on a folder of prefabs, on a prefab in one, or on Prefabs itself");
+            self.say(
+                "Put a prefab on a folder of prefabs, on a prefab in one, or on Prefabs itself"
+            );
             return True;
         }
         named = carried[7:];
-        # The press that began the drag added a copy, as a click does: carried about the panel, it is taken back.
         placed = scene.journal;
         if len(placed.done) > 0 and placed.done[-1].label == "Add " + named {
             scene.undo();
@@ -120,8 +136,6 @@ impl Studio.treedrop_command(scene: Scene, args: list[str]) -> bool {
     if target == carried {
         return True;
     }
-    # The press that began the drag added one where the camera looks, as a
-    # click does: carried about the panel, that was not what was meant.
     journal = scene.journal;
     if len(journal.done) > 0 and journal.done[-1].label == "New " + kept_class {
         scene.undo();
@@ -131,7 +145,9 @@ impl Studio.treedrop_command(scene: Scene, args: list[str]) -> bool {
         print("studio: favourite dropped " + kept_class + " left=" + ",".join(self.favourites));
         self.say(kept_class + " is no longer a favourite");
     } elif target.startswith("fav:") or target == "shelf:Favourites" {
-        self.favourites = moved_before(self.favourites, kept_class, target[4:] if target.startswith("fav:") else "");
+        self.favourites = moved_before(
+            self.favourites, kept_class, target[4:] if target.startswith("fav:") else ""
+        );
         print("studio: favourites " + ",".join(self.favourites));
         self.say(kept_class + " moved among the favourites");
     } else {
@@ -153,7 +169,6 @@ impl Studio.marked_command(scene: Scene, args: list[str]) -> bool {
     how = args[1] if len(args) > 1 else "";
     kept = scene.find(self.marked_item) if self.marked_item >= 0 else None;
     if kept is not None and not kept.held {
-        # Deleted since it was marked.
         kept = None;
     }
     if how == "set" {
@@ -161,10 +176,11 @@ impl Studio.marked_command(scene: Scene, args: list[str]) -> bool {
         picked_brushes = scene.selected_solids();
         wanted: Item | None = chosen[0] if len(chosen) == 1 and len(picked_brushes) == 0 else None;
         if wanted is None and len(chosen) == 0 and len(picked_brushes) > 0 {
-            # A brush stands for what holds it, when the selection has one holder.
             holders = [scene.owner_of(brush) for brush in picked_brushes];
             first = holders[0];
-            if first is not None and len([holder for holder in holders if holder is not first]) == 0 {
+            if first is not None
+                and len([holder for holder in holders if holder is not first]) == 0
+            {
                 wanted = first;
             }
         }
@@ -174,7 +190,11 @@ impl Studio.marked_command(scene: Scene, args: list[str]) -> bool {
         }
         self.marked_item = wanted.serial;
         print("studio: marked #" + str(wanted.serial) + " " + wanted.classname());
-        self.say(wanted.title() + " is marked: ed_marked take hands it the selected brushes, pick selects it, swap changes places with it");
+        self.say(
+            wanted.title()
+                + " is marked: ed_marked take hands it the selected brushes, pick selects it, swap "
+                    "changes places with it",
+        );
         return True;
     }
     if how == "clear" {
@@ -206,11 +226,18 @@ impl Studio.marked_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         handed = scene.hand_selection(kept);
-        print("studio: handed brushes=" + str(handed) + " to #" + str(kept.serial) + " " + kept.classname());
+        print(
+            "studio: handed brushes="
+                + str(handed)
+                + " to #"
+                + str(kept.serial)
+                + " "
+                + kept.classname(),
+        );
         self.say(
             str(handed) + (" brush" if handed == 1 else " brushes") + " handed to " + kept.title()
-            if handed > 0
-            else "Select brushes " + kept.title() + " does not hold already"
+                if handed > 0
+                else "Select brushes " + kept.title() + " does not hold already",
         );
     } elif how == "swap" {
         if scene.is_selected(kept) or len(scene.selection()) + len(scene.selected_solids()) != 1 {

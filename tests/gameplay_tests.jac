@@ -1,21 +1,7 @@
-import from engine.world.world { Actor, Player }
-import from engine.world.damage { Damage, Heal }
-import from engine.world.environment { EnvironmentTick }
-import from engine.world.inventory {
-    AdjustInventory,
-    quantity,
-    InventorySlot,
-    ItemStack
-}
-
-
 test "damage armor depletion bypass and death share actor behavior" {
     actor = Actor(health=100, armor=10, armor_ratio=0.8);
     hit = actor spawn Damage(amount=20);
-    assert hit.absorbed == 10
-        and hit.dealt == 10
-        and actor.armor == 0
-        and actor.health == 90;
+    assert hit.absorbed == 10 and hit.dealt == 10 and actor.armor == 0 and actor.health == 90;
     actor.armor = 100;
     hit = actor spawn Damage(amount=100, bypass_armor=True);
     assert hit.killed and actor.health == 0 and actor.armor == 100;
@@ -39,19 +25,15 @@ test "player inherits actor health with normal and boosted healing caps" {
 test "inventory slots clamp pickups and consumption without sharing between actors" {
     player = Player();
     other = Player();
-    pickup = player.inventory spawn AdjustInventory(
-        kind="shells", amount=30, capacity=100
-    );
+    pickup = player.inventory spawn AdjustInventory(kind="shells", amount=30, capacity=100);
     assert pickup.accepted == 30 and quantity(player.inventory, "shells") == 30;
-    pickup = player.inventory spawn AdjustInventory(
-        kind="shells", amount=90, capacity=100
-    );
+    pickup = player.inventory spawn AdjustInventory(kind="shells", amount=90, capacity=100);
     assert pickup.accepted == 70;
     used = player.inventory spawn AdjustInventory(kind="shells", amount=-120);
     assert used.accepted == -100 and quantity(player.inventory, "shells") == 0;
     assert quantity(other.inventory, "shells") == 0;
-    assert len([player.inventory->:InventorySlot:->][?:ItemStack]) == 1;
-    assert len([other.inventory->:InventorySlot:->][?:ItemStack]) == 0;
+    assert len([player.inventory ->:InventorySlot:->][?:ItemStack]) == 1;
+    assert len([other.inventory ->:InventorySlot:->][?:ItemStack]) == 0;
 }
 
 test "drowning has an air reserve ramps damage bypasses armor and resets above water" {

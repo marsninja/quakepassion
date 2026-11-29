@@ -1,13 +1,10 @@
-"""The document's face picks, its wider selections and its brush tools.
-Declarations live in scene.jac."""
-
 impl Scene.face_sides(solid: Solid) -> list[int] {
     found: list[int] = [];
-    if solid not in [self->:Faced:->] {
+    if solid not in [self ->:Faced:->] {
         return found;
     }
     for index in range(len(solid.sides)) {
-        if solid in [self->:Faced:side == index:->] {
+        if solid in [self ->:Faced:side == index:->] {
             found.append(index);
         }
     }
@@ -16,7 +13,7 @@ impl Scene.face_sides(solid: Solid) -> list[int] {
 
 impl Scene.faces -> list[FacePick] {
     found: list[FacePick] = [];
-    for solid in [self->:Faced:->] {
+    for solid in [self ->:Faced:->] {
         if not solid.held {
             continue;
         }
@@ -28,12 +25,12 @@ impl Scene.faces -> list[FacePick] {
 }
 
 impl Scene.is_face_selected(solid: Solid, index: int) -> bool {
-    return solid in [self->:Faced:side == index:->];
+    return solid in [self ->:Faced:side == index:->];
 }
 
 impl Scene.clear_faces {
-    for solid in [self->:Faced:->] {
-        self del->:Faced:-> solid;
+    for solid in [self ->:Faced:->] {
+        self del ->:Faced:-> solid;
     }
     self.picks += 1;
 }
@@ -47,7 +44,7 @@ impl Scene.select_face(solid: Solid, index: int, add: bool = False) {
     }
     if self.is_face_selected(solid, index) {
         if add {
-            self del->:Faced:side == index:-> solid;
+            self del ->:Faced:side == index:-> solid;
         }
     } else {
         self +>:Faced(side=index):+> solid;
@@ -58,7 +55,6 @@ impl Scene.select_face(solid: Solid, index: int, add: bool = False) {
 impl Scene.reface(change: FaceEdit, label: str) -> bool {
     step = Step(label=label);
     self spawn Reface(change=change, step=step);
-    # Faces linked to those changed are changed with them.
     self.share_linked(step, change);
     return self.commit(step);
 }
@@ -114,7 +110,6 @@ impl Scene.invert_selection -> int {
             }
         }
         if taken {
-            # Some of its brushes were selected: the rest are now.
             for solid in owned {
                 if solid not in solids {
                     self +>:Selected:+> solid;
@@ -147,7 +142,11 @@ impl Scene.select_material(material: str) -> int {
 }
 
 impl Scene.stretch_selection(
-    factors: Vec3, grid: float = 8.0, label: str = "Stretch", about: Vec3 | None = None, locked: bool = True
+    factors: Vec3,
+    grid: float = 8.0,
+    label: str = "Stretch",
+    about: Vec3 | None = None,
+    locked: bool = True,
 ) -> bool {
     middle = self.selection_middle();
     if middle is None or factors.x == 0.0 or factors.y == 0.0 or factors.z == 0.0 {
@@ -160,7 +159,7 @@ impl Scene.stretch_selection(
     pivot = Vec3(
         x=float(round(middle.x / step_size)) * step_size,
         y=float(round(middle.y / step_size)) * step_size,
-        z=float(round(middle.z / step_size)) * step_size
+        z=float(round(middle.z / step_size)) * step_size,
     );
     if about is not None {
         pivot = about;
@@ -188,7 +187,7 @@ impl Scene.selection_hub(grid: float = 8.0) -> Vec3 | None {
     return Vec3(
         x=float(round(middle.x / size)) * size,
         y=float(round(middle.y / size)) * size,
-        z=float(round(middle.z / size)) * size
+        z=float(round(middle.z / size)) * size,
     );
 }
 
@@ -226,7 +225,6 @@ impl Scene.inflate_selection(amount: float) -> int {
     for solid in swollen {
         after = [side_moved(side, side.plane.normal.scale(amount)) for side in solid.sides];
         if not sides_enclose(after) {
-            # Pushed in until nothing is left: this one stays as it is.
             continue;
         }
         change = SidesChange(solid=solid, before=solid.sides, after=after);
@@ -338,8 +336,9 @@ impl Scene.move_corners_shared(solid: Solid, spots: list[Vec3], delta: Vec3) -> 
         return 0;
     }
     step = Step(label="Move shared corner");
-    # The brush in hand first: if it has no corner there, nothing moves.
-    for (number, each) in enumerate([solid] + [other for other in self.solids() if other is not solid]) {
+    for (number, each) in enumerate(
+        [solid] + [other for other in self.solids() if other is not solid]
+    ) {
         if number > 0 {
             stands = False;
             for corner in brush_corners(each.sides) {
@@ -350,13 +349,11 @@ impl Scene.move_corners_shared(solid: Solid, spots: list[Vec3], delta: Vec3) -> 
                 }
             }
             if not stands {
-                # No corner of this one is at any of those points.
                 continue;
             }
         }
         sides = corners_moved(each.sides, spots, delta);
         if len(sides) == 0 or not sides_enclose(sides) {
-            # All of them or none.
             for earlier in step.changes {
                 earlier.undo();
             }
@@ -383,11 +380,17 @@ impl Scene.problems -> list[Finding] {
     }
     for (item, key, aim) in looker.aims {
         if aim not in looker.names {
-            found.append(Finding(words=item.title() + " has a " + key + " nothing is named: " + aim, item=item));
+            found.append(
+                Finding(
+                    words=item.title() + " has a " + key + " nothing is named: " + aim, item=item
+                ),
+            );
         }
     }
     for item in self.loops() {
-        found.append(Finding(words=item.title() + " sets itself off through what it fires", item=item));
+        found.append(
+            Finding(words=item.title() + " sets itself off through what it fires", item=item)
+        );
     }
     return found;
 }
@@ -397,11 +400,11 @@ impl Scene.relink {
     members = self.items();
     ids: dict[str, Item] = {};
     for item in members {
-        for other in [item->:Fires:->] {
-            item del->:Fires:-> other;
+        for other in [item ->:Fires:->] {
+            item del ->:Fires:-> other;
         }
-        for holder in [item->:Within:->] {
-            item del->:Within:-> holder;
+        for holder in [item ->:Within:->] {
+            item del ->:Within:-> holder;
         }
         known_id = item.fields.get(GROUP_ID_KEY, "");
         if known_id and item.classname() == "func_group" and known_id not in ids {
@@ -422,16 +425,19 @@ impl Scene.relink {
                 continue;
             }
             for other in names[aim] {
-                if other is not item and other not in [item->:Fires:key == field:->] {
+                if other is not item and other not in [item ->:Fires:key == field:->] {
                     item +>:Fires(key=field):+> other;
                 }
             }
         }
     }
-    # A group in a group: by the id the other goes by.
     for item in members {
         held_in = item.fields.get(GROUP_IN_KEY, "");
-        if held_in and held_in in ids and ids[held_in] is not item and item.classname() == "func_group" {
+        if held_in
+            and held_in in ids
+            and ids[held_in] is not item
+            and item.classname() == "func_group"
+        {
             item +>:Within:+> ids[held_in];
         }
     }
@@ -446,18 +452,18 @@ impl Scene.links {
 
 impl Scene.fires(item: Item) -> list[Item] {
     self.links();
-    return [other for other in [item->:Fires:->] if other.held];
+    return [other for other in [item ->:Fires:->] if other.held];
 }
 
 impl Scene.fired_by(item: Item) -> list[Item] {
     self.links();
-    return [other for other in [item<-:Fires:<-] if other.held];
+    return [other for other in [item <-:Fires:<-] if other.held];
 }
 
 impl Scene.reach(item: Item) -> list[Item] {
     self.links();
     found: list[Item] = [];
-    for other in [item->:Fires:->] {
+    for other in [item ->:Fires:->] {
         traveller = other spawn Reach(seen=found);
         found = traveller.seen;
     }
@@ -492,7 +498,9 @@ impl Scene.link(source: Item, dest: Item) -> bool {
         step.changes.append(named);
     }
     if source.fields.get("target", "") != name {
-        aimed = FieldChange(item=source, key="target", before=source.fields.get("target"), after=name);
+        aimed = FieldChange(
+            item=source, key="target", before=source.fields.get("target"), after=name
+        );
         aimed.redo();
         step.changes.append(aimed);
     }
@@ -518,12 +526,10 @@ impl Scene.logic_nodes -> list[LogicNode] {
     self.links();
     linked: list[Item] = [];
     for item in self.items() {
-        if len([item->:Fires:->]) > 0 or len([item<-:Fires:<-]) > 0 {
+        if len([item ->:Fires:->]) > 0 or len([item <-:Fires:<-]) > 0 {
             linked.append(item);
         }
     }
-    # A column further for each firing, as far as the longest chain; a loop
-    # stops being followed once it is as long as the graph.
     ranks: dict[int, int] = {};
     for item in linked {
         ranks[item.serial] = 0;
@@ -535,7 +541,7 @@ impl Scene.logic_nodes -> list[LogicNode] {
         moved = False;
         rounds += 1;
         for item in linked {
-            for other in [item->:Fires:->] {
+            for other in [item ->:Fires:->] {
                 if not other.held or other.serial not in ranks {
                     continue;
                 }
@@ -562,7 +568,7 @@ impl Scene.loops -> list[Item] {
     self.links();
     found: list[Item] = [];
     for item in self.items() {
-        if len([item->:Fires:->]) > 0 and item in self.reach(item) {
+        if len([item ->:Fires:->]) > 0 and item in self.reach(item) {
             found.append(item);
         }
     }
@@ -596,15 +602,12 @@ impl Scene.selection_map -> list[MapItem] {
     return result;
 }
 
-impl Scene.insert_map(found: list[MapItem], offset: Vec3, label: str = "Paste", group: str = "") -> bool {
+impl Scene.insert_map(
+    found: list[MapItem], offset: Vec3, label: str = "Paste", group: str = ""
+) -> bool {
     step = Step(label=label);
     items: list[Item] = [];
     solids: list[Solid] = [];
-    # A gadget pasted twice is two gadgets, not one wired to the first: a
-    # name the pasted entities give themselves and fire among themselves
-    # gets a new one when the document already uses it, and what fires it
-    # among them follows. A name nothing pasted fires is left alone, so a
-    # door pasted by itself is still opened by what opened the first.
     taken: list[str] = [item.fields.get("targetname", "") for item in self.items()];
     fired_within: list[str] = [];
     for read in found {
@@ -615,8 +618,6 @@ impl Scene.insert_map(found: list[MapItem], offset: Vec3, label: str = "Paste", 
             }
         }
     }
-    # Groups that hold groups come as they were, among themselves: an id
-    # the document already uses gets a new one, and what is in it follows.
     ids_taken: list[str] = [item.fields.get(GROUP_ID_KEY, "") for item in self.items()];
     reidentified: dict[str, str] = {};
     for read in found {
@@ -683,8 +684,6 @@ impl Scene.insert_map(found: list[MapItem], offset: Vec3, label: str = "Paste", 
         if at is not None {
             fields["origin"] = write_vector(at.add(offset));
         }
-        # A map's first entity says which form it is written in; that is the
-        # file's business, not the entity's.
         fields.pop("mapversion", None);
         item = self.add_item(fields);
         step.changes.append(HoldChange(item=item, held=True));
@@ -714,7 +713,10 @@ impl Scene.group_selection(name: str) -> Item | None {
         return None;
     }
     step = Step(label="Group");
-    taker = self.add_item({"classname": "func_group", "_group_name": name if name else self.fresh_name("group")});
+    taker = self.add_item({
+        "classname": "func_group",
+        "_group_name": name or self.fresh_name("group"),
+    });
     step.changes.append(HoldChange(item=taker, held=True));
     for solid in chosen {
         giver = self.owner_of(solid);
@@ -741,7 +743,6 @@ impl Scene.flag_selection(bit: int, on: bool) -> bool {
         after = flag_put(before if before is not None else "", bit, on);
         fresh: str | None = after;
         if after == "0" {
-            # No options is no field.
             fresh = None;
         }
         if fresh == before {
@@ -925,8 +926,8 @@ impl Scene.shown_map -> list[MapItem] {
         result.append(
             MapItem(
                 fields=dict(item.fields),
-                brushes=[solid.sides for solid in self.solids_of(item) if not solid.hidden]
-            )
+                brushes=[solid.sides for solid in self.solids_of(item) if not solid.hidden],
+            ),
         );
     }
     return result;
@@ -936,7 +937,10 @@ impl Scene.select_field(key: str, value: str) -> int {
     self.clear_selection();
     count = 0;
     for item in self.items() {
-        if key in item.fields and (not value or item.fields[key] == value) and item.classname() != "worldspawn" {
+        if key in item.fields
+            and (not value or item.fields[key] == value)
+            and item.classname() != "worldspawn"
+        {
             self +>:Selected:+> item;
             count += 1;
         }
@@ -969,14 +973,18 @@ impl Scene.make_terrain(
     }
     heights = flat_heights(cols, rows);
     step = Step(label="New terrain");
-    item = self.add_item(
-        {
-            "classname": "func_group",
-            "_group_name": "terrain",
-            "_terrain": str(cols) + " " + str(rows) + " " + field_number(cell) + " " + field_number(base),
-            "_heights": heights_text(heights)
-        }
-    );
+    item = self.add_item({
+        "classname": "func_group",
+        "_group_name": "terrain",
+        "_terrain": str(cols)
+            + " "
+            + str(rows)
+            + " "
+            + field_number(cell)
+            + " "
+            + field_number(base),
+        "_heights": heights_text(heights),
+    });
     step.changes.append(HoldChange(item=item, held=True));
     for sides in terrain_brushes(origin, cols, rows, cell, heights, base, material) {
         solid = self.add_solid(item, sides);
@@ -997,10 +1005,8 @@ impl Scene.set_heights(item: Item, heights: list[float], label: str = "Sculpt") 
     owned = self.solids_of(item);
     old = heights_from(item.fields.get("_heights", ""), cols, rows);
     if old is None or len(heights) != len(old) or len(owned) != cols * rows * 2 {
-        # Its brushes were added to or taken from by hand: no longer a grid.
         return False;
     }
-    # Where it stands now: the low corner of its brushes, wherever it was moved.
     far = 1000000.0;
     low = Vec3(x=far, y=far, z=far);
     for solid in owned {
@@ -1010,7 +1016,15 @@ impl Scene.set_heights(item: Item, heights: list[float], label: str = "Sculpt") 
         }
     }
     fresh = terrain_brushes(
-        low, cols, rows, grid[2], heights, grid[3], "", [solid.sides for solid in owned], item.fields.get("_pattern", "")
+        low,
+        cols,
+        rows,
+        grid[2],
+        heights,
+        grid[3],
+        "",
+        [solid.sides for solid in owned],
+        item.fields.get("_pattern", ""),
     );
     step = Step(label=label);
     for row in range(rows) {
@@ -1030,7 +1044,9 @@ impl Scene.set_heights(item: Item, heights: list[float], label: str = "Sculpt") 
                 if not sides_enclose(fresh[which]) {
                     continue;
                 }
-                change = SidesChange(solid=owned[which], before=owned[which].sides, after=fresh[which]);
+                change = SidesChange(
+                    solid=owned[which], before=owned[which].sides, after=fresh[which]
+                );
                 change.redo();
                 step.changes.append(change);
             }
@@ -1039,7 +1055,9 @@ impl Scene.set_heights(item: Item, heights: list[float], label: str = "Sculpt") 
     if len(step.changes) == 0 {
         return False;
     }
-    kept = FieldChange(item=item, key="_heights", before=item.fields.get("_heights"), after=heights_text(heights));
+    kept = FieldChange(
+        item=item, key="_heights", before=item.fields.get("_heights"), after=heights_text(heights)
+    );
     kept.redo();
     step.changes.append(kept);
     return self.commit(step);
@@ -1066,7 +1084,9 @@ impl Scene.sculpt_terrain(
             low = Vec3(x=min(low.x, box[0].x), y=min(low.y, box[0].y), z=min(low.z, box[0].z));
         }
     }
-    return self.set_heights(item, sculpted(old, low, cols, rows, grid[2], x, y, radius, amount, how), "Sculpt " + how);
+    return self.set_heights(
+        item, sculpted(old, low, cols, rows, grid[2], x, y, radius, amount, how), "Sculpt " + how
+    );
 }
 
 impl Scene.patch_grid(item: Item) -> list[float] | None {
@@ -1094,21 +1114,24 @@ impl Scene.patch_control(item: Item) -> list[Vec3] | None {
 }
 
 impl Scene.make_patch(
-    points: list[Vec3], width: int, height: int, material: str = "", steps: int = 4, thickness: float = 8.0
+    points: list[Vec3],
+    width: int,
+    height: int,
+    material: str = "",
+    steps: int = 4,
+    thickness: float = 8.0,
 ) -> Item | None {
     brushes = patch_brushes(points, width, height, steps, thickness, material);
     if len(brushes) == 0 {
         return None;
     }
     step = Step(label="New patch");
-    item = self.add_item(
-        {
-            "classname": "func_group",
-            "_group_name": "patch",
-            "_patch": str(width) + " " + str(height) + " " + str(steps) + " " + field_number(thickness),
-            "_points": points_text(points)
-        }
-    );
+    item = self.add_item({
+        "classname": "func_group",
+        "_group_name": "patch",
+        "_patch": str(width) + " " + str(height) + " " + str(steps) + " " + field_number(thickness),
+        "_points": points_text(points),
+    });
     step.changes.append(HoldChange(item=item, held=True));
     for sides in brushes {
         solid = self.add_solid(item, sides);
@@ -1132,8 +1155,14 @@ impl Scene.set_patch(item: Item, points: list[Vec3], label: str = "Bend") -> boo
     owned = self.solids_of(item);
     like: list[Side] = owned[0].sides if len(owned) > 0 else [];
     brushes = patch_brushes(
-        points, int(lay[0]), int(lay[1]), int(lay[2]), lay[3], "", like,
-        places_from(item.fields.get("_st", ""), int(lay[0]) * int(lay[1]))
+        points,
+        int(lay[0]),
+        int(lay[1]),
+        int(lay[2]),
+        lay[3],
+        "",
+        like,
+        places_from(item.fields.get("_st", ""), int(lay[0]) * int(lay[1])),
     );
     if len(brushes) == 0 {
         return False;
@@ -1206,7 +1235,6 @@ impl Scene.snap_selection(size: float = 8.0, whole: bool = False) -> int {
     grid = size if size > 0.0 else 1.0;
     step = Step(label="Snap to grid");
     count = 0;
-    # The whole document when asked: every brush, and every entity that stands somewhere.
     brushes = self.solids() if whole else self.selected_solids();
     for item in (self.items() if whole else self.selection()) {
         at = item.origin();
@@ -1219,10 +1247,17 @@ impl Scene.snap_selection(size: float = 8.0, whole: bool = False) -> int {
             continue;
         }
         snapped = Vec3(
-            x=float(round(at.x / grid)) * grid, y=float(round(at.y / grid)) * grid, z=float(round(at.z / grid)) * grid
+            x=float(round(at.x / grid)) * grid,
+            y=float(round(at.y / grid)) * grid,
+            z=float(round(at.z / grid)) * grid,
         );
         if snapped.sub(at).length() > 0.0001 {
-            change = FieldChange(item=item, key="origin", before=item.fields.get("origin"), after=write_vector(snapped));
+            change = FieldChange(
+                item=item,
+                key="origin",
+                before=item.fields.get("origin"),
+                after=write_vector(snapped),
+            );
             change.redo();
             step.changes.append(change);
             count += 1;
@@ -1236,7 +1271,7 @@ impl Scene.snap_selection(size: float = 8.0, whole: bool = False) -> int {
             snapped = Vec3(
                 x=float(round(corner.x / grid)) * grid,
                 y=float(round(corner.y / grid)) * grid,
-                z=float(round(corner.z / grid)) * grid
+                z=float(round(corner.z / grid)) * grid,
             );
             if snapped.sub(corner).length() > 0.0001 {
                 off = True;
@@ -1247,7 +1282,6 @@ impl Scene.snap_selection(size: float = 8.0, whole: bool = False) -> int {
             continue;
         }
         fresh = hull_sides(moved, solid.sides);
-        # Corners that fall together would leave it flat: it is left as it is.
         if not sides_enclose(fresh) {
             continue;
         }
@@ -1275,8 +1309,9 @@ impl Scene.align_selection(axis: int, how: str = "low", goal: float | None = Non
         high = [box[1].x, box[1].y, box[1].z][axis % 3];
         marks.append(low if how == "low" else (high if how == "high" else (low + high) * 0.5));
     }
-    # To the selection's own low, high or middle; or to where it is told.
-    line = min(marks) if how == "low" else (max(marks) if how == "high" else (min(marks) + max(marks)) * 0.5);
+    line = min(marks)
+        if how == "low"
+        else (max(marks) if how == "high" else (min(marks) + max(marks)) * 0.5);
     if goal is not None {
         line = goal;
     }
@@ -1286,8 +1321,14 @@ impl Scene.align_selection(axis: int, how: str = "low", goal: float | None = Non
         if abs(gap) < 0.0001 {
             continue;
         }
-        delta = Vec3(x=gap if axis % 3 == 0 else 0.0, y=gap if axis % 3 == 1 else 0.0, z=gap if axis % 3 == 2 else 0.0);
-        change = SidesChange(solid=solid, before=solid.sides, after=[side_moved(side, delta) for side in solid.sides]);
+        delta = Vec3(
+            x=gap if axis % 3 == 0 else 0.0,
+            y=gap if axis % 3 == 1 else 0.0,
+            z=gap if axis % 3 == 2 else 0.0,
+        );
+        change = SidesChange(
+            solid=solid, before=solid.sides, after=[side_moved(side, delta) for side in solid.sides]
+        );
         change.redo();
         step.changes.append(change);
     }
@@ -1306,7 +1347,7 @@ impl Scene.pick_all_faces -> int {
         }
     }
     for solid in self.selected_solids() {
-        self del->:Selected:-> solid;
+        self del ->:Selected:-> solid;
     }
     self.picks += 1;
     return count;
@@ -1322,7 +1363,7 @@ impl Scene.invert_faces -> int {
     }
     for solid in brushes {
         picked = self.face_sides(solid);
-        self del->:Faced:-> solid;
+        self del ->:Faced:-> solid;
         for index in range(len(solid.sides)) {
             if index not in picked {
                 self +>:Faced(side=index):+> solid;
@@ -1374,7 +1415,6 @@ impl Scene.glue_selection(plane: Plane3) -> bool {
     }
     step = Step(label="Glue");
     for solid in brushes {
-        # The side that looks back at the plane: glued, the two faces touch.
         best = -1;
         facing = -0.5;
         for (index, side) in enumerate(solid.sides) {
@@ -1387,7 +1427,6 @@ impl Scene.glue_selection(plane: Plane3) -> bool {
         if best < 0 {
             continue;
         }
-        # How far its own face is in front of the plane, at its middle.
         outline = solid.outlines()[best];
         if len(outline) < 3 {
             continue;
@@ -1401,7 +1440,9 @@ impl Scene.glue_selection(plane: Plane3) -> bool {
             continue;
         }
         delta = plane.normal.scale(-gap);
-        change = SidesChange(solid=solid, before=solid.sides, after=[side_moved(side, delta) for side in solid.sides]);
+        change = SidesChange(
+            solid=solid, before=solid.sides, after=[side_moved(side, delta) for side in solid.sides]
+        );
         change.redo();
         step.changes.append(change);
     }
@@ -1424,13 +1465,15 @@ impl Scene.statistics -> list[str] {
             }
         }
     }
-    lines.append(str(len(self.items())) + " entities, " + str(brushes) + " brushes, " + str(sides) + " sides");
+    lines.append(
+        str(len(self.items())) + " entities, " + str(brushes) + " brushes, " + str(sides) + " sides"
+    );
     for name in sorted(classes.keys()) {
         lines.append("  " + str(classes[name]) + " " + name);
     }
     lines.append(str(len(materials)) + " materials");
     for name in sorted(materials.keys()) {
-        lines.append("  " + str(materials[name]) + " sides of " + (name if name else "(none)"));
+        lines.append("  " + str(materials[name]) + " sides of " + (name or "(none)"));
     }
     return lines;
 }

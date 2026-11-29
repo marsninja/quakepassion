@@ -1,5 +1,3 @@
-"""The studio's curved patches. Declarations live in studio.jac."""
-
 impl Studio.patch_now(scene: Scene) -> Item | None {
     chosen = scene.selection();
     if len(chosen) != 1 or scene.selected_solids() {
@@ -19,24 +17,25 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
         if kind == "preview" {
             word = args[2] if len(args) > 2 else "";
             if word.replace(".", "", 1).isdigit() {
-                # The renderer's subdivision: smaller is finer.
                 self.patch_preview = True;
                 self.patch_fineness = max(1.0, min(64.0, float(word)));
             } else {
-                self.patch_preview = (not self.patch_preview) if word not in ["on", "off"] else word == "on";
+                self.patch_preview = (not self.patch_preview)
+                    if word not in ["on", "off"]
+                    else word == "on";
             }
             self.preview_edges_kept = {};
             self.say(
-                "Patches show the games' own triangles (blue, subdivision " + str(round(self.patch_fineness, 1))
+                "Patches show the games' own triangles (blue, subdivision "
+                    + str(round(self.patch_fineness, 1))
                     + ") and the lattice their collision is traced against (magenta)"
-                if self.patch_preview
-                else "Patches show their prisms alone"
+                    if self.patch_preview
+                    else "Patches show their prisms alone",
             );
             print(self.patch_preview_words(scene));
             return True;
         }
         if kind == "uv" {
-            # Where the patch's control points lie on its material, in texels.
             bent_patch = self.patch_now(scene);
             lay_of = scene.patch_grid(bent_patch) if bent_patch is not None else None;
             control_points = scene.patch_control(bent_patch) if bent_patch is not None else None;
@@ -49,7 +48,6 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
             now_places = scene.patch_places(bent_patch);
             how = args[2] if len(args) > 2 else "";
             amounts: list[float] = [];
-            # A field of the patch's material box hands its numbers as one word.
             spoken: list[str] = [];
             for given in args[3:] {
                 spoken.extend(given.split());
@@ -61,42 +59,66 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
                     break;
                 }
             }
-            # The material's own size in texels, to spread it by repeats.
             owned_now = scene.solids_of(bent_patch);
-            image = self.materials.texture(owned_now[0].sides[0].material) if len(owned_now) > 0 else None;
+            image = self.materials.texture(owned_now[0].sides[0].material)
+                if len(owned_now) > 0
+                else None;
             wide = float(image.width) if image is not None and image.width > 0 else 64.0;
             tall = float(image.height) if image is not None and image.height > 0 else 64.0;
             fresh_places: list[float] = [];
             label = "Lay material";
             if how == "fit" {
                 fresh_places = places_even(
-                    across, up, wide * (amounts[0] if len(amounts) > 0 else 1.0), tall * (amounts[1] if len(amounts) > 1 else (amounts[0] if len(amounts) > 0 else 1.0))
+                    across,
+                    up,
+                    wide * (amounts[0] if len(amounts) > 0 else 1.0),
+                    tall
+                        * (
+                            amounts[1]
+                                if len(amounts) > 1
+                                else (amounts[0] if len(amounts) > 0 else 1.0)
+                        ),
                 );
             } elif how == "project" {
                 tagged_face = self.tagged_side;
                 if tagged_face is None {
-                    self.say("Tag a face first (ed_tag): its material is laid on the patch as it lies on the face");
+                    self.say(
+                        "Tag a face first (ed_tag): its material is laid on the patch as it lies "
+                        "on the face",
+                    );
                     return True;
                 }
                 fresh_places = places_projected_from(control_points, tagged_face.mapping);
                 label = "Project material";
             } elif how == "clear" {
-                if len(now_places) == 0 or not scene.set_patch_places(bent_patch, [], "Forget places") {
+                if len(now_places) == 0
+                    or not scene.set_patch_places(bent_patch, [], "Forget places")
+                {
                     self.say("That patch has not been told where its points lie on its material");
                 } else {
                     print("studio: patch places " + str(across) + "x" + str(up) + " none");
-                    print("studio: patch lies " + (places_text(scene.patch_lies(bent_patch)) or "nowhere"));
+                    print(
+                        "studio: patch lies "
+                            + (places_text(scene.patch_lies(bent_patch)) or "nowhere"),
+                    );
                     self.say("The patch takes its material plainly again");
                 }
                 return True;
             } elif how in ["row", "col"] and len(amounts) >= 3 and len(now_places) > 0 {
-                fresh_places = places_slid(now_places, across, up, how, int(amounts[0]), amounts[1], amounts[2]);
+                fresh_places = places_slid(
+                    now_places, across, up, how, int(amounts[0]), amounts[1], amounts[2]
+                );
             } elif how == "all" and len(amounts) >= 2 and len(now_places) > 0 {
-                fresh_places = places_slid(now_places, across, up, "all", -1, amounts[0], amounts[1]);
+                fresh_places = places_slid(
+                    now_places, across, up, "all", -1, amounts[0], amounts[1]
+                );
             } elif how == "point" and len(amounts) >= 4 and len(now_places) > 0 {
                 at = int(amounts[1]) * across + int(amounts[0]);
                 if at < 0 or at * 2 + 1 >= len(now_places) {
-                    self.say("ed_patch uv point <column> <row> <s> <t>: that patch has no such control point");
+                    self.say(
+                        "ed_patch uv point <column> <row> <s> <t>: that patch has no such control "
+                        "point",
+                    );
                     return True;
                 }
                 fresh_places = list(now_places);
@@ -104,22 +126,38 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
                 fresh_places[at * 2 + 1] = amounts[3];
             } elif not how {
                 print(
-                    "studio: patch places " + str(across) + "x" + str(up) + " "
-                        + (places_text(now_places) if len(now_places) > 0 else "none")
+                    "studio: patch places "
+                        + str(across)
+                        + "x"
+                        + str(up)
+                        + " "
+                        + (places_text(now_places) if len(now_places) > 0 else "none"),
                 );
-                print("studio: patch lies " + (places_text(scene.patch_lies(bent_patch)) or "nowhere"));
+                print(
+                    "studio: patch lies " + (places_text(scene.patch_lies(bent_patch)) or "nowhere")
+                );
                 return True;
             } else {
                 self.say(
-                    "ed_patch uv fit [repeats] [repeats up] | project | point <column> <row> <s> <t> | row|col <n> <ds> <dt> | all <ds> <dt> | clear  (fit or project first)"
+                    "ed_patch uv fit [repeats] [repeats up] | project | point <column> <row> <s> "
+                    "<t> | row|col <n> <ds> <dt> | all <ds> <dt> | clear  (fit or project first)",
                 );
                 return True;
             }
             if not scene.set_patch_places(bent_patch, fresh_places, label) {
                 self.say("It lies so already");
             } else {
-                print("studio: patch places " + str(across) + "x" + str(up) + " " + places_text(fresh_places));
-                print("studio: patch lies " + (places_text(scene.patch_lies(bent_patch)) or "nowhere"));
+                print(
+                    "studio: patch places "
+                        + str(across)
+                        + "x"
+                        + str(up)
+                        + " "
+                        + places_text(fresh_places),
+                );
+                print(
+                    "studio: patch lies " + (places_text(scene.patch_lies(bent_patch)) or "nowhere")
+                );
                 self.say("The patch takes its material where its control points say");
             }
             return True;
@@ -158,14 +196,18 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
                 int(lay[1]),
                 int(number) if kind == "fine" else 0,
                 number if kind == "thick" else 0.0,
-                "Patch " + ("thickness" if kind == "thick" else "fineness")
+                "Patch " + ("thickness" if kind == "thick" else "fineness"),
             ) {
                 self.say("That patch has no surface that way");
             }
             return True;
         }
         if kind not in PATCH_KINDS {
-            self.say("ed_patch <" + "|".join(PATCH_KINDS) + "> [w d h] | grow <u|v> | shrink <u|v> | thick <units> | fine <n>");
+            self.say(
+                "ed_patch <"
+                    + "|".join(PATCH_KINDS)
+                    + "> [w d h] | grow <u|v> | shrink <u|v> | thick <units> | fine <n>",
+            );
             return True;
         }
         if not self.is_built_scene() {
@@ -184,7 +226,6 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
         if len(sizes) >= 3 {
             size = Vec3(x=sizes[0], y=sizes[1], z=sizes[2]);
         }
-        # Where the camera looks, its middle over the point and its foot on it.
         eye = self.main.eye;
         ahead = self.main.forward();
         trace = app.level.collision.trace_point(eye, eye.add(ahead.scale(1024.0)));
@@ -196,14 +237,16 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
         low = Vec3(
             x=float(round((spot.x - size.x * 0.5) / snap)) * snap,
             y=float(round((spot.y - size.y * 0.5) / snap)) * snap,
-            z=float(round(spot.z / snap)) * snap
+            z=float(round(spot.z / snap)) * snap,
         );
         made = patch_points(kind, low, low.add(size));
         added = scene.make_patch(made[2], made[0], made[1], self.material);
         if added is None {
             self.say("That patch has no surface");
         } else {
-            self.say("Added a curved " + kind + " of " + str(len(scene.solids_of(added))) + " prisms");
+            self.say(
+                "Added a curved " + kind + " of " + str(len(scene.solids_of(added))) + " prisms"
+            );
         }
         return True;
     }
@@ -228,8 +271,9 @@ impl Studio.patch_command(scene: Scene, args: list[str]) -> bool {
         gone = Vec3(x=numbers[2], y=numbers[3], z=numbers[4]);
         control = scene.patch_control(bent);
         if control is not None and int(numbers[1]) == len(control) {
-            # The handle after the last point is the whole patch's.
-            if gone.length() < 0.0001 or not scene.set_patch(bent, [point.add(gone) for point in control], "Move patch") {
+            if gone.length() < 0.0001
+                or not scene.set_patch(bent, [point.add(gone) for point in control], "Move patch")
+            {
                 self.say("The patch cannot go there");
             } else {
                 print("studio: patch moved points=" + str(len(control)));
@@ -250,15 +294,19 @@ impl Studio.patch_preview_lines(scene: Scene, item: Item) -> list[list[list[Vec3
     if lay is None or control is None {
         return [[], []];
     }
-    # Worked out again only when the patch has changed.
-    key = str(item.serial) + "|" + item.fields.get("_points", "") + "|" + item.fields.get("_patch", "");
+    key = str(item.serial)
+        + "|"
+        + item.fields.get("_points", "")
+        + "|"
+        + item.fields.get("_patch", "");
     if key in self.preview_edges_kept {
         return self.preview_edges_kept[key];
     }
     across = int(lay[0]);
     up = int(lay[1]);
     found: list[list[list[Vec3]]] = [
-        lattice_edges(render_rows(across, up, control, self.patch_fineness)), lattice_edges(collide_rows(across, up, control))
+        lattice_edges(render_rows(across, up, control, self.patch_fineness)),
+        lattice_edges(collide_rows(across, up, control)),
     ];
     self.preview_edges_kept[key] = found;
     return found;
@@ -295,6 +343,14 @@ impl Studio.patch_preview_words(scene: Scene) -> str {
         drawn += len(lines[0]);
         hit += len(lines[1]);
     }
-    return "studio: patchpreview shown=" + ("1" if self.patch_preview else "0") + " patches=" + str(count) + " fineness="
-        + str(round(self.patch_fineness, 1)) + " drawn=" + str(drawn) + " collide=" + str(hit);
+    return "studio: patchpreview shown="
+        + ("1" if self.patch_preview else "0")
+        + " patches="
+        + str(count)
+        + " fineness="
+        + str(round(self.patch_fineness, 1))
+        + " drawn="
+        + str(drawn)
+        + " collide="
+        + str(hit);
 }

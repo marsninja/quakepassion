@@ -1,7 +1,3 @@
-"""The studio's views: zoom, the ruler along the selection, names on every
-entity, a picture laid behind an axis view, the list of remembered views and
-the camera swung round what is selected. Declarations live in studio.jac."""
-
 def:priv view_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in " ".join(words).split() {
@@ -14,7 +10,6 @@ def:priv view_numbers(words: list[str]) -> list[float] {
     return found;
 }
 
-"""A length as a ruler shows it: whole when it is whole."""
 def:priv ruler_words(length: float) -> str {
     nearest = float(round(length));
     return str(int(nearest)) if abs(length - nearest) < 0.05 else str(round(length, 1));
@@ -26,15 +21,25 @@ impl Studio.selection_box(scene: Scene) -> list[Vec3] | None {
     count = 0;
     for shape in self.shapes {
         if scene.is_selected(shape.item) {
-            low = Vec3(x=min(low.x, shape.low.x), y=min(low.y, shape.low.y), z=min(low.z, shape.low.z));
-            high = Vec3(x=max(high.x, shape.high.x), y=max(high.y, shape.high.y), z=max(high.z, shape.high.z));
+            low = Vec3(
+                x=min(low.x, shape.low.x), y=min(low.y, shape.low.y), z=min(low.z, shape.low.z)
+            );
+            high = Vec3(
+                x=max(high.x, shape.high.x),
+                y=max(high.y, shape.high.y),
+                z=max(high.z, shape.high.z),
+            );
             count += 1;
         }
     }
     for look in self.looks {
         if scene.is_solid_selected(look.solid) {
-            low = Vec3(x=min(low.x, look.low.x), y=min(low.y, look.low.y), z=min(low.z, look.low.z));
-            high = Vec3(x=max(high.x, look.high.x), y=max(high.y, look.high.y), z=max(high.z, look.high.z));
+            low = Vec3(
+                x=min(low.x, look.low.x), y=min(low.y, look.low.y), z=min(low.z, look.low.z)
+            );
+            high = Vec3(
+                x=max(high.x, look.high.x), y=max(high.y, look.high.y), z=max(high.z, look.high.z)
+            );
             count += 1;
         }
     }
@@ -52,20 +57,28 @@ impl Studio.draw_view_extras(scene: Scene, area: Rect) {
     lens = self.camera;
     world = scene.world();
     if lens.span > 0.0 {
-        # A picture laid behind this view: where the document says, as
-        # faint as it says.
         laid = world.fields.get("_backdrop", "");
         placed = world.fields.get("_backdrop_at", "").split();
-        view_name = self.ports[self.port_now].title.lower() if self.port_now < len(self.ports) else "";
-        if laid and len(placed) >= 5 and view_name.startswith(placed[0]) and canvas.has_picture("backdrop:" + laid) {
+        view_name = self.ports[self.port_now].title.lower()
+            if self.port_now < len(self.ports)
+            else "";
+        if laid
+            and len(placed) >= 5
+            and view_name.startswith(placed[0])
+            and canvas.has_picture("backdrop:" + laid)
+        {
             spot = view_numbers(placed[1:5]);
             size = canvas.picture_size("backdrop:" + laid);
             if len(spot) == 4 and size[0] > 0 and spot[2] > 0.0 {
                 wide = float(size[0]) * spot[2] * 0.5;
                 tall = float(size[1]) * spot[2] * 0.5;
                 heart = lens.right().scale(spot[0]).add(lens.up().scale(spot[1]));
-                first = lens.project(area, heart.sub(lens.right().scale(wide)).add(lens.up().scale(tall)));
-                second = lens.project(area, heart.add(lens.right().scale(wide)).sub(lens.up().scale(tall)));
+                first = lens.project(
+                    area, heart.sub(lens.right().scale(wide)).add(lens.up().scale(tall))
+                );
+                second = lens.project(
+                    area, heart.add(lens.right().scale(wide)).sub(lens.up().scale(tall))
+                );
                 if first is not None and second is not None {
                     canvas.picture(
                         "backdrop:" + laid,
@@ -73,9 +86,9 @@ impl Studio.draw_view_extras(scene: Scene, area: Rect) {
                             x=min(first[0], second[0]),
                             y=min(first[1], second[1]),
                             w=abs(second[0] - first[0]),
-                            h=abs(second[1] - first[1])
+                            h=abs(second[1] - first[1]),
                         ),
-                        int(spot[3])
+                        int(spot[3]),
                     );
                 }
             }
@@ -90,11 +103,15 @@ impl Studio.draw_view_extras(scene: Scene, area: Rect) {
         shown = 0;
         for shape in self.shapes {
             if shown >= 200 or scene.is_selected(shape.item) or shape.item is self.hover {
-                # The selection and what is pointed at are named anyway.
                 continue;
             }
             at = lens.project(area, Vec3(x=shape.center().x, y=shape.center().y, z=shape.high.z));
-            if at is None or at[0] < area.x or at[0] > area.x + area.w or at[1] < area.y or at[1] > area.y + area.h {
+            if at is None
+                or at[0] < area.x
+                or at[0] > area.x + area.w
+                or at[1] < area.y
+                or at[1] > area.y + area.h
+            {
                 continue;
             }
             words = shape.item.title();
@@ -103,7 +120,7 @@ impl Studio.draw_view_extras(scene: Scene, area: Rect) {
                 at[0] - canvas.text_width(words, canvas.theme.small) // 2,
                 at[1] - 16,
                 canvas.theme.faint,
-                canvas.theme.small
+                canvas.theme.small,
             );
             shown += 1;
         }
@@ -129,7 +146,6 @@ impl Studio.draw_view_extras(scene: Scene, area: Rect) {
     upward = abs(extent.dot(lens.up()));
     tone = canvas.theme.dim;
     if right - left >= 8 {
-        # Under the selection: how far it runs across the view.
         line_y = bottom + 12;
         canvas.line(left, line_y, right, line_y, tone);
         canvas.line(left, line_y - 4, left, line_y + 4, tone);
@@ -140,11 +156,10 @@ impl Studio.draw_view_extras(scene: Scene, area: Rect) {
             (left + right) // 2 - canvas.text_width(words, canvas.theme.small) // 2,
             line_y + 3,
             tone,
-            canvas.theme.small
+            canvas.theme.small,
         );
     }
     if bottom - top >= 8 {
-        # Beside it: how far it runs up the view.
         line_x = left - 12;
         canvas.line(line_x, top, line_x, bottom, tone);
         canvas.line(line_x - 4, top, line_x + 4, top, tone);
@@ -155,7 +170,7 @@ impl Studio.draw_view_extras(scene: Scene, area: Rect) {
             line_x - 6 - canvas.text_width(tall_words, canvas.theme.small),
             (top + bottom) // 2 - 7,
             tone,
-            canvas.theme.small
+            canvas.theme.small,
         );
     }
 }
@@ -170,7 +185,6 @@ impl Studio.view_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         if how in ["in", "out"] and self.camera.span <= 0.0 {
-            # The 3D view goes nearer or farther.
             self.camera.fly(64.0 if how == "in" else -64.0, 0.0, 0.0);
             return True;
         }
@@ -212,8 +226,9 @@ impl Studio.view_command(scene: Scene, args: list[str]) -> bool {
             laid = world.fields.get("_backdrop", "");
             self.say(
                 "Behind a view: " + laid + " (" + world.fields.get("_backdrop_at", "") + ")"
-                if laid
-                else "ed_backdrop <file|off> [top|front|side] [across up] [units per pixel] [alpha]"
+                    if laid
+                    else "ed_backdrop <file|off> [top|front|side] [across up] [units per pixel] "
+                        "[alpha]",
             );
             return True;
         }
@@ -229,20 +244,31 @@ impl Studio.view_command(scene: Scene, args: list[str]) -> bool {
                 self.say("Cannot read " + path);
                 return True;
             }
-            if not self.canvas.keep_encoded("backdrop:" + path, os.path.splitext(path)[1].lower(), data) {
+            if not self.canvas.keep_encoded(
+                "backdrop:" + path, os.path.splitext(path)[1].lower(), data
+            ) {
                 self.say(path + " is not a picture this can show (PNG, JPEG or TGA)");
                 return True;
             }
             which = args[2] if len(args) > 2 and args[2] in ["top", "front", "side"] else "top";
-            spot = view_numbers(args[3:] if len(args) > 2 and args[2] in ["top", "front", "side"] else args[2:]);
+            spot = view_numbers(
+                args[3:] if len(args) > 2 and args[2] in ["top", "front", "side"] else args[2:]
+            );
             across = spot[0] if len(spot) > 1 else 0.0;
             upward = spot[1] if len(spot) > 1 else 0.0;
             scale = spot[2] if len(spot) > 2 and spot[2] > 0.0 else 1.0;
             alpha = int(max(16.0, min(255.0, spot[3]))) if len(spot) > 3 else 110;
             fresh = {
                 "_backdrop": path,
-                "_backdrop_at": which + " " + ruler_words(across) + " " + ruler_words(upward) + " "
-                    + str(round(scale, 4)) + " " + str(alpha)
+                "_backdrop_at": which
+                    + " "
+                    + ruler_words(across)
+                    + " "
+                    + ruler_words(upward)
+                    + " "
+                    + str(round(scale, 4))
+                    + " "
+                    + str(alpha),
             };
             self.backdrop_seen = path;
         }
@@ -256,7 +282,11 @@ impl Studio.view_command(scene: Scene, args: list[str]) -> bool {
             step.changes.append(change);
         }
         scene.commit(step);
-        self.say("No picture behind the views" if args[1] == "off" else "Laid " + args[1] + " behind a view");
+        self.say(
+            "No picture behind the views"
+                if args[1] == "off"
+                else "Laid " + args[1] + " behind a view",
+        );
         return True;
     }
     if name == "ed_marks" or name == "ed_unmark" {
@@ -265,8 +295,8 @@ impl Studio.view_command(scene: Scene, args: list[str]) -> bool {
         if name == "ed_marks" {
             self.say(
                 "Remembered views: " + ", ".join(marks)
-                if marks
-                else "No view has been remembered (ed_mark [name])"
+                    if marks
+                    else "No view has been remembered (ed_mark [name])",
             );
             return True;
         }
@@ -275,7 +305,9 @@ impl Studio.view_command(scene: Scene, args: list[str]) -> bool {
             self.say("No view is remembered as " + label if label else "ed_unmark <name>");
             return True;
         }
-        gone = FieldChange(item=world, key="_view_" + label, before=world.fields.get("_view_" + label), after=None);
+        gone = FieldChange(
+            item=world, key="_view_" + label, before=world.fields.get("_view_" + label), after=None
+        );
         gone.redo();
         scene.commit(Step(label="Forget view", changes=[gone]));
         self.say("Forgot the view " + label);

@@ -1,17 +1,5 @@
-"""Native visual check of real Q1 shotgun pellet impacts."""
 import os;
 import math;
-import from engine.core.app { App }
-import from engine.core.clock { Clock }
-import from engine.render.renderer { Renderer }
-import from engine.world.world { World }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.combat { fire_weapon, Opponent, HasOpponent, CombatTick }
-import from engine.world.particles { ParticleTick }
-import from engine.world.particle_field { particle_field }
-import from games.opponents { populate_opponents }
-import from engine.math.vec3 { Vec3 }
-import from games.weapons { equip_player }
 
 with entry {
     directory = os.getenv("HOME", "") + "/quake-assets/id1";
@@ -22,12 +10,7 @@ with entry {
     renderer = Renderer();
     renderer.open_window();
     app = App(
-        world=world,
-        player=player,
-        level=level,
-        renderer=renderer,
-        clock=Clock(),
-        smoke=True
+        world=world, player=player, level=level, renderer=renderer, clock=Clock(), smoke=True
     );
     app.renderer.cvars.novis.assign("1");
     app.quake.upload(level);
@@ -41,14 +24,12 @@ with entry {
     renderer.screenshot("qp_feedback.png");
     populate_opponents(world, level, directory);
     app.models.upload(world);
-    enemy = [world->:HasOpponent:->][?:Opponent][0];
+    enemy = [world ->:HasOpponent:->][?:Opponent][0];
     found = False;
-    for candidate in [world->:HasOpponent:->][?:Opponent] {
+    for candidate in [world ->:HasOpponent:->][?:Opponent] {
         for i in range(16) {
             angle = float(i) * math.pi / 8.0;
-            vantage = candidate.pos.add(
-                Vec3(x=math.cos(angle) * 80.0, y=math.sin(angle) * 80.0)
-            );
+            vantage = candidate.pos.add(Vec3(x=math.cos(angle) * 80.0, y=math.sin(angle) * 80.0));
             ray = level.collision.trace_point(vantage, candidate.pos);
             if not ray.start_solid and ray.fraction == 1.0 {
                 player.pos = vantage;
@@ -80,9 +61,7 @@ with entry {
         fire_weapon(world, player, level.collision, app.combat);
     }
     assert enemy.health <= 0 and enemy.death_animation;
-    world spawn CombatTick(
-        player=player, collision=level.collision, state=app.combat, dt=1.5
-    );
+    world spawn CombatTick(player=player, collision=level.collision, state=app.combat, dt=1.5);
     for i in range(3) {
         app.render_frame();
     }

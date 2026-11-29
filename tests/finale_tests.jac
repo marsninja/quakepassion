@@ -1,49 +1,4 @@
-import from games.enemies { enemy_rule }
-import from games.gibs { gib_rule }
-import from engine.world.world { World, Player }
-import from engine.world.gibs { Gib, HasGib, GibsInto }
-import from engine.world.models { ModelResource }
-import from engine.world.fixtures { Fixture, HasFixture }
-import from engine.world.lightstyles { LightStyles, HasLightStyles }
-import from engine.world.signals { Signal, Targets }
-import from engine.formats.animated { AnimatedModel }
-import from engine.world.combat { Opponent, HasOpponent, CombatState, damage_opponent }
-import from engine.world.trains { TrackPoint, HasTrack, TrackNext }
-import from engine.world.finale {
-    TeleportTrain,
-    HasTeleportTrain,
-    TeleportTrainTick,
-    Finale,
-    HasFinale,
-    FinaleTick,
-    telefrag,
-    episode_text,
-    intermission_camera,
-    SHUB_TEXT,
-    SHUB_THRASH_LIGHT,
-    LeftStanding,
-    shub_thrash
-}
-import from engine.world.exits { exit_map, exit_spawn, exit_cinematic }
-import from engine.world.level { Level }
-import from engine.formats.bsp { MapEntity }
-import from engine.core.savegame { snapshot, restore }
-import from engine.math.vec3 { Vec3 }
-
-def circuit(world: World) -> TeleportTrain {
-    a = TrackPoint(entity=1, name="a", origin=Vec3());
-    b = TrackPoint(entity=2, name="b", origin=Vec3(x=100.0));
-    c = TrackPoint(entity=3, name="c", origin=Vec3(x=100.0, y=100.0));
-    a +>:TrackNext:+> b;
-    b +>:TrackNext:+> c;
-    c +>:TrackNext:+> a;
-    for point in [a, b, c] {
-        world +>:HasTrack:+> point;
-    }
-    train = TeleportTrain(entity=9, current=a, speed=200.0, pos=Vec3());
-    world +>:HasTeleportTrain:+> train;
-    return train;
-}
+def circuit(world: World) -> TeleportTrain;
 
 test "teleport train runs its corner loop at authored speed" {
     world = World();
@@ -59,7 +14,6 @@ test "teleport train runs its corner loop at authored speed" {
     for i in range(150) {
         world spawn TeleportTrainTick(dt=0.01);
     }
-    # 450 units along a 341.4 unit loop ends 8.6 units past the second corner.
     assert abs(train.pos.x - 100.0) < 0.5 and train.pos.y > 8.0 and train.pos.y < 9.5;
     assert train.yaw > 0.0 and train.current.entity == 2;
 }
@@ -77,7 +31,7 @@ test "telefrag inside shub starts the finale and finishes with the closing text"
         pos=Vec3(x=-752.0, y=2032.0, z=80.0 + 22.0),
         health=40000,
         idle_animation=[0, 1, 2],
-        death_animation=list(range(100, 120))
+        death_animation=list(range(100, 120)),
     );
     shub.gib_rule = gib_rule("q1", "monster_oldone");
     for name in ["gib1", "gib2", "gib3"] {
@@ -101,40 +55,34 @@ test "telefrag inside shub starts the finale and finishes with the closing text"
     world spawn FinaleTick(player=player, state=state, dt=0.5);
     assert shub.visual.first != shub.visual.second or shub.animation_time > 0.0;
     assert telefrag(world, player, Vec3(x=-700.0, y=2000.0, z=120.0), 22.0);
-    finale = [world->:HasFinale:->][?:Finale][0];
-    # Killed: monster_death_use fires her targets as finale_1 begins.
+    finale = [world ->:HasFinale:->][?:Finale][0];
     assert shub.boss_phase == 1 and finale.camera and not finale.text and used.pending == 1;
     saved = snapshot(world, level, player, state);
-    # finale_1 and finale_2: she idles on for three seconds.
     for i in range(29) {
         world spawn FinaleTick(player=player, state=state, dt=0.1);
         assert shub.boss_phase == 1 and shub.visual.first in [0, 1, 2];
     }
-    # finale_3: old_thrash1-15 three times over, each setting light style 0.
     world spawn FinaleTick(player=player, state=state, dt=0.1);
     assert shub.boss_phase == 2 and shub.visual.first == 100 and styles.patterns[0] == "m";
     for frame in range(1, 49) {
         world spawn FinaleTick(player=player, state=state, dt=0.1);
         thrash = shub_thrash(frame);
-        assert shub.boss_phase == 2 and shub.visual.visible , frame;
-        assert shub.visual.first == 99 + thrash , frame;
-        assert styles.patterns[0] == SHUB_THRASH_LIGHT[thrash - 1] , frame;
-        assert styles.values[0] == float((ord(styles.patterns[0]) - 97) * 22) / 256.0 , frame;
+        assert shub.boss_phase == 2 and shub.visual.visible, str(frame);
+        assert shub.visual.first == 99 + thrash, str(frame);
+        assert styles.patterns[0] == SHUB_THRASH_LIGHT[thrash - 1], str(frame);
+        assert styles.values[0] == float((ord(styles.patterns[0]) - 97) * 22) / 256.0, str(frame);
     }
-    assert not [world->:HasGib:->] and not figure.visual.visible;
-    # old_thrash20 runs finale_4, 7.9 seconds after the telefrag.
+    assert not [world ->:HasGib:->] and not figure.visual.visible;
     world spawn FinaleTick(player=player, state=state, dt=0.1);
     assert shub.boss_phase == 3 and not shub.visual.visible and finale.text == SHUB_TEXT;
-    # She was never FL_MONSTER: the kill count stays where it was.
     assert state.kills == 0;
     assert styles.patterns[0] == "m" and figure.visual.visible;
-    gibs = [world->:HasGib:->][?:Gib];
+    gibs = [world ->:HasGib:->][?:Gib];
     origin = Vec3(x=-752.0, y=2032.0, z=80.0);
     assert len(gibs) == 50;
     for gib in gibs {
         offset = gib.pos.sub(origin);
         assert abs(offset.x) <= 64.0 and abs(offset.y) <= 64.0 and offset.z in [16.0, 112.0];
-        # ThrowGib(-999): VelocityForDamage times ten.
         assert 2000.0 <= gib.velocity.z <= 3000.0 and abs(gib.velocity.x) <= 1000.0;
     }
     finale.text = "";
@@ -202,9 +150,9 @@ test "intermission camera reads the authored mangle" {
             fields={
                 "classname": "info_intermission",
                 "origin": "-784 1656 56",
-                "mangle": "-30 90 0"
-            }
-        )
+                "mangle": "-30 90 0",
+            },
+        ),
     ];
     view = intermission_camera(level.bsp);
     assert view.found and view.origin.x == -784.0 and view.origin.z == 56.0;

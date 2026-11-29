@@ -1,0 +1,127 @@
+impl find_leak(
+    brushes: list[list[Side]], starts: list[Vec3], cell: float = 16.0, budget: int = 300000
+) -> LeakReport {
+    outcome = LeakReport();
+    lows: list[Vec3] = [];
+    highs: list[Vec3] = [];
+    solid: list[list[Side]] = [];
+    far = 1000000.0;
+    low = Vec3(x=far, y=far, z=far);
+    high = Vec3(x=-far, y=-far, z=-far);
+    for sides in brushes {
+        box = windings_bounds(brush_windings(sides));
+        if box is None {
+            continue;
+        }
+        solid.append(sides);
+        lows.append(box[0]);
+        highs.append(box[1]);
+        low = Vec3(x=min(low.x, box[0].x), y=min(low.y, box[0].y), z=min(low.z, box[0].z));
+        high = Vec3(x=max(high.x, box[1].x), y=max(high.y, box[1].y), z=max(high.z, box[1].z));
+    }
+    if len(solid) == 0 or len(starts) == 0 {
+        outcome.sealed = len(starts) == 0;
+        return outcome;
+    }
+    queue: list[list[int]] = [];
+    came: dict[str, str] = {};
+    for start in starts {
+        home = [
+            int((start.x - low.x) // cell),
+            int((start.y - low.y) // cell),
+            int((start.z - low.z) // cell),
+        ];
+        key = str(home[0]) + "," + str(home[1]) + "," + str(home[2]);
+        if key not in came {
+            came[key] = "";
+            queue.append(home);
+        }
+    }
+    counts = [
+        int((high.x - low.x) // cell) + 1,
+        int((high.y - low.y) // cell) + 1,
+        int((high.z - low.z) // cell) + 1,
+    ];
+    steps = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    at = 0;
+    out_key = "";
+    while at < len(queue) {
+        spot = queue[at];
+        at += 1;
+        outcome.cells += 1;
+        if outcome.cells > budget {
+            outcome.gave_up = True;
+            return outcome;
+        }
+        if spot[0] < -1
+            or spot[1] < -1
+            or spot[2] < -1
+            or spot[0] > counts[0]
+            or spot[1] > counts[1]
+            or spot[2] > counts[2]
+        {
+            out_key = str(spot[0]) + "," + str(spot[1]) + "," + str(spot[2]);
+            break;
+        }
+        middle = Vec3(
+            x=low.x + (float(spot[0]) + 0.5) * cell,
+            y=low.y + (float(spot[1]) + 0.5) * cell,
+            z=low.z + (float(spot[2]) + 0.5) * cell,
+        );
+        for step in steps {
+            there = [spot[0] + step[0], spot[1] + step[1], spot[2] + step[2]];
+            key = str(there[0]) + "," + str(there[1]) + "," + str(there[2]);
+            if key in came {
+                continue;
+            }
+            direction = Vec3(x=float(step[0]), y=float(step[1]), z=float(step[2]));
+            goal = middle.add(direction.scale(cell));
+            stopped = False;
+            for b in range(len(solid)) {
+                a = lows[b];
+                c = highs[b];
+                if min(middle.x, goal.x) > c.x
+                    or max(middle.x, goal.x) < a.x
+                    or min(middle.y, goal.y) > c.y
+                    or max(middle.y, goal.y) < a.y
+                    or min(middle.z, goal.z) > c.z
+                    or max(middle.z, goal.z) < a.z
+                {
+                    continue;
+                }
+                if brush_holds(solid[b], goal) {
+                    stopped = True;
+                    break;
+                }
+                entered = ray_enters_brush(solid[b], middle, direction);
+                if entered[1] >= 0 and entered[0] <= cell {
+                    stopped = True;
+                    break;
+                }
+            }
+            if stopped {
+                continue;
+            }
+            came[key] = str(spot[0]) + "," + str(spot[1]) + "," + str(spot[2]);
+            queue.append(there);
+        }
+    }
+    if not out_key {
+        return outcome;
+    }
+    outcome.sealed = False;
+    walk = out_key;
+    while walk {
+        parts = walk.split(",");
+        outcome.path.append(
+            Vec3(
+                x=low.x + (float(int(parts[0])) + 0.5) * cell,
+                y=low.y + (float(int(parts[1])) + 0.5) * cell,
+                z=low.z + (float(int(parts[2])) + 0.5) * cell,
+            ),
+        );
+        walk = came.get(walk, "");
+    }
+    outcome.path.reverse();
+    return outcome;
+}

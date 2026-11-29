@@ -1,6 +1,4 @@
-"""Implementations for the PAK archive reader. Declarations live in pak.jac."""
-
-impl PakArchive.names() -> list[str] {
+impl PakArchive.names -> list[str] {
     return [e.name for e in self.entries];
 }
 
@@ -17,7 +15,6 @@ impl PakArchive.read_file(name: str) -> bytes {
     return self.data[pak_entry.offset:pak_entry.offset + pak_entry.size];
 }
 
-
 impl _entry_name(raw: bytes) -> str {
     end = 0;
     while end < len(raw) and raw[end] != 0 {
@@ -25,7 +22,6 @@ impl _entry_name(raw: bytes) -> str {
     }
     return raw[0:end].decode("utf-8");
 }
-
 
 impl parse_pak(data: bytes) -> PakArchive {
     if len(data) < HEADER_SIZE {
@@ -39,14 +35,11 @@ impl parse_pak(data: bytes) -> PakArchive {
     dir_length: int = header[1];
     if dir_offset < 0 or dir_length < 0 or dir_offset + dir_length > len(data) {
         raise ValueError(
-            f"pak directory out of bounds: offset={dir_offset} "
-            f"length={dir_length} file={len(data)}"
+            f"pak directory out of bounds: offset={dir_offset} length={dir_length} file={len(data)}"
         );
     }
     if dir_length % ENTRY_SIZE != 0 {
-        raise ValueError(
-            f"pak directory length {dir_length} is not a multiple of {ENTRY_SIZE}"
-        );
+        raise ValueError(f"pak directory length {dir_length} is not a multiple of {ENTRY_SIZE}");
     }
 
     pak = PakArchive(data=data);
@@ -59,8 +52,7 @@ impl parse_pak(data: bytes) -> PakArchive {
         size: int = loc[1];
         if offset < 0 or size < 0 or offset + size > len(data) {
             raise ValueError(
-                f"pak entry '{name}' out of bounds: offset={offset} "
-                f"size={size} file={len(data)}"
+                f"pak entry '{name}' out of bounds: offset={offset} size={size} file={len(data)}"
             );
         }
         pak.index[name.lower()] = len(pak.entries);
@@ -68,7 +60,6 @@ impl parse_pak(data: bytes) -> PakArchive {
     }
     return pak;
 }
-
 
 impl open_pak(path: str) -> PakArchive {
     with open(path, "rb") as f {

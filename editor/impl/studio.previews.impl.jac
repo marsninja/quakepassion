@@ -1,9 +1,4 @@
-"""Entities drawn as the game would show them: a pickup, a monster or a
-fixture as the model its own game's rules give it, standing where the entity
-is and facing the way it faces. Declarations live in studio.jac."""
-
 impl Studio.entity_look(scene: Scene, item: Item) -> EntityLook | None {
-    # By the game it is spawned by: its own in a scene of no one game.
     game = item.fields.get("asset_game", "") if scene.game == "passion" else scene.game;
     if game not in ["q1", "q2", "q3"] or item.origin() is None {
         return None;
@@ -13,7 +8,9 @@ impl Studio.entity_look(scene: Scene, item: Item) -> EntityLook | None {
     skin = 0;
     spawned_at = 0;
     try {
-        flags = int(item.fields.get("spawnflags", "0")) if item.fields.get("spawnflags", "0").isdigit() else 0;
+        flags = int(item.fields.get("spawnflags", "0"))
+            if item.fields.get("spawnflags", "0").isdigit()
+            else 0;
         if kind.startswith("monster_") {
             beast = enemy_rule(game, kind, flags);
             if beast is not None {
@@ -30,7 +27,6 @@ impl Studio.entity_look(scene: Scene, item: Item) -> EntityLook | None {
                 if fixed is not None {
                     path = fixed.model;
                     skin = fixed.skin;
-                    # The first of the frames it plays is the one it is spawned at.
                     spawned_at = fixed.frames[0] if len(fixed.frames) > 0 else 0;
                 }
             }
@@ -68,14 +64,15 @@ impl Studio.preview_look(look: EntityLook) -> PreviewLook {
                     self.asset_index = listing;
                 }
                 data = listing.read(look.game, look.path);
-                reel = listing.sprite_reel(look.game, look.path, data) if data is not None else None;
+                reel = listing.sprite_reel(look.game, look.path, data)
+                    if data is not None
+                    else None;
                 if reel is not None and len(reel.frames) > 0 {
                     still = reel.frames[frame_shown(look.frame, len(reel.frames))];
                     texels = texture_rgba(still);
                     if len(texels) > 0 {
                         self.canvas.keep_picture("pv:" + key, still.width, still.height, texels);
                         made.picture = "pv:" + key;
-                        # A texel of a sprite is a unit of the world.
                         made.wide = float(still.width);
                         made.tall = float(still.height);
                     }
@@ -94,11 +91,9 @@ impl Studio.preview_look(look: EntityLook) -> PreviewLook {
                 }
             }
         } except Exception {
-            # It does not read: it is shown as edges, or as its box.
             made = PreviewLook();
         }
     }
-    # Kept, read or not: a look that does not read is not asked for again.
     self.preview_looks[key] = made;
     return made;
 }
@@ -112,7 +107,6 @@ impl Studio.draw_entity_skins(scene: Scene) {
     across = self.camera.right();
     upward = self.camera.up();
     budget = 60000;
-    # A model's triangles are wound as its own game winds them: both sides are drawn.
     rlDrawRenderBatchActive();
     rlDisableBackfaceCulling();
     for shape in self.shapes {
@@ -131,7 +125,6 @@ impl Studio.draw_entity_skins(scene: Scene) {
         if not shown.skinned() {
             continue;
         }
-        # What is selected is a little warmer than the rest.
         picked = scene.is_selected(shape.item);
         if shown.picture {
             corners = sprite_corners(at, across, upward, shown.wide, shown.tall);
@@ -163,7 +156,10 @@ impl Studio.draw_entity_skins(scene: Scene) {
         for (index, surface) in enumerate(figure.surfaces) {
             name = shown.pictures[index] if index < len(shown.pictures) else "";
             picture = self.canvas.pictures.get(name, 0) if name else 0;
-            if picture == 0 or len(surface.frames) == 0 or len(surface.uv) < len(surface.indices) * 2 {
+            if picture == 0
+                or len(surface.frames) == 0
+                or len(surface.uv) < len(surface.indices) * 2
+            {
                 continue;
             }
             points = surface.frames[frame_shown(look.frame, len(surface.frames))].vertices;
@@ -172,7 +168,6 @@ impl Studio.draw_entity_skins(scene: Scene) {
             rlColor4ub(u8(255), u8(215 if picked else 255), u8(170 if picked else 255), u8(255));
             for (place, vertex) in enumerate(surface.indices) {
                 if vertex < 0 or vertex >= len(points) {
-                    # A triangle is three corners: one that is not there is put at the entity.
                     rlTexCoord2f(f32(0.0), f32(0.0));
                     rlVertex3f(f32(at.x), f32(at.y), f32(at.z));
                     continue;
@@ -204,14 +199,12 @@ impl Studio.preview_edges(name: str) -> list[list[Vec3]] {
             found = figure.edges(0);
         }
     }
-    # Kept, empty or not: a model that does not read is not asked for again.
     self.preview_models[name] = found;
     return found;
 }
 
 impl Studio.draw_entity_models(scene: Scene) {
     if not self.models_shown or self.camera.span > 0.0 {
-        # In the 3D view only: an axis view keeps its boxes.
         return;
     }
     eye = self.main.eye;
@@ -230,8 +223,11 @@ impl Studio.draw_entity_models(scene: Scene) {
             continue;
         }
         look = self.entity_look(scene, shape.item);
-        if self.models_skinned and look is not None and self.preview_look(look).skinned() and not scene.is_selected(shape.item) {
-            # Drawn with its skin already: only what is selected has its edges over that.
+        if self.models_skinned
+            and look is not None
+            and self.preview_look(look).skinned()
+            and not scene.is_selected(shape.item)
+        {
             self.models_drawn += 1;
             continue;
         }
@@ -252,9 +248,17 @@ impl Studio.draw_entity_models(scene: Scene) {
             first = pair[0];
             second = pair[1];
             wire_line(
-                Vec3(x=at.x + first.x * cosine - first.y * sine, y=at.y + first.x * sine + first.y * cosine, z=at.z + first.z),
-                Vec3(x=at.x + second.x * cosine - second.y * sine, y=at.y + second.x * sine + second.y * cosine, z=at.z + second.z),
-                tone
+                Vec3(
+                    x=at.x + first.x * cosine - first.y * sine,
+                    y=at.y + first.x * sine + first.y * cosine,
+                    z=at.z + first.z,
+                ),
+                Vec3(
+                    x=at.x + second.x * cosine - second.y * sine,
+                    y=at.y + second.x * sine + second.y * cosine,
+                    z=at.z + second.z,
+                ),
+                tone,
             );
         }
         budget -= len(edges);
@@ -268,23 +272,41 @@ impl Studio.preview_command(scene: Scene, args: list[str]) -> bool {
     }
     how = args[1] if len(args) > 1 else "";
     if how == "list" {
-        # What each entity would be shown as, whether or not models are drawn.
         known = 0;
         for item in scene.items() {
             name = self.entity_model_name(scene, item);
             look = self.entity_look(scene, item);
             if name and look is not None {
                 print(
-                    "studio: model of " + item.classname() + " " + name + " edges=" + str(len(self.preview_edges(name)))
-                        + " skin=" + str(look.skin) + " frame=" + str(look.frame) + " skinned="
-                        + ("1" if self.preview_look(look).skinned() else "0")
+                    "studio: model of "
+                        + item.classname()
+                        + " "
+                        + name
+                        + " edges="
+                        + str(len(self.preview_edges(name)))
+                        + " skin="
+                        + str(look.skin)
+                        + " frame="
+                        + str(look.frame)
+                        + " skinned="
+                        + ("1" if self.preview_look(look).skinned() else "0"),
                 );
                 known += 1;
             } elif look is not None {
                 seen = self.preview_look(look);
                 print(
-                    "studio: sprite of " + item.classname() + " " + look.game + ":" + look.path + " frame=" + str(look.frame)
-                        + " size=" + str(int(seen.wide)) + "x" + str(int(seen.tall))
+                    "studio: sprite of "
+                        + item.classname()
+                        + " "
+                        + look.game
+                        + ":"
+                        + look.path
+                        + " frame="
+                        + str(look.frame)
+                        + " size="
+                        + str(int(seen.wide))
+                        + "x"
+                        + str(int(seen.tall)),
                 );
                 known += 1;
             }
@@ -294,13 +316,15 @@ impl Studio.preview_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if how == "skins" {
-        self.models_skinned = (not self.models_skinned) if len(args) < 3 or args[2] not in ["on", "off"] else args[2] == "on";
+        self.models_skinned = (not self.models_skinned)
+            if len(args) < 3 or args[2] not in ["on", "off"]
+            else args[2] == "on";
         self.keep_settings();
         print("studio: models skins=" + ("1" if self.models_skinned else "0"));
         self.say(
             "Entities' models are drawn with their skins, and sprites as their pictures"
-            if self.models_skinned
-            else "Entities' models are drawn as their edges"
+                if self.models_skinned
+                else "Entities' models are drawn as their edges",
         );
         return True;
     }
@@ -310,7 +334,9 @@ impl Studio.preview_command(scene: Scene, args: list[str]) -> bool {
     }
     self.keep_settings();
     self.say(
-        "Entities are drawn as their game's models in the 3D view" if self.models_shown else "Entities are drawn as boxes"
+        "Entities are drawn as their game's models in the 3D view"
+            if self.models_shown
+            else "Entities are drawn as boxes",
     );
     return True;
 }

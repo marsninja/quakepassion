@@ -1,0 +1,108 @@
+impl SampleLiquid.begin with LiquidSpace entry {
+    visit [here ->:HasLiquid:->];
+}
+
+impl SampleLiquid.sample with LiquidVolume entry {
+    local = self.point.sub(here.offset);
+    if here.volume.trace(local, local).start_solid {
+        self.result = max(self.result, here.kind);
+        self.currents = self.currents | here.currents;
+    }
+}
+
+impl TraceLiquid.begin with LiquidSpace entry {
+    self.result = Trace(end=self.finish);
+    visit [here ->:HasLiquid:->];
+}
+
+impl TraceLiquid.sweep with LiquidVolume entry {
+    body = here.volume.for_body(0.0, 0.0, self.mins, self.maxs);
+    hit = body.trace(self.start.sub(here.offset), self.finish.sub(here.offset));
+    if hit.start_solid {
+        self.result.start_solid = True;
+    }
+    if hit.fraction < self.result.fraction {
+        self.result.fraction = hit.fraction;
+        self.result.normal = hit.normal;
+        self.result.end = self.start.lerp(self.finish, hit.fraction);
+    }
+}
+
+impl LiquidProbe.kind_at(point: Vec3) -> int {
+    return 0;
+}
+
+impl BrushLiquids.kind_at(point: Vec3) -> int {
+    sample = self.space spawn SampleLiquid(point=point);
+    return sample.result;
+}
+
+impl liquid_kind(contents: int, game: str) -> int {
+    if game == "q1" {
+        if contents <= -9 and contents >= -14 {
+            return 1;
+        }
+        return -contents - 2 if contents >= -5 and contents <= -3 else 0;
+    }
+    if contents & 8 {
+        return 3;
+    }
+    if contents & 16 {
+        return 2;
+    }
+    return 1 if contents & 32 else 0;
+}
+
+impl add_liquid_volumes(space: LiquidSpace, bsp: Bsp, model: int) {
+    groups: dict[int, CollisionMap] = {};
+    order: list[int] = [];
+    for index in bsp.models[model].brushes {
+        brush = bsp.brushes[index];
+        kind = liquid_kind(brush.contents, bsp.game);
+        if kind == 0 or not brush.planes {
+            continue;
+        }
+        key = kind | brush_current_bits(brush.contents, bsp.game);
+        if key not in groups {
+            groups[key] = CollisionMap(hull_mins=Vec3(), hull_maxs=Vec3());
+            order.append(key);
+        }
+        normals: list[Vec3] = [];
+        distances: list[float] = [];
+        for plane in brush.planes {
+            normals.append(bsp.planes[plane].normal);
+            distances.append(bsp.planes[plane].distance);
+        }
+        groups[key].add_brush(normals, distances, Vec3(), Vec3(), Vec3());
+    }
+    for key in order {
+        volume = groups[key];
+        volume.reindex();
+        space +>:HasLiquid:+> LiquidVolume(
+            kind=key & 3, volume=volume, model=model, currents=key & 0xFC0000
+        );
+    }
+}
+
+impl load_liquids(bsp: Bsp) -> LiquidSpace {
+    space = LiquidSpace();
+    if bsp.game == "q1" or not bsp.models {
+        return space;
+    }
+    add_liquid_volumes(space, bsp, 0);
+    for entity in bsp.entities {
+        reference = entity.fields.get("model", "");
+        if bsp.game != "q2"
+            or entity.fields.get("classname", "") != "func_water"
+            or not reference.startswith("*")
+        {
+            continue;
+        }
+        model = int(reference[1:]);
+        if model <= 0 or model >= len(bsp.models) {
+            continue;
+        }
+        add_liquid_volumes(space, bsp, model);
+    }
+    return space;
+}

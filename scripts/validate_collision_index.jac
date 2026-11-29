@@ -1,19 +1,15 @@
-"""Compare indexed collision with exhaustive hull queries on original maps."""
-import from engine.core.menu { game_directory }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.world { World }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
-
 with entry {
     for game in ["q1", "q2", "q3"] {
         name = "e1m1" if game == "q1" else ("base1" if game == "q2" else "q3dm1");
         level = load_level(World(), game_directory(game), name, game);
         indexed = level.collision;
         exhaustive = CollisionMap(
-            hulls=indexed.hulls, point_hulls=indexed.point_hulls,
-            offsets=indexed.offsets, models=indexed.models,
-            eye_height=indexed.eye_height, top_drop=indexed.top_drop
+            hulls=indexed.hulls,
+            point_hulls=indexed.point_hulls,
+            offsets=indexed.offsets,
+            models=indexed.models,
+            eye_height=indexed.eye_height,
+            top_drop=indexed.top_drop,
         );
         centers = [spawn_player(level).pos];
         for i in range(1, len(indexed.bounds), max(1, len(indexed.bounds) // 16)) {

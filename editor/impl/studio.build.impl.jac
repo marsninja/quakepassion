@@ -1,7 +1,3 @@
-"""The studio's level converter, leak finder and duplicators. Declarations
-live in studio.jac."""
-
-"""The numbers among a duplicator command's words."""
 def:priv dup_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in words {
@@ -29,11 +25,10 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
         for item in scene.items() {
             fields.append(dict(item.fields));
         }
-        # The size each of the level's textures is drawn at as a material.
         drawn: dict[str, list[int]] = {};
-        # A generated level's Quake textures go by their names alone: as
-        # materials they are found by their maps too.
-        renames: dict[str, str] = editor_material_names() if app.level.bsp.game == "passion" else {};
+        renames: dict[str, str] = editor_material_names()
+            if app.level.bsp.game == "passion"
+            else {};
         for image in app.level.bsp.textures {
             named = level_material(app.level.bsp.game, image.name);
             if named and named not in drawn {
@@ -47,12 +42,15 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
         }
         if len(found) == 0 {
             self.say(
-                "This level keeps no brushes to turn back into a scene (Quake's own format does not; "
-                    + "Quake II, Quake III and generated levels do)"
+                "This level keeps no brushes to turn back into a scene (Quake's own format does "
+                "not; "
+                    + "Quake II, Quake III and generated levels do)",
             );
             return True;
         }
-        made = scene_from_map("passion", "studio:" + scene.name.replace("/", "_"), MapFile(items=found));
+        made = scene_from_map(
+            "passion", "studio:" + scene.name.replace("/", "_"), MapFile(items=found)
+        );
         made.path = self.scene_path(scene.name.replace("/", "_"));
         made.dirty = True;
         self.scenes["passion/" + made.name] = made;
@@ -60,13 +58,17 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
         yaw = self.main.yaw;
         pitch = self.main.pitch;
         self.show_scene(made);
-        # Looking at it from where the level was being looked at.
         self.main.eye = eye;
         self.main.yaw = yaw;
         self.main.pitch = pitch;
         self.say(
-            "Turned " + scene.name + " into " + str(len(made.solids())) + " brushes and "
-                + str(len(made.items())) + " entities"
+            "Turned "
+                + scene.name
+                + " into "
+                + str(len(made.solids()))
+                + " brushes and "
+                + str(len(made.items()))
+                + " entities",
         );
         return True;
     }
@@ -76,7 +78,9 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         if not self.is_built_scene() {
-            self.say("The leak finder works on a scene of brushes (ed_convert makes one of a level)");
+            self.say(
+                "The leak finder works on a scene of brushes (ed_convert makes one of a level)"
+            );
             return True;
         }
         walls: list[list[Side]] = [];
@@ -100,20 +104,30 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
         outcome = find_leak(walls, starts);
         self.leak = outcome.path;
         if outcome.gave_up {
-            self.say("The level is too large to flood at this cell size (" + str(outcome.cells) + " cells)");
+            self.say(
+                "The level is too large to flood at this cell size ("
+                    + str(outcome.cells)
+                    + " cells)",
+            );
             print("studio: leak gave up after " + str(outcome.cells));
         } elif outcome.sealed {
             self.say("The level is sealed: nothing inside it reaches the void");
             print("studio: leak sealed after " + str(outcome.cells));
         } else {
             self.say(
-                "The level leaks: the red line runs " + str(len(outcome.path)) + " cells from an entity to the void"
+                "The level leaks: the red line runs "
+                    + str(len(outcome.path))
+                    + " cells from an entity to the void",
             );
             if len(outcome.path) > 0 {
                 last = outcome.path[-1];
                 print(
-                    "studio: leak ends " + str(int(round(last.x))) + " " + str(int(round(last.y))) + " "
-                        + str(int(round(last.z)))
+                    "studio: leak ends "
+                        + str(int(round(last.x)))
+                        + " "
+                        + str(int(round(last.y)))
+                        + " "
+                        + str(int(round(last.z))),
                 );
             }
         }
@@ -122,33 +136,55 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_dup" {
         how = args[1] if len(args) > 1 else "";
         if how == "hide" or how == "show" {
-            # Whether what is built has the images in it at all.
             self.images_shown = how == "show";
             self.built_geometry = -1;
-            self.say("Images are built" if self.images_shown else "Only what is in the document is built");
+            self.say(
+                "Images are built" if self.images_shown else "Only what is in the document is built"
+            );
             return True;
         }
         if how == "images" {
-            # The walker's work: which duplicators' images it made again and which it kept.
             walked = regenerate(scene, scene_map(scene));
             count = 0;
             for serial in sorted(walked.sets.keys()) {
                 shown = scene.find(serial);
                 pieces = sum([len(image_set) for image_set in walked.sets[serial]]);
                 print(
-                    "studio: dup #" + str(serial) + " " + (shown.title() if shown is not None else "?") + " images="
-                        + str(len(walked.sets[serial])) + " brushes=" + str(pieces)
+                    "studio: dup #"
+                        + str(serial)
+                        + " "
+                        + (shown.title() if shown is not None else "?")
+                        + " images="
+                        + str(len(walked.sets[serial]))
+                        + " brushes="
+                        + str(pieces),
                 );
                 count += 1;
             }
-            print("studio: dups " + str(count) + " made=" + str(walked.made) + " kept=" + str(walked.kept));
-            self.say(str(count) + " duplicators: " + str(walked.made) + " made again, " + str(walked.kept) + " as they were");
+            print(
+                "studio: dups "
+                    + str(count)
+                    + " made="
+                    + str(walked.made)
+                    + " kept="
+                    + str(walked.kept),
+            );
+            self.say(
+                str(count)
+                    + " duplicators: "
+                    + str(walked.made)
+                    + " made again, "
+                    + str(walked.kept)
+                    + " as they were",
+            );
             return True;
         }
-        # A group, or any entity made of brushes.
-        groups = [item for item in scene.selection() if len(scene.solids_of(item)) > 0 and item.classname() != "worldspawn"];
+        groups = [
+            item
+            for item in scene.selection()
+            if len(scene.solids_of(item)) > 0 and item.classname() != "worldspawn"
+        ];
         if len(groups) == 0 and scene.selected_solids() and how not in ["off", "apply", ""] {
-            # Loose brushes are grouped first.
             made_group = scene.group_selection("");
             if made_group is not None {
                 groups = [made_group];
@@ -177,7 +213,9 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
             for group in groups {
                 images: list[list[Side]] = [];
                 for image_set in image_sets(
-                    group.fields, [solid.sides for solid in scene.solids_of(group)], scene_map(scene)
+                    group.fields,
+                    [solid.sides for solid in scene.solids_of(group)],
+                    scene_map(scene),
                 ) {
                     for sides in image_set {
                         images.append(sides);
@@ -213,7 +251,9 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
                 self.say("ed_dup grow <factor> or <fx fy fz>: each copy's size against the last");
                 return True;
             }
-            scene.set_fields({"_grow": " ".join([str(round(factor, 4)) for factor in factors])}, "Grow copies");
+            scene.set_fields(
+                {"_grow": " ".join([str(round(factor, 4)) for factor in factors])}, "Grow copies"
+            );
             return True;
         }
         if how == "tile" {
@@ -221,9 +261,15 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
             if len(args) > 2 and args[2] in ["off", "none"] {
                 scene.set_fields({"_tile": None}, "No tiles");
             } elif len(lengths) != 1 or lengths[0] <= 0.0 {
-                self.say("ed_dup tile <length|off>: lay the copies along the path so far apart, with one turned at each bend");
+                self.say(
+                    "ed_dup tile <length|off>: lay the copies along the path so far apart, with "
+                    "one turned at each bend",
+                );
             } else {
-                scene.set_fields({"_tile": str(round(lengths[0], 3) + 0.0).rstrip("0").rstrip(".")}, "Tile along path");
+                scene.set_fields(
+                    {"_tile": str(round(lengths[0], 3) + 0.0).rstrip("0").rstrip(".")},
+                    "Tile along path",
+                );
             }
             return True;
         }
@@ -258,14 +304,23 @@ impl Studio.build_command(scene: Scene, args: list[str]) -> bool {
         numbers = dup_numbers(args[1:]);
         if len(numbers) < 1 or numbers[0] < 1.0 {
             self.say(
-                "ed_dup <copies> <dx> <dy> <dz> [turn] | mirror <axes> | axis <x|y|z> | grow <f> | at <name> | "
-                    + "path <name> | materials <names> | each [on|off] | hide | show | off | apply"
+                "ed_dup <copies> <dx> <dy> <dz> [turn] | mirror <axes> | axis <x|y|z> | grow <f> | "
+                "at <name> | "
+                    + "path <name> | materials <names> | each [on|off] | hide | show | off | apply",
             );
             return True;
         }
-        pairs: dict[str, str | None] = {"_copies": str(int(numbers[0])), "_offset": None, "_turn": None};
+        pairs: dict[str, str | None] = {
+            "_copies": str(int(numbers[0])),
+            "_offset": None,
+            "_turn": None,
+        };
         if len(numbers) >= 4 and (numbers[1] != 0.0 or numbers[2] != 0.0 or numbers[3] != 0.0) {
-            pairs["_offset"] = str(int(numbers[1])) + " " + str(int(numbers[2])) + " " + str(int(numbers[3]));
+            pairs["_offset"] = str(int(numbers[1]))
+                + " "
+                + str(int(numbers[2]))
+                + " "
+                + str(int(numbers[3]));
         }
         if len(numbers) >= 5 and numbers[4] != 0.0 {
             pairs["_turn"] = str(int(numbers[4]));

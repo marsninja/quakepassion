@@ -1,14 +1,3 @@
-"""Each game's controls as data: the actions its Customize Controls menu lists
-(Q1 and Q2 menu.c bindnames, Q3 ui_controls2.c g_bindings) and the bindings
-QuakePassion adds after the game's own default.cfg.
-
-The layer keeps the originals' keys and adds what later ports settled on: the
-WASD keys, the mouse wheel changing weapons, quick save and load where the
-game had none, and the engine's own tools (F3 overlay, F4 walk / fly). A game
-without a default.cfg (Passion, or missing archives) starts from a complete
-layout in the same spirit."""
-
-"""(command, label) rows of the controls menu for each game."""
 glob GAME_CONTROL_ACTIONS: dict[str, list[tuple[str, str]]] = {
     "q1": [
         ("+attack", "attack"),
@@ -28,7 +17,7 @@ glob GAME_CONTROL_ACTIONS: dict[str, list[tuple[str, str]]] = {
         ("+mlook", "mouse look"),
         ("+klook", "keyboard look"),
         ("+moveup", "swim up"),
-        ("+movedown", "swim down")
+        ("+movedown", "swim down"),
     ],
     "q2": [
         ("+attack", "attack"),
@@ -52,7 +41,7 @@ glob GAME_CONTROL_ACTIONS: dict[str, list[tuple[str, str]]] = {
         ("invuse", "use item"),
         ("invprev", "prev item"),
         ("invnext", "next item"),
-        ("cmd help", "help computer")
+        ("cmd help", "help computer"),
     ],
     "q3": [
         ("+scores", "show scores"),
@@ -82,11 +71,10 @@ glob GAME_CONTROL_ACTIONS: dict[str, list[tuple[str, str]]] = {
         ("weapon 9", "BFG"),
         ("+attack", "attack"),
         ("weapprev", "prev weapon"),
-        ("weapnext", "next weapon")
-    ]
+        ("weapnext", "next weapon"),
+    ],
 };
 
-"""The engine's own actions, listed after the game's."""
 glob ENGINE_CONTROL_ACTIONS: list[tuple[str, str]] = [
     ("toggleconsole", "console"),
     ("noclip", "walk / fly"),
@@ -95,28 +83,79 @@ glob ENGINE_CONTROL_ACTIONS: list[tuple[str, str]] = [
     ("save quick", "quick save"),
     ("load quick", "quick load"),
     ("screenshot", "screenshot"),
-    ("edit", "studio")
+    ("edit", "studio"),
 ];
 
-"""The bindings QuakePassion adds after each game's default.cfg."""
 glob GAME_BINDING_LAYERS: dict[str, str] = {
-    "q1": "bind w +forward\nbind s +back\nbind a +moveleft\nbind d +moveright\nbind MWHEELUP \"impulse 12\"\nbind MWHEELDOWN \"impulse 10\"\nbind F3 \"toggle qp_overlay\"\nbind F4 noclip\nbind F8 edit\nbind g guide\n",
-    "q2": "bind w +forward\nbind s +back\nbind a +moveleft\nbind d +moveright\nbind MWHEELUP weapprev\nbind MWHEELDOWN weapnext\nbind F3 \"toggle qp_overlay\"\nbind F4 noclip\nbind F8 edit\nbind g guide\n",
-    "q3": "bind F3 \"toggle qp_overlay\"\nbind F4 noclip\nbind F8 edit\nbind F6 \"echo Quick Saving...; wait; save quick\"\nbind F9 \"echo Quick Loading...; wait; load quick\"\nbind F12 screenshot\nbind g guide\n"
+    "q1": "bind w +forward\n"
+        "bind s +back\n"
+        "bind a +moveleft\n"
+        "bind d +moveright\n"
+        "bind MWHEELUP \"impulse 12\"\n"
+        "bind MWHEELDOWN \"impulse 10\"\n"
+        "bind F3 \"toggle qp_overlay\"\n"
+        "bind F4 noclip\n"
+        "bind F8 edit\n"
+        "bind g guide\n",
+    "q2": "bind w +forward\n"
+        "bind s +back\n"
+        "bind a +moveleft\n"
+        "bind d +moveright\n"
+        "bind MWHEELUP weapprev\n"
+        "bind MWHEELDOWN weapnext\n"
+        "bind F3 \"toggle qp_overlay\"\n"
+        "bind F4 noclip\n"
+        "bind F8 edit\n"
+        "bind g guide\n",
+    "q3": "bind F3 \"toggle qp_overlay\"\n"
+        "bind F4 noclip\n"
+        "bind F8 edit\n"
+        "bind F6 \"echo Quick Saving...; wait; save quick\"\n"
+        "bind F9 \"echo Quick Loading...; wait; load quick\"\n"
+        "bind F12 screenshot\n"
+        "bind g guide\n",
 };
 
-"""A complete layout for a game that ships no default.cfg."""
-glob FALLBACK_BINDINGS: str = "unbindall\nbind w +forward\nbind s +back\nbind a +moveleft\nbind d +moveright\nbind UPARROW +forward\nbind DOWNARROW +back\nbind LEFTARROW +left\nbind RIGHTARROW +right\nbind PGDN +lookup\nbind DEL +lookdown\nbind END centerview\nbind SPACE +jump\nbind c +movedown\nbind SHIFT +speed\nbind CTRL +attack\nbind ALT +strafe\nbind MOUSE1 +attack\nbind TAB +showscores\nbind ENTER invuse\nbind 1 \"impulse 1\"\nbind 2 \"impulse 2\"\nbind 3 \"impulse 3\"\nbind 4 \"impulse 4\"\nbind 5 \"impulse 5\"\nbind 6 \"impulse 6\"\nbind 7 \"impulse 7\"\nbind 8 \"impulse 8\"\nbind 9 \"weapon 9\"\nbind / \"impulse 10\"\nbind MWHEELUP \"impulse 12\"\nbind MWHEELDOWN \"impulse 10\"\nbind ` toggleconsole\nbind ~ toggleconsole\nbind F3 \"toggle qp_overlay\"\nbind F4 noclip\nbind F8 edit\nbind F6 \"save quick\"\nbind F9 \"load quick\"\nbind F12 screenshot\nbind g guide\n";
-
-"""The controls menu's rows for `game`: its own actions, then the engine's."""
-def control_actions(game: str) -> list[tuple[str, str]] {
-    return GAME_CONTROL_ACTIONS.get(game, GAME_CONTROL_ACTIONS["q1"]) + ENGINE_CONTROL_ACTIONS;
-}
-
-"""What runs after `game`'s default.cfg (or, when it has none, instead)."""
-def binding_layer(game: str, has_default: bool) -> str {
-    if not has_default {
-        return FALLBACK_BINDINGS;
-    }
-    return GAME_BINDING_LAYERS.get(game, "");
-}
+glob FALLBACK_BINDINGS: str = "unbindall\n"
+    "bind w +forward\n"
+    "bind s +back\n"
+    "bind a +moveleft\n"
+    "bind d +moveright\n"
+    "bind UPARROW +forward\n"
+    "bind DOWNARROW +back\n"
+    "bind LEFTARROW +left\n"
+    "bind RIGHTARROW +right\n"
+    "bind PGDN +lookup\n"
+    "bind DEL +lookdown\n"
+    "bind END centerview\n"
+    "bind SPACE +jump\n"
+    "bind c +movedown\n"
+    "bind SHIFT +speed\n"
+    "bind CTRL +attack\n"
+    "bind ALT +strafe\n"
+    "bind MOUSE1 +attack\n"
+    "bind TAB +showscores\n"
+    "bind ENTER invuse\n"
+    "bind 1 \"impulse 1\"\n"
+    "bind 2 \"impulse 2\"\n"
+    "bind 3 \"impulse 3\"\n"
+    "bind 4 \"impulse 4\"\n"
+    "bind 5 \"impulse 5\"\n"
+    "bind 6 \"impulse 6\"\n"
+    "bind 7 \"impulse 7\"\n"
+    "bind 8 \"impulse 8\"\n"
+    "bind 9 \"weapon 9\"\n"
+    "bind / \"impulse 10\"\n"
+    "bind MWHEELUP \"impulse 12\"\n"
+    "bind MWHEELDOWN \"impulse 10\"\n"
+    "bind ` toggleconsole\n"
+    "bind ~ toggleconsole\n"
+    "bind F3 \"toggle qp_overlay\"\n"
+    "bind F4 noclip\n"
+    "bind F8 edit\n"
+    "bind F6 \"save quick\"\n"
+    "bind F9 \"load quick\"\n"
+    "bind F12 screenshot\n"
+    "bind g guide\n";
+def control_actions(game: str) -> list[tuple[str, str]];
+def binding_layer(game: str, has_default: bool) -> str;

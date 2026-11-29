@@ -1,7 +1,3 @@
-"""The studio's floating 3D windows: further views of the level, each in a
-window of its own over the others, with a camera and a way of drawing of
-its own. Declarations live in studio.jac."""
-
 def:priv window_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in words {
@@ -19,7 +15,6 @@ impl Studio.float_ports -> list[Port] {
 }
 
 impl Studio.over_layers(stage: Stage) -> int {
-    # A floating window is a layer too, but not one that is open over the views.
     return len([layer for layer in stage.layers() if not isinstance(layer, Floater)]) - 1;
 }
 
@@ -30,9 +25,13 @@ impl Studio.open_float(wire: bool) -> Port | None {
     }
     self.floats_made += 1;
     number = self.floats_made + 1;
-    # It looks where the first 3D view looks, until it is taken elsewhere.
-    seeing = EditCamera(eye=self.main.eye, yaw=self.main.yaw, pitch=self.main.pitch, fov=self.main.fov);
-    pane = ViewArea(hint="Right drag + WASD/QE: fly | wheel: dolly | middle drag: pan | click: select", plain=True);
+    seeing = EditCamera(
+        eye=self.main.eye, yaw=self.main.yaw, pitch=self.main.pitch, fov=self.main.fov
+    );
+    pane = ViewArea(
+        hint="Right drag + WASD/QE: fly | wheel: dolly | middle drag: pan | click: select",
+        plain=True,
+    );
     casing = Floater(title="3D " + str(number), command="ed_window close " + str(number));
     casing.adopt(pane);
     base = self.ports[0].view.area;
@@ -44,7 +43,9 @@ impl Studio.open_float(wire: bool) -> Port | None {
         casing.settle(stage);
     }
     stage.open(casing);
-    made = Port(view=pane, camera=seeing, title="3D " + str(number), wire=wire, number=number, window=casing);
+    made = Port(
+        view=pane, camera=seeing, title="3D " + str(number), wire=wire, number=number, window=casing
+    );
     self.ports.append(made);
     return made;
 }
@@ -77,16 +78,26 @@ impl Studio.float_views(built: bool) -> list[SceneView] {
         area = port.view.area;
         casing = port.window;
         if casing is not None {
-            # The windows opened after it float above it.
-            casing.covered = [above.window.area for above in floating[place + 1:] if above.window is not None];
+            casing.covered = [
+                above.window.area
+                for above in floating[place + 1:]
+                if above.window is not None
+            ];
         }
-        if casing is not None and ui is not None and stage is not None and not casing.bounds.same(ui.center.area) {
-            # They float over the views, not over the panels beside them.
+        if casing is not None
+            and ui is not None
+            and stage is not None
+            and not casing.bounds.same(ui.center.area)
+        {
             casing.bounds = ui.center.area;
             casing.settle(stage);
         }
         if casing is not None {
-            casing.note = str(int(port.camera.eye.x)) + " " + str(int(port.camera.eye.y)) + " " + str(int(port.camera.eye.z))
+            casing.note = str(int(port.camera.eye.x))
+                + " "
+                + str(int(port.camera.eye.y))
+                + " "
+                + str(int(port.camera.eye.z))
                 + ("   outlines" if port.wire else "");
         }
         if area.w <= 0 or area.h <= 0 {
@@ -105,8 +116,8 @@ impl Studio.float_views(built: bool) -> list[SceneView] {
                 everything=True,
                 wire=port.wire and not built,
                 bare=port.wire and built,
-                over=True
-            )
+                over=True,
+            ),
         );
     }
     return seen;
@@ -120,11 +131,28 @@ impl Studio.window_lines -> list[str] {
             continue;
         }
         lines.append(
-            "studio: window " + str(port.number) + " at=" + str(casing.area.x) + "," + str(casing.area.y) + " size="
-                + str(casing.area.w) + "x" + str(casing.area.h) + " eye=" + str(int(round(port.camera.eye.x))) + ","
-                + str(int(round(port.camera.eye.y))) + "," + str(int(round(port.camera.eye.z))) + " yaw="
-                + str(int(round(math.degrees(port.camera.yaw)))) + " pitch=" + str(int(round(math.degrees(port.camera.pitch))))
-                + " outlines=" + ("1" if port.wire else "0")
+            "studio: window "
+                + str(port.number)
+                + " at="
+                + str(casing.area.x)
+                + ","
+                + str(casing.area.y)
+                + " size="
+                + str(casing.area.w)
+                + "x"
+                + str(casing.area.h)
+                + " eye="
+                + str(int(round(port.camera.eye.x)))
+                + ","
+                + str(int(round(port.camera.eye.y)))
+                + ","
+                + str(int(round(port.camera.eye.z)))
+                + " yaw="
+                + str(int(round(math.degrees(port.camera.yaw))))
+                + " pitch="
+                + str(int(round(math.degrees(port.camera.pitch))))
+                + " outlines="
+                + ("1" if port.wire else "0"),
         );
     }
     return lines;
@@ -142,8 +170,9 @@ impl Studio.window_command(scene: Scene, args: list[str]) -> bool {
         }
         print("studio: windows " + str(len(self.float_ports())));
         self.say(
-            str(len(self.float_ports())) + " floating 3D windows" if len(self.float_ports()) > 0
-            else "No floating 3D windows (ed_window new)"
+            str(len(self.float_ports())) + " floating 3D windows"
+                if len(self.float_ports()) > 0
+                else "No floating 3D windows (ed_window new)",
         );
         return True;
     }
@@ -156,7 +185,9 @@ impl Studio.window_command(scene: Scene, args: list[str]) -> bool {
         if made is None {
             self.say("A floating window needs the studio's views");
         } else {
-            self.say(made.title + ": a view of its own. Drag its bar to move it, its corner to size it");
+            self.say(
+                made.title + ": a view of its own. Drag its bar to move it, its corner to size it"
+            );
         }
         return True;
     }
@@ -182,7 +213,10 @@ impl Studio.window_command(scene: Scene, args: list[str]) -> bool {
     what = args[2] if len(args) > 2 else "";
     numbers = window_numbers(args[3:]);
     if chosen is None or chosen.window is None {
-        self.say("ed_window [list] | new [outlines] | close <n|all> | <n> outlines|solid | <n> at <x> <y> [w h] | <n> cam <x y z> [yaw pitch] | <n> here");
+        self.say(
+            "ed_window [list] | new [outlines] | close <n|all> | <n> outlines|solid | <n> at <x> "
+            "<y> [w h] | <n> cam <x y z> [yaw pitch] | <n> here",
+        );
         return True;
     }
     casing = chosen.window;
@@ -193,7 +227,7 @@ impl Studio.window_command(scene: Scene, args: list[str]) -> bool {
             x=int(numbers[0]),
             y=int(numbers[1]),
             w=int(numbers[2]) if len(numbers) >= 4 else casing.area.w,
-            h=int(numbers[3]) if len(numbers) >= 4 else casing.area.h
+            h=int(numbers[3]) if len(numbers) >= 4 else casing.area.h,
         );
         casing.settle(stage);
     } elif what == "cam" and len(numbers) >= 3 {
@@ -207,7 +241,9 @@ impl Studio.window_command(scene: Scene, args: list[str]) -> bool {
         chosen.camera.yaw = self.main.yaw;
         chosen.camera.pitch = self.main.pitch;
     } else {
-        self.say("ed_window <n> outlines|solid | at <x> <y> [w h] | cam <x y z> [yaw pitch] | here");
+        self.say(
+            "ed_window <n> outlines|solid | at <x> <y> [w h] | cam <x y z> [yaw pitch] | here"
+        );
     }
     return True;
 }

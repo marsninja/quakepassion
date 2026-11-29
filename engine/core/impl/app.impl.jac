@@ -1,7 +1,4 @@
-"""Implementations for the App object: the game loop and its fly/render/smoke
-steps. Declarations live in app.jac."""
-
-impl App.run() {
+impl App.run {
     self.configure();
     self.player.god_mode = self.host.god.on();
     if not self.smoke and not self.drawless {
@@ -10,7 +7,7 @@ impl App.run() {
                 self.level.bsp.game,
                 game_directory(self.level.bsp.game),
                 weapon_sounds(self.level.bsp.game),
-                missile_sounds(self.level.bsp.game)
+                missile_sounds(self.level.bsp.game),
             );
         }
     }
@@ -21,7 +18,10 @@ impl App.run() {
             self.player,
             self.combat,
             self.level.bsp.game,
-            lead=lead_game([entity.fields.get("asset_game", "") for entity in self.level.bsp.entities])
+            lead=lead_game([
+                entity.fields.get("asset_game", "")
+                for entity in self.level.bsp.entities
+            ]),
         );
         populate_pickups(self.world, self.level, game_directory(self.level.bsp.game));
         populate_fixtures(self.world, self.level, game_directory(self.level.bsp.game));
@@ -34,7 +34,6 @@ impl App.run() {
         if self.level.bsp.game == "q3" {
             prepare_arena_links(self.world, self.level.collision);
         }
-        # g_bot.c G_InitBots: the arena's own time limit (none in arenas.txt).
         started = match_of(self.world);
         if started is not None {
             self.host.timelimit.assign(str(started.timelimit));
@@ -43,12 +42,12 @@ impl App.run() {
         self.effects.upload(
             self.level.bsp.game,
             game_directory(self.level.bsp.game),
-            weapon_effects(self.level.bsp.game)
+            weapon_effects(self.level.bsp.game),
         );
         self.viewweapon.upload(
             self.level.bsp.game,
             game_directory(self.level.bsp.game),
-            view_weapons(self.level.bsp.game)
+            view_weapons(self.level.bsp.game),
         );
         self.quake.upload(self.level);
         self.flares.upload(self.level);
@@ -60,13 +59,10 @@ impl App.run() {
             self.keep_passion_entry();
         }
         self.start_level_music();
-        # Q2 newgame: "map *ntro.cin+base1" plays the introduction first.
         film = exit_cinematic(self.opening);
         if film and not self.smoke {
             self.begin_cinematic(film, self.level.name, resume=True);
         } elif self.opening.lower().endswith(".roq") and not self.stuffed and not self.smoke {
-            # Q3 Com_Init, when the command line gave no commands: the id
-            # logo, and after it the introduction the first time only.
             self.shell.add_text("cinematic " + self.opening);
             if not self.host.intro_played.on() {
                 self.host.intro_played.assign("1");
@@ -76,7 +72,9 @@ impl App.run() {
         self.opening = "";
     }
     frame = 0;
-    frames = FrameLog(path=os.getenv("QP_FRAME_LOG", ""), limit=float(os.getenv("QP_FRAME_SECONDS", "0") or "0"));
+    frames = FrameLog(
+        path=os.getenv("QP_FRAME_LOG", ""), limit=float(os.getenv("QP_FRAME_SECONDS", "0") or "0")
+    );
     while not self.renderer.should_close() {
         if not self.step() {
             break;
@@ -84,20 +82,29 @@ impl App.run() {
 
         if frames.path {
             r = self.render_times;
-            spent = [self.frame_before, self.frame_sim, r.visible, r.portal, r.world, r.models, r.effects, r.weapon, r.hud, r.present];
+            spent = [
+                self.frame_before,
+                self.frame_sim,
+                r.visible,
+                r.portal,
+                r.world,
+                r.models,
+                r.effects,
+                r.weapon,
+                r.hud,
+                r.present,
+            ];
             if frames.note(time.time(), self.frame_ticks, self.renderer.frame_time(), spent) {
                 break;
             }
         }
         frame += 1;
-        # Timed play only: smokes and fixed-step runs go as fast as they can.
         if not self.smoke and not self.drawless and self.fixed_dt <= 0.0 {
             self.renderer.pace_frame();
         }
         if self.smoke and self.smoke_step(frame) {
             break;
         }
-        # QP_CAPTURE: one screenshot of the full frame, then exit.
         if self.capture_frame > 0 and frame >= self.capture_frame {
             self.renderer.screenshot(self.capture_path);
             break;
@@ -106,7 +113,6 @@ impl App.run() {
     if frames.path {
         frames.save();
     }
-    # Host_WriteConfiguration: keep what the console changed.
     if not self.smoke {
         self.save_preferences();
         if self.keyboard.dirty {
@@ -138,14 +144,10 @@ impl App.fly(intent: Intent, dt: float) {
 
     fwd = forward_from(p.yaw, p.pitch);
     rgt = right_from(p.yaw);
-    wish = fwd.scale(intent.move.y).add(rgt.scale(intent.move.x)).add(
-        Vec3(z=intent.move.z)
-    );
+    wish = fwd.scale(intent.move.y).add(rgt.scale(intent.move.x)).add(Vec3(z=intent.move.z));
     if wish.length() > 0.001 {
         p.pos = p.pos.add(wish.normalized().scale(self.host.flyspeed.number * dt));
     }
-
-    # rewire the In edge when we cross into another area
     landed = self.level.areas[self.level.locate(p.pos)]
         if self.level.active
         else area_containing(self.world, p.pos);
@@ -154,14 +156,13 @@ impl App.fly(intent: Intent, dt: float) {
     }
 }
 
-impl App.render_bench() {
+impl App.render_bench {
     p = self.player;
     self.audio.update(self.world, p.pos, p.yaw, paused=True);
     self.renderer.begin_views();
     self.quake.time = self.simulation_time;
     self.quake.blend = self.tick_blend;
     for view in self.workbench.views() {
-        # (jaseci-labs/jac#9969: a local named `culling` here is taken for the method.)
         pvs = self.culling() and not view.everything;
         faces = self.level.visible(self.world, view.eye, pvs);
         if view.over {
@@ -172,7 +173,6 @@ impl App.render_bench() {
         );
         if not view.bare {
             if view.far > view.near {
-                # The level as far as the view's band of depth reaches.
                 self.renderer.view_depth(view.near, view.far);
             }
             if view.wire {
@@ -192,7 +192,7 @@ impl App.render_bench() {
                 lighting=self.level.lighting,
                 fogs=self.level.bsp.fogs,
                 fog_image=self.quake.fog_image,
-                blend=self.tick_blend
+                blend=self.tick_blend,
             );
             if view.wire {
                 self.renderer.wire(False);
@@ -211,7 +211,7 @@ impl App.render_bench() {
     self.renderer.end_frame();
 }
 
-impl App.render_frame() {
+impl App.render_frame {
     if self.drawless {
         return;
     }
@@ -231,27 +231,22 @@ impl App.render_frame() {
     self.settle_sounds();
     self.audio.update(self.world, p.pos, p.yaw, paused=self.menu.opened);
     self.audio.client_loop(
-        ""
-            if self.finale_active or self.stats_screen
-            else q2_client_sound(p, self.combat),
-        paused=self.menu.opened
+        "" if self.finale_active or self.stats_screen else q2_client_sound(p, self.combat),
+        paused=self.menu.opened,
     );
     if self.level.active and self.level.bsp.game == "q1" {
         where = self.level.locate(p.pos);
         levels = [0, 0, 0, 0];
-        if 0 <= where and where < len(self.level.bsp.leaves)
-            and len(self.level.bsp.leaves[where].ambient) == 4 {
+        if 0 <= where
+            and where < len(self.level.bsp.leaves)
+            and len(self.level.bsp.leaves[where].ambient) == 4
+        {
             levels = self.level.bsp.leaves[where].ambient;
         }
-        self.audio.ambient(
-            "sound/ambience/water1.wav", levels[0], self.frame_dt, self.menu.opened
-        );
-        self.audio.ambient(
-            "sound/ambience/wind2.wav", levels[1], self.frame_dt, self.menu.opened
-        );
+        self.audio.ambient("sound/ambience/water1.wav", levels[0], self.frame_dt, self.menu.opened);
+        self.audio.ambient("sound/ambience/wind2.wav", levels[1], self.frame_dt, self.menu.opened);
     }
     if self.level.active {
-        # RenderTimes: each stage's cost this frame, in milliseconds.
         stamp = time.time();
         faces = self.level.visible(self.world, p.pos, self.culling());
         combat_lights(self.level.lighting, self.world, p, self.combat, self.tick_blend);
@@ -262,8 +257,6 @@ impl App.render_frame() {
         stamp = time.time();
         self.render_portal(faces);
         self.render_times.portal = (time.time() - stamp) * 1000.0;
-        # The view from the body between its last two physics ticks: eased
-        # up steps, kicked, bobbed and rolled per game, or the dead view.
         game = self.level.bsp.game;
         self.view.take_damage(p);
         self.view.advance(self.frame_dt);
@@ -272,7 +265,6 @@ impl App.render_frame() {
             punch = self.combat.punch * self.combat.punch_left / self.combat.punch_time;
         }
         blend = self.tick_blend;
-        # The simulation time the frame shows, a fraction of a tick behind.
         shown_time = self.simulation_time - (1.0 - blend.alpha) * self.physics_clock.tick_rate;
         self.view.barred = not self.hud.corners();
         placed = self.view.place(
@@ -284,14 +276,10 @@ impl App.render_frame() {
             blend.alpha,
             punch,
             dead=p.health <= 0 and game in ["q1", "q2", "q3"] and not self.finale_active,
-            # Q3's podium is its intermission (PM_INTERMISSION): the view is
-            # the intermission point's, without bob, kick or the dead roll.
             intermission=self.finale_active or self.postgame is not None,
-            collision=self.level.collision
+            collision=self.level.collision,
         );
         eye = placed.eye;
-        # Q3's death camera stands off from the body, and sees what is
-        # visible from where it stands.
         if self.third_person() {
             faces = self.level.visible(self.world, eye, self.culling());
         }
@@ -316,7 +304,7 @@ impl App.render_frame() {
             lighting=self.level.lighting,
             fogs=self.level.bsp.fogs,
             fog_image=self.quake.fog_image,
-            blend=blend
+            blend=blend,
         );
         self.renderer.draw_opponents(self.world, self.level.collision.eye_height, blend);
         self.renderer.draw_projectiles(self.world, hidden_effects=self.effects.keys(), blend=blend);
@@ -324,12 +312,23 @@ impl App.render_frame() {
         stamp = time.time();
         self.effects.draw_particles(self.world, view_yaw, view_pitch, blend);
         self.effects.draw(
-            self.world, eye, view_yaw, view_pitch, lighting=self.level.lighting, blend=blend,
-            collision=self.level.collision, player=p
+            self.world,
+            eye,
+            view_yaw,
+            view_pitch,
+            lighting=self.level.lighting,
+            blend=blend,
+            collision=self.level.collision,
+            player=p,
         );
         self.flares.draw(
-            self.world, self.level, self.quake.shown_flares, self.effects.quads, eye,
-            forward_from(view_yaw, view_pitch), self.simulation_time
+            self.world,
+            self.level,
+            self.quake.shown_flares,
+            self.effects.quads,
+            eye,
+            forward_from(view_yaw, view_pitch),
+            self.simulation_time,
         );
         self.render_times.effects = (time.time() - stamp) * 1000.0;
         stamp = time.time();
@@ -344,7 +343,7 @@ impl App.render_frame() {
                 shown_time,
                 self.level.lighting,
                 placed,
-                lift=inset / float(max(1, self.renderer.height))
+                lift=inset / float(max(1, self.renderer.height)),
             );
         }
         self.renderer.end_scene();
@@ -356,28 +355,24 @@ impl App.render_frame() {
         }
         if self.finale_text or self.intermission_text {
             self.renderer.draw_finale(
-                self.finale_text if self.finale_text else self.intermission_text,
-                "Enter: " + ("main menu" if self.campaign_complete else "continue")
+                self.finale_text or self.intermission_text,
+                "Enter: " + ("main menu" if self.campaign_complete else "continue"),
             );
         }
-        # p_hud.c BeginIntermission in single player: the end of a Q2 unit is
-        # the intermission view alone, with no scores laid over it; G_SetStats
-        # goes on, so the status bar stays and the help computer still opens.
         unit_end = self.stats_screen and self.level.bsp.game == "q2";
         if self.stats_screen and not unit_end {
             self.draw_stats();
         }
-        # The status bar gives way to intermission views (Sbar_Draw draws only
-        # the intermission or finale overlay then).
-        # CG_Draw2D: the intermission shows no status bar.
-        if not self.smoke and self.hud.ready and (not self.finale_active or unit_end) and not podium {
+        if not self.smoke
+            and self.hud.ready
+            and (not self.finale_active or unit_end)
+            and not podium
+        {
             status = self.hud_status();
             self.hud.draw(status, self.renderer.width, self.renderer.height);
             if self.hud.three_d {
                 self.hud_models.draw(self.hud, status, self.renderer.width, self.renderer.height);
             }
-            # Sbar_Draw: the solo scoreboard replaces the bar while scores are
-            # held or the player is dead.
             if self.level.bsp.game == "q1" and (self.show_scores or p.health <= 0) {
                 progress = progress_for(self.world);
                 self.hud.draw_q1_scores(
@@ -390,7 +385,7 @@ impl App.render_frame() {
                         if self.level.bsp.entities
                         else "",
                     self.renderer.width,
-                    self.renderer.height
+                    self.renderer.height,
                 );
             }
             if p.health <= 0 and self.level.bsp.game != "q3" {
@@ -403,7 +398,7 @@ impl App.render_frame() {
                     p.health,
                     p.armor,
                     quantity(p.inventory, "shells"),
-                    arena=self.level.bsp.game == "q3"
+                    arena=self.level.bsp.game == "q3",
                 );
             }
             rule = selected_weapon(self.combat);
@@ -428,8 +423,6 @@ impl App.render_frame() {
             }
             if self.hud.ready {
                 if not self.finale_active and self.postgame is None and self.host.overlay.on() {
-                    # The status bar layer draws each game's crosshair art;
-                    # the hit marker is the diagnostic overlay's.
                     self.renderer.draw_aim(self.combat, False, score);
                 }
             } else {
@@ -437,58 +430,58 @@ impl App.render_frame() {
                     self.combat,
                     self.level.bsp.game == "q3",
                     ammo=quantity(p.inventory, rule.ammo) if rule.ammo else -1,
-                    score=score
+                    score=score,
                 );
             }
-            # With the original art the HUD shows what is held, and the score
-            # bar the secrets: the summary lines are the diagnostic overlay's.
             diagnostic = not self.hud.ready or self.host.overlay.on();
             self.renderer.draw_keys(
-                "" if not diagnostic else " | ".join(
-                    [
+                ""
+                    if not diagnostic
+                    else " | ".join([
                         text
                         for text in [
                             key_summary(p.inventory),
                             rune_summary(p.inventory),
-                            progress_summary(self.world)
+                            progress_summary(self.world),
                         ]
                         if text
-                    ]
-                )
+                    ]),
             );
             if self.level.bsp.game == "passion" {
                 if self.notice_wait <= 0.0 {
-                    # What to do next, as the breadcrumb trail plans it.
-                    guides = [self.world->:HasGuide:->][?:Guide];
+                    guides = [self.world ->:HasGuide:->][?:Guide];
                     next = guides[0].next_text() if guides else "";
                     self.renderer.draw_message(
-                        "PASSION " + run_title(self.level.name) + " | " + self.level.briefing + " | "
-                            + ("Next: " + next + " | G: trail" if next else "Reach the way out")
+                        "PASSION "
+                            + run_title(self.level.name)
+                            + " | "
+                            + self.level.briefing
+                            + " | "
+                            + ("Next: " + next + " | G: trail" if next else "Reach the way out"),
                     );
                 }
                 shown_run = self.passion_run;
-                if self.expedition_complete and shown_run is not None and shown_run.plays(self.level.name) {
+                if self.expedition_complete
+                    and shown_run is not None
+                    and shown_run.plays(self.level.name)
+                {
                     self.renderer.draw_terminal(shown_run.tally());
                 } elif self.expedition_complete {
                     self.renderer.draw_terminal("Expedition complete! Enter: replay | Esc: menu");
                 }
             }
-            # With the original art the status bar layer prints messages.
             if self.notice_wait > 0.0 and not self.hud.ready {
                 self.renderer.draw_message(self.notice);
             }
             if diagnostic {
                 self.renderer.draw_powerups(self.powerup_lines());
             }
-            # p_hud.c HelpComputer (F1): skill, level name, the primary and
-            # secondary objectives, and kills, goals and secrets so far.
             if self.level.bsp.game == "q2"
                 and self.help_open
                 and self.hud.ready
-                and self.hud.has_pic("help") {
-                self.hud.draw_layout(
-                    self.help_layout(), self.renderer.width, self.renderer.height
-                );
+                and self.hud.has_pic("help")
+            {
+                self.hud.draw_layout(self.help_layout(), self.renderer.width, self.renderer.height);
             } elif self.level.bsp.game == "q2" and self.help_open {
                 lines: list[str] = [
                     ["Easy", "Medium", "Hard", "Hard+"][max(0, min(3, self.level.skill))]
@@ -497,9 +490,9 @@ impl App.render_frame() {
                             self.level.bsp.entities[0].fields.get("message", self.level.name)
                                 if self.level.bsp.entities
                                 else self.level.name
-                        )
+                        ),
                 ];
-                for computer in [self.world->:HasHelp:->][?:HelpComputer] {
+                for computer in [self.world ->:HasHelp:->][?:HelpComputer] {
                     if computer.primary {
                         lines.append("Primary: " + computer.primary);
                     }
@@ -515,33 +508,29 @@ impl App.render_frame() {
                     "Help computer - " + self.level.name, lines, "F1: close"
                 );
             }
-            # cl_inv.c CL_DrawInventory: Tab's inventory screen (Cmd_Inven_f).
             if self.level.bsp.game == "q2"
                 and self.inventory_open
                 and p.health > 0
                 and not self.stats_screen
                 and not self.finale_active
-                and self.hud.ready {
+                and self.hud.ready
+            {
                 bound = self.keyboard spawn BoundKeys();
                 self.hud.draw_q2_inventory(
                     q2_inventory_rows(
                         p,
                         self.combat.rules,
                         self.selected_item,
-                        q2_item_hotkeys(bound.names, bound.bindings)
+                        q2_item_hotkeys(bound.names, bound.bindings),
                     ),
                     self.simulation_time,
                     self.renderer.width,
-                    self.renderer.height
+                    self.renderer.height,
                 );
             }
             if contest is not None
-                and (
-                    self.show_scores
-                        or p.health <= 0
-                        or contest.finished
-                        or contest.warmup > 0.0
-                ) {
+                and (self.show_scores or p.health <= 0 or contest.finished or contest.warmup > 0.0)
+            {
                 footer = "Tab: scores";
                 if contest.finished {
                     rows = standings(contest);
@@ -558,62 +547,66 @@ impl App.render_frame() {
                 }
                 board = self.postgame;
                 if contest.finished and board is not None and self.hud.ready {
-                    draw_postgame(self.hud, board, self.postgame_clock, self.renderer.width, self.renderer.height);
-                    # The intermission's chat (the bots' end-of-level lines)
-                    # over the podium and its menu (Con_DrawNotify).
-                    self.hud.draw_notify(self.notify_lines, self.level.bsp.game, self.renderer.width, self.renderer.height);
+                    draw_postgame(
+                        self.hud,
+                        board,
+                        self.postgame_clock,
+                        self.renderer.width,
+                        self.renderer.height,
+                    );
+                    self.hud.draw_notify(
+                        self.notify_lines,
+                        self.level.bsp.game,
+                        self.renderer.width,
+                        self.renderer.height,
+                    );
                 } elif self.hud.ready and not contest.finished {
                     killer = p.killer;
                     draw_scoreboard(
                         self.hud,
                         self.hud_models if self.hud.three_d else None,
                         self.board_lines(contest),
-                        competitor_name(contest, killer) if p.health <= 0 and killer is not None and killer is not p else "",
+                        competitor_name(contest, killer)
+                            if p.health <= 0 and killer is not None and killer is not p
+                            else "",
                         self.renderer.width,
                         self.renderer.height,
-                        self.simulation_time
+                        self.simulation_time,
                     );
                 } else {
                     self.renderer.draw_scoreboard(
                         contest.title + " - frag limit " + str(contest.fraglimit),
                         self.arena_lines(contest),
-                        footer
+                        footer,
                     );
                 }
             }
         }
         if self.host.overlay.on() {
-            self.renderer.draw_overlay(
-                [
-                    self.level.bsp.game.upper() + ": " + self.level.name,
-                    "faces: "
-                        + str(self.last_drawn)
-                        + "/"
-                        + str(len(self.level.bsp.faces)),
-                    "BSP leaf: " + str(self.level.locate(p.pos)),
-                    "PVS (r_novis): " + ("ON" if self.culling() else "OFF"),
-                    (
-                        "WASD: walk | Space: jump"
-                            if self.walking
-                            else "WASD / Space / C: fly"
-                    )
-                        + " | `: console | Tab: "
-                        + ("inventory" if self.level.bsp.game == "q2" else "scores")
-                        + " | F3: overlay",
-                    self.movement_status
-                ]
-            );
+            self.renderer.draw_overlay([
+                self.level.bsp.game.upper() + ": " + self.level.name,
+                "faces: " + str(self.last_drawn) + "/" + str(len(self.level.bsp.faces)),
+                "BSP leaf: " + str(self.level.locate(p.pos)),
+                "PVS (r_novis): " + ("ON" if self.culling() else "OFF"),
+                ("WASD: walk | Space: jump" if self.walking else "WASD / Space / C: fly")
+                    + " | `: console | Tab: "
+                    + ("inventory" if self.level.bsp.game == "q2" else "scores")
+                    + " | F3: overlay",
+                self.movement_status,
+            ]);
         }
         if not self.workbench.active and not self.loading {
-            # A game played from the workbench, watched as it runs.
             self.workbench.draw_over_game(self.renderer.width, self.renderer.height);
         }
         if self.loading {
-            # SCR_DrawLoading: the plaque over the view, with no console.
             self.hud.draw_loading_plaque(self.renderer.width, self.renderer.height);
         } else {
             self.console.draw(
-                self.hud, self.shell.log, self.level.bsp.game, self.renderer.width, self.renderer.height
+                self.hud,
+                self.shell.log,
+                self.level.bsp.game,
+                self.renderer.width,
+                self.renderer.height,
             );
             if self.menu.opened {
                 self.menu.draw(self.renderer.width, self.renderer.height);
@@ -627,7 +620,7 @@ impl App.render_frame() {
     }
     facing = forward_from(p.yaw, p.pitch);
     cur = area_of(p);
-    all_areas = [self.world-->[?:Area]];
+    all_areas = [self.world --> [?:Area]];
 
     if self.culling() and cur is not None {
         vis = cur spawn VisPass(eye=p.pos, facing=facing);
@@ -645,15 +638,13 @@ impl App.render_frame() {
         cur_name = cur.name if cur is not None else "the void";
         culling_state = "ON" if self.culling() else "OFF";
         mouse_state = "captured" if mouse_captured() else "free - click to look";
-        self.renderer.draw_overlay(
-            [
-                "area: " + cur_name,
-                "visible: " + str(len(targets)) + "/" + str(len(all_areas)) + " areas",
-                "culling (r_novis): " + culling_state,
-                "entities thinking: " + str(self.last_think),
-                "mouse: " + mouse_state
-            ]
-        );
+        self.renderer.draw_overlay([
+            "area: " + cur_name,
+            "visible: " + str(len(targets)) + "/" + str(len(all_areas)) + " areas",
+            "culling (r_novis): " + culling_state,
+            "entities thinking: " + str(self.last_think),
+            "mouse: " + mouse_state,
+        ]);
     }
     self.console.draw(
         self.hud, self.shell.log, self.level.bsp.game, self.renderer.width, self.renderer.height
@@ -669,10 +660,6 @@ impl App.smoke_step(frame: int) -> bool {
         if frame == 1 {
             self.host.overlay.assign("0");
         }
-        # A pair of captures, visibility culling on and then off, shows one
-        # moment: the clock stands still from the first to the second. A
-        # capture reads the framebuffer after the swap, which may hold a
-        # frame or two before the last, so the clock stops three frames early.
         if 37 <= frame < 80 or 157 <= frame < 200 {
             self.skip_time = True;
         }
@@ -683,7 +670,7 @@ impl App.smoke_step(frame: int) -> bool {
                 "leaf",
                 self.level.locate(self.player.pos),
                 "faces",
-                self.last_drawn
+                self.last_drawn,
             );
             self.renderer.screenshot("qp_quake_pvs.png");
             self.renderer.cvars.novis.assign("1");
@@ -694,7 +681,6 @@ impl App.smoke_step(frame: int) -> bool {
         } elif frame == 120 {
             self.renderer.screenshot("qp_quake_turn.png");
             self.player.yaw -= 1.57079632679;
-            # Exercise the same free-flight integration used by WASD.
             self.fly(Intent(move=Vec3(y=1.0)), 2.0);
             self.renderer.cvars.novis.assign("0");
         } elif frame == 160 {
@@ -704,7 +690,7 @@ impl App.smoke_step(frame: int) -> bool {
                 "leaf",
                 self.level.locate(self.player.pos),
                 "faces",
-                self.last_drawn
+                self.last_drawn,
             );
             self.renderer.screenshot("qp_quake_moved_pvs.png");
             self.renderer.cvars.novis.assign("1");
@@ -715,29 +701,23 @@ impl App.smoke_step(frame: int) -> bool {
         return False;
     }
     if frame == 40 {
-        # facing the doorway: both rooms should be visible
         self.renderer.screenshot("qp_smoke_door.png");
         self.player.yaw = 3.14159;
     } elif frame == 80 {
-        # facing away: culling should leave only the current room
         self.renderer.screenshot("qp_smoke_away.png");
         self.renderer.cvars.novis.assign("1");
     } elif frame == 120 {
-        # culling off: everything draws regardless of facing
         self.renderer.screenshot("qp_smoke_off.png");
         return True;
     }
     return False;
 }
 
-impl App.switch_level() {
-    # The menu lists one pack's maps: play that pack.
+impl App.switch_level {
     if self.menu.chosen_pack() {
         play_pack(self.menu.chosen_pack());
     }
-    self.load_destination(
-        self.menu.games[self.menu.game], self.menu.maps[self.menu.selected]
-    );
+    self.load_destination(self.menu.games[self.menu.game], self.menu.maps[self.menu.selected]);
 }
 
 impl App.load_destination(
@@ -748,7 +728,7 @@ impl App.load_destination(
     saved: str = "",
     new_unit: bool = False,
     session: Campaign | None = None,
-    preserve_progress: bool = False
+    preserve_progress: bool = False,
 ) {
     if not self.quiet_load {
         self.draw_loading(game, name);
@@ -762,33 +742,32 @@ impl App.load_destination(
         world = World();
         skill = self.host.skill.integer;
         built = self.workbench.build_level(game, name);
-        # A Passion level is made by its run's forge; a scene the studio
-        # built plays as it was built.
         forged: Forge | None = None;
         if game == "passion" and built is None {
             forged = self.passion_forge(name);
         }
         level = open_level(
-            world, game_directory(game), name, game, skill if game == "q3" else min(3, skill),
+            world,
+            game_directory(game),
+            name,
+            game,
+            skill if game == "q3" else min(3, skill),
             subdivisions=self.renderer.cvars.subdivisions.number,
             entities=self.staged_entities.get(game + "/" + name),
             built=built,
-            forged=forged
+            forged=forged,
         );
         runes = quantity(self.player.inventory, "runes")
             if game == "q1"
                 and self.level.bsp.game == "q1"
                 and ((carry and self.player.health > 0) or preserve_progress)
             else 0;
-        # Q1 DecodeLevelParms: with any rune held, start.bsp takes away all
-        # stuff (SetNewParms); the runes themselves are server flags and stay.
         carrying = carry
             and self.player.health > 0
             and game == self.level.bsp.game
             and not (game == "q1" and name == "start" and runes > 0);
         player = spawn_player(level, spawnpoint, returning=runes > 0 and name == "start");
         if carrying {
-            # Q1 client.qc SetChangeParms clamps carried health to 50-100.
             player.health = max(50, min(100, self.player.health))
                 if game == "q1"
                 else self.player.health;
@@ -796,24 +775,17 @@ impl App.load_destination(
             player.armor = self.player.armor;
             player.armor_capacity = self.player.armor_capacity;
             player.armor_ratio = self.player.armor_ratio;
-            # Q1 strips keys between levels; Q2 strips them between units only
-            # in coop (BeginIntermission) but forgets the unit's cross-level
-            # trigger flags (use_target_changelevel).
-            # Passion's keys open their own level's doors only.
             copied = self.player.inventory spawn CopyInventory(
                 skip_keys=game in ["q1", "passion"], skip_flags=new_unit
             );
             player.inventory = copied.result;
-            # SetChangeParms: at least 25 shells carry over.
             if game == "q1" and quantity(player.inventory, "shells") < 25 {
                 player.inventory spawn AdjustInventory(
                     kind="shells", amount=25 - quantity(player.inventory, "shells")
                 );
             }
         } elif runes > 0 {
-            player.inventory spawn AdjustInventory(
-                kind="runes", amount=runes, capacity=15
-            );
+            player.inventory spawn AdjustInventory(kind="runes", amount=runes, capacity=15);
         }
         populate_pickups(world, level, game_directory(game));
         populate_fixtures(world, level, game_directory(game));
@@ -834,7 +806,7 @@ impl App.load_destination(
             combat,
             game,
             fresh=not carrying,
-            lead=lead_game([entity.fields.get("asset_game", "") for entity in level.bsp.entities])
+            lead=lead_game([entity.fields.get("asset_game", "") for entity in level.bsp.entities]),
         );
         if carrying {
             select_weapon(player, combat, self.combat.weapon);
@@ -851,10 +823,7 @@ impl App.load_destination(
             if session is not None
             else (
                 self.campaign
-                    if carry
-                        and game == "q2"
-                        and self.level.bsp.game == "q2"
-                        and not new_unit
+                    if carry and game == "q2" and self.level.bsp.game == "q2" and not new_unit
                     else Campaign()
             );
         departed = "";
@@ -869,7 +838,6 @@ impl App.load_destination(
                 level.collision.top_drop = top;
             }
         }
-        # Q2's game state outlives each level: the help computer carries on.
         if carry and game == "q2" and self.level.bsp.game == "q2" {
             carry_help(self.world, world);
         }
@@ -907,7 +875,6 @@ impl App.load_destination(
         self.models = next_models;
         self.effects = next_effects;
         self.viewweapon = next_viewweapon;
-        # The last level's graph lives until it is destroyed.
         destroy_graph(last_world, last_roots);
         if game != self.configured_game {
             self.configure_game(game);
@@ -925,7 +892,6 @@ impl App.load_destination(
                 self.audio.close();
             }
         }
-        # A restored level goes on from its saved clock.
         self.simulation_time = self.level.clock;
         self.combat = combat;
         self.expedition_complete = level.completion.pending > 0;
@@ -939,11 +905,12 @@ impl App.load_destination(
         if game == "q1"
             and name == "start"
             and quantity(player.inventory, "runes") == 15
-            and not self.runes_message {
+            and not self.runes_message
+        {
             self.runes_message = True;
             self.intermission_text = RUNES_TEXT;
         }
-        for finale in [world->:HasFinale:->][?:Finale] {
+        for finale in [world ->:HasFinale:->][?:Finale] {
             if finale.camera {
                 self.begin_intermission("");
                 if finale.text {
@@ -984,9 +951,6 @@ impl App.load_destination(
             self.keep_passion_entry();
         }
         self.start_level_music();
-        # Draw the new level once before play: a level's first draw uploads
-        # and prepares what it shows, and a slow first frame would hand the
-        # next one a long simulation step.
         if not self.smoke {
             self.render_frame();
             self.skip_time = True;
@@ -1002,15 +966,15 @@ impl App.load_destination(
     }
 }
 
-impl App.step() -> bool {
+impl App.step -> bool {
     self.frame_started = time.time();
     self.frame_before = 0.0;
     self.frame_sim = 0.0;
-    dt = 0.0 if self.skip_time else (self.fixed_dt if self.fixed_dt > 0.0 else self.renderer.frame_time());
+    dt = 0.0
+        if self.skip_time
+        else (self.fixed_dt if self.fixed_dt > 0.0 else self.renderer.frame_time());
     self.skip_time = False;
     if self.workbench.holding and not self.workbench.active {
-        # Played from the workbench and held still there: the game's time
-        # moves a sixtieth of a second for each tick asked for, and not otherwise.
         dt = 0.0;
         if self.workbench.steps_owed > 0 {
             self.workbench.steps_owed -= 1;
@@ -1036,8 +1000,6 @@ impl App.step() -> bool {
     }
     bot = self.autoplay;
     if bot is not None and self.level.active and not self.workbench.active {
-        # The player bot gives this frame's command; films are skipped and
-        # stats screens passed as a player pressing fire would.
         if self.cinematic.active {
             self.finish_cinematic();
         }
@@ -1045,7 +1007,10 @@ impl App.step() -> bool {
             bot.menu_notice = self.menu.message;
             print("AUTOPLAY menu:", self.menu.message);
         }
-        if self.menu.opened and not self.campaign_complete and not self.menu.message.startswith("Cannot") {
+        if self.menu.opened
+            and not self.campaign_complete
+            and not self.menu.message.startswith("Cannot")
+        {
             self.menu.opened = False;
         }
         if self.intermission_text or self.campaign_complete or self.stats_screen {
@@ -1065,7 +1030,6 @@ impl App.step() -> bool {
         }
     }
     if self.workbench.active and self.level.active and not self.cinematic.active {
-        # The simulation stands still while the studio has the window.
         self.jump_pending = False;
         self.physics_clock.accumulator = 0.0;
         keys = self.bench_keys;
@@ -1073,13 +1037,17 @@ impl App.step() -> bool {
         self.bench_keys = [];
         self.bench_text = "";
         self.workbench.frame(
-            self.renderer.frame_time(), keys, text, self.bench_shift, self.bench_ctrl, self.bench_alt
+            self.renderer.frame_time(),
+            keys,
+            text,
+            self.bench_shift,
+            self.bench_ctrl,
+            self.bench_alt,
         );
         self.render_frame();
         return not self.quitting;
     }
     if escape and self.cinematic.escape_skips() and not self.menu.opened {
-        # Q3 CL_KeyEvent: Escape stops a film like any other key.
         self.finish_cinematic();
         self.render_frame();
         return not self.quitting;
@@ -1136,18 +1104,16 @@ impl App.step() -> bool {
     if self.cinematic.active {
         return self.cinematic_step(dt);
     }
-    # Q2 and Q3 pause single-player games while the console is down.
     if self.console.active and self.level.active and self.level.bsp.game in ["q2", "q3"] {
         self.physics_clock.accumulator = 0.0;
         self.render_frame();
         return True;
     }
     if self.level.active
-        and (self.intermission_text or self.campaign_complete or self.stats_screen) {
+        and (self.intermission_text or self.campaign_complete or self.stats_screen)
+    {
         self.jump_pending = False;
         self.physics_clock.accumulator = 0.0;
-        # IntermissionThink: after the enforced wait, attack, jump or use (or
-        # Enter) leaves; scripted runs press fire or jump.
         script = self.scripted;
         scripted_press = script is not None and (script.fire or script.jump);
         pressed = scripted_press
@@ -1155,9 +1121,8 @@ impl App.step() -> bool {
         if self.stats_screen {
             self.stats_wait = max(0.0, self.stats_wait - dt);
             if self.level.bsp.game == "q2" {
-                # ClientThink's BUTTON_ANY, and ClientCommand still runs
-                # "help" during the intermission.
-                pressed = scripted_press or (not self.smoke and not self.console.active and self.keyboard.any_down());
+                pressed = scripted_press
+                    or (not self.smoke and not self.console.active and self.keyboard.any_down());
                 if not self.smoke and self.controls.sample(dt).help {
                     self.toggle_help();
                 }
@@ -1175,11 +1140,7 @@ impl App.step() -> bool {
                 unit = self.pending_unit;
                 self.pending_map = "";
                 self.load_destination(
-                    self.level.bsp.game,
-                    destination,
-                    spawnpoint,
-                    carry=True,
-                    new_unit=unit
+                    self.level.bsp.game, destination, spawnpoint, carry=True, new_unit=unit
                 );
             } elif self.campaign_complete {
                 self.campaign_complete = False;
@@ -1198,12 +1159,11 @@ impl App.step() -> bool {
         self.render_frame();
         return True;
     }
-    contest = match_of(self.world)
-        if self.level.active and self.level.bsp.game == "q3"
-        else None;
+    contest = match_of(self.world) if self.level.active and self.level.bsp.game == "q3" else None;
     arena_live = contest is not None and not contest.finished;
     if self.level.active
-        and (self.expedition_complete or (contest is not None and contest.finished)) {
+        and (self.expedition_complete or (contest is not None and contest.finished))
+    {
         self.jump_pending = False;
         self.physics_clock.accumulator = 0.0;
         if contest is not None and contest.finished {
@@ -1211,9 +1171,6 @@ impl App.step() -> bool {
             for cue in celebration.cues {
                 self.audio.play_path(cue);
             }
-            # The intermission: bots think on (BotIntermission) and may say
-            # how the match went, which shows over the podium as it does in
-            # Q3 (Con_DrawNotify keeps drawing during PM_INTERMISSION).
             self.world spawn BotTactics(
                 player=self.player,
                 collision=self.level.collision,
@@ -1222,7 +1179,7 @@ impl App.step() -> bool {
                 dt=dt,
                 map_name=self.level.name,
                 level=self.level,
-                intermission=True
+                intermission=True,
             );
             self.combat_feedback();
             self.age_notify(dt);
@@ -1233,11 +1190,14 @@ impl App.step() -> bool {
                 return True;
             }
         }
-        # The player bot goes on from a Passion tally as a player would.
         leaving_run = self.passion_run;
-        asked = self.prompt_key(257) or (self.autoplay is not None and self.expedition_complete and leaving_run is not None);
-        if self.expedition_complete and self.level.bsp.game == "passion" and leaving_run is not None
-            and leaving_run.plays(self.level.name) {
+        asked = self.prompt_key(257)
+            or (self.autoplay is not None and self.expedition_complete and leaving_run is not None);
+        if self.expedition_complete
+            and self.level.bsp.game == "passion"
+            and leaving_run is not None
+            and leaving_run.plays(self.level.name)
+        {
             self.passion_onward(asked);
             return True;
         }
@@ -1252,12 +1212,14 @@ impl App.step() -> bool {
         self.render_frame();
         return True;
     }
-    # The next level of a Passion run is made a little each frame.
     forging = self.passion_run;
-    if forging is not None and self.level.active and self.level.bsp.game == "passion" and forging.plays(self.level.name) {
+    if forging is not None
+        and self.level.active
+        and self.level.bsp.game == "passion"
+        and forging.plays(self.level.name)
+    {
         forging.forge_ahead(PLAY_BUDGET);
     }
-    # Acceptance bots drive the real game loop through a scripted intent.
     scripted = self.scripted;
     sampled = self.controls.sample(dt);
     intent = Intent() if self.smoke or self.finale_active else sampled;
@@ -1265,20 +1227,13 @@ impl App.step() -> bool {
         intent = scripted;
     }
     self.show_scores = intent.scores;
-    # p_hud.c Cmd_Help_f: F1 opens and closes the Q2 help computer; opening
-    # it reads the news (pers.helpchanged = 0) and hides the inventory.
     if intent.help and self.level.active and self.level.bsp.game == "q2" {
         self.toggle_help();
     }
-    # Cmd_Inven_f: Tab shows and hides the Q2 inventory, closing the help.
     if intent.inventory and self.level.active and self.level.bsp.game == "q2" {
         self.inventory_open = not self.inventory_open;
         self.help_open = False;
     }
-    # A dead player's buttons only bring the player back: into the arena (Q3
-    # respawn), or to the level as it was entered (Q1 respawn's `restart`, Q2
-    # respawn's menu_loadgame of the entry autosave). Enter restarts a
-    # campaign level too, whatever the body is doing.
     if self.level.active and self.player.health <= 0 and not self.finale_active {
         fallen = mortality_of(self.player);
         back = fallen.wants_back(
@@ -1287,10 +1242,10 @@ impl App.step() -> bool {
                 or intent.jump_held
                 or (
                     fallen.rule.any_key
-                        and not self.smoke
-                        and not self.console.active
-                        and self.keyboard.any_down()
-                )
+                    and not self.smoke
+                    and not self.console.active
+                    and self.keyboard.any_down()
+                ),
         );
         if arena_live {
             if back {
@@ -1301,10 +1256,9 @@ impl App.step() -> bool {
             self.render_frame();
             return True;
         }
-        # Q1 leaves the dead view to the mouse; Q2 and Q3 fix it.
         intent = Intent(
             look_yaw=intent.look_yaw if fallen.rule.looks else 0.0,
-            look_pitch=intent.look_pitch if fallen.rule.looks else 0.0
+            look_pitch=intent.look_pitch if fallen.rule.looks else 0.0,
         );
     }
     warming = contest is not None and contest.warmup > 0.0;
@@ -1315,13 +1269,11 @@ impl App.step() -> bool {
         cycle_weapon(self.player, self.combat, intent.weapon_step);
     }
     if self.level.active and self.player.health > 0 and not self.finale_active {
-        # g_cmds.c SelectNextItem and SelectPrevItem (invnext, invprev):
-        # through everything carried that has a use, weapons included.
         if self.level.bsp.game == "q2" and (intent.next_item or intent.prev_item) {
             self.selected_item = q2_step_item(
                 q2_item_counts(self.player, self.combat.rules),
                 self.selected_item,
-                1 if intent.next_item else -1
+                1 if intent.next_item else -1,
             );
         }
         if intent.use_item {
@@ -1331,7 +1283,6 @@ impl App.step() -> bool {
             self.impulse(intent.impulse);
         }
     }
-    # Q2/Q3 IN_CenterView: level the view.
     if intent.center_view {
         self.player.pitch = 0.0;
     }
@@ -1344,7 +1295,6 @@ impl App.step() -> bool {
             self.style_serial = styles.serial;
             self.quake.animate_styles(self.level, styles.values);
         }
-        # Sbar_DrawFace shows the pain face briefly after each hit.
         hurt = self.player.health < self.pain_health;
         if hurt {
             self.pain_time = 0.2;
@@ -1354,15 +1304,26 @@ impl App.step() -> bool {
             and self.pain_health > 0
             and not in_no_drop(
                 self.world, self.player.pos.sub(Vec3(z=self.level.collision.eye_height))
-            ) {
-            # g_combat.c player_die: TossClientItems, unless "client is in a
-            # nodrop area".
-            toss_items(self.world, self.player, selected_weapon(self.combat).key, self.level.collision, self.level.collision.eye_height);
+            )
+        {
+            toss_items(
+                self.world,
+                self.player,
+                selected_weapon(self.combat).key,
+                self.level.collision,
+                self.level.collision.eye_height,
+            );
         }
         if self.level.bsp.game == "q3" {
-            # cg_event.c: the player's own body cues its pain, death, jumps,
-            # landings and footsteps in its character's voice.
-            for cue in follow_body(self.world, self.player, self.level.collision.eye_height, selected_weapon(self.combat).key, self.simulation_time, hurt, self.combat.shots) {
+            for cue in follow_body(
+                self.world,
+                self.player,
+                self.level.collision.eye_height,
+                selected_weapon(self.combat).key,
+                self.simulation_time,
+                hurt,
+                self.combat.shots,
+            ) {
                 self.audio.play_path(cue);
             }
         }
@@ -1388,17 +1349,13 @@ impl App.step() -> bool {
     );
     for i in range(steps) {
         jumped = False;
-        # Render interpolation: what each body, mover and the view start
-        # this tick from (engine/math/interpolation.jac).
         self.tick_blend.tick += 1;
         self.world spawn CaptureMotion(tick=self.tick_blend.tick);
         if self.level.active {
             self.quake.hold_placements(self.level, self.tick_blend.tick);
         }
         self.view.tick(
-            self.player,
-            intent.move.x != 0.0 or intent.move.y != 0.0,
-            self.physics_clock.tick_rate
+            self.player, intent.move.x != 0.0 or intent.move.y != 0.0, self.physics_clock.tick_rate
         );
         self.simulation_time += self.physics_clock.tick_rate;
         self.level.clock = self.simulation_time;
@@ -1411,7 +1368,7 @@ impl App.step() -> bool {
                 collision=self.level.collision,
                 profile=self.level.movement,
                 crouch=intent.crouch,
-                dt=self.physics_clock.tick_rate
+                dt=self.physics_clock.tick_rate,
             );
             if self.level.collision.eye_height != standing {
                 self.view.duck(self.level.collision.eye_height - standing);
@@ -1430,7 +1387,7 @@ impl App.step() -> bool {
                 bsp=self.level.bsp,
                 collision=self.level.collision,
                 player=self.player,
-                state=self.combat
+                state=self.combat,
             );
             if events.message {
                 self.show_notice(events.message);
@@ -1439,7 +1396,7 @@ impl App.step() -> bool {
                 bsp=self.level.bsp,
                 collision=self.level.collision,
                 dt=self.physics_clock.tick_rate,
-                player=self.player if self.walking else None
+                player=self.player if self.walking else None,
             );
             self.show_notice(trains.message);
             for cue in trains.cues {
@@ -1448,12 +1405,10 @@ impl App.step() -> bool {
             doors = self.world spawn DoorTick(
                 bsp=self.level.bsp,
                 collision=self.level.collision,
-                player_origin=self.player.pos.sub(
-                    Vec3(z=self.level.collision.eye_height)
-                ),
+                player_origin=self.player.pos.sub(Vec3(z=self.level.collision.eye_height)),
                 dt=self.physics_clock.tick_rate,
                 touching=self.in_touch(),
-                player=self.player if self.walking else None
+                player=self.player if self.walking else None,
             );
             if doors.message {
                 self.show_notice(doors.message);
@@ -1465,15 +1420,11 @@ impl App.step() -> bool {
                 bsp=self.level.bsp,
                 collision=self.level.collision,
                 dt=self.physics_clock.tick_rate,
-                player=self.player if self.walking else None
+                player=self.player if self.walking else None,
             );
-            # The eye rides a lift rigidly; only steps are eased in.
-            self.view.ride(
-                self.player.pos.z - self.level.collision.eye_height - previous_origin.z
-            );
+            self.view.ride(self.player.pos.z - self.level.collision.eye_height - previous_origin.z);
         }
         if self.walking and not self.finale_active and self.player.health <= 0 {
-            # The dead body moves by its own rules, with no command.
             immersed = self.level.immersion(self.player.pos);
             self.player.immerse(immersed);
             self.player spawn LieDead(
@@ -1483,20 +1434,16 @@ impl App.step() -> bool {
                 world=self.world,
                 weapon=selected_weapon(self.combat).key,
                 water_depth=immersed.depth,
-                current=immersed.current
+                current=immersed.current,
             );
             self.jump_pending = False;
         }
         if self.in_touch() {
             immersed = self.level.immersion(self.player.pos);
             self.player.immerse(immersed);
-            swim = forward_from(self.player.yaw, self.player.pitch).scale(
-                intent.move.y
-            ).add(
+            swim = forward_from(self.player.yaw, self.player.pitch).scale(intent.move.y).add(
                 right_from(self.player.yaw).scale(intent.move.x)
-            ).add(
-                Vec3(z=intent.move.z)
-            );
+            ).add(Vec3(z=intent.move.z));
             moved = self.player spawn MovePlayer(
                 collision=self.level.collision,
                 wish=wish,
@@ -1506,16 +1453,14 @@ impl App.step() -> bool {
                 command=Vec3(
                     x=intent.move.x,
                     y=intent.move.y,
-                    z=intent.move.z - (1.0 if intent.crouch else 0.0)
+                    z=intent.move.z - (1.0 if intent.crouch else 0.0),
                 ),
                 current=immersed.current,
                 command_full=self.controls.full_move_speed(),
                 profile=self.level.movement,
-                dt=self.physics_clock.tick_rate
+                dt=self.physics_clock.tick_rate,
             );
-            self.world spawn ClearActors(
-                player=self.player, collision=self.level.collision
-            );
+            self.world spawn ClearActors(player=self.player, collision=self.level.collision);
             self.jump_pending = False;
             jumped = jumped or moved.jumped;
             if moved.stepped > 0.0 {
@@ -1525,7 +1470,7 @@ impl App.step() -> bool {
                 landing = self.player spawn CrashLand(
                     game=self.level.bsp.game,
                     speed=moved.landed,
-                    water_depth=self.level.immersion(self.player.pos).depth
+                    water_depth=self.level.immersion(self.player.pos).depth,
                 );
                 self.audio.play_path(landing.cue);
                 self.view.landing(landing.kick, landing.drop);
@@ -1536,9 +1481,7 @@ impl App.step() -> bool {
             self.player.immerse(immersed);
             old_health = self.player.health;
             self.player spawn EnvironmentTick(
-                game=self.level.bsp.game,
-                dt=self.physics_clock.tick_rate,
-                active=self.walking
+                game=self.level.bsp.game, dt=self.physics_clock.tick_rate, active=self.walking
             );
             self.tick_powerups(self.physics_clock.tick_rate);
             voice = self.player spawn VoiceTick(
@@ -1547,9 +1490,7 @@ impl App.step() -> bool {
             for cue in voice.cues {
                 self.audio.play_path(cue);
             }
-            # A swimming monster out of its depth falls; its steps keep it in
-            # the water (CombatTick.liquids).
-            for swimmer in [self.world->:HasOpponent:->][?:Opponent] {
+            for swimmer in [self.world ->:HasOpponent:->][?:Opponent] {
                 if swimmer.rule.movement == "swim" and not swimmer.dormant and swimmer.health > 0 {
                     swimmer.water_depth = self.level.immersion(
                         swimmer.pos, swimmer.eye_height
@@ -1562,7 +1503,7 @@ impl App.step() -> bool {
                     index=self.arena_contacts,
                     bystander=self.player,
                     bystander_height=self.level.collision.eye_height,
-                    dt=self.physics_clock.tick_rate
+                    dt=self.physics_clock.tick_rate,
                 );
             }
             if not warming {
@@ -1578,7 +1519,7 @@ impl App.step() -> bool {
                     state=self.combat,
                     dt=self.physics_clock.tick_rate,
                     active=self.walking,
-                    liquids=self.level.liquid_probe()
+                    liquids=self.level.liquid_probe(),
                 );
                 if contest is not None {
                     self.world spawn BotTactics(
@@ -1588,7 +1529,7 @@ impl App.step() -> bool {
                         rules=self.combat.rules,
                         dt=self.physics_clock.tick_rate,
                         map_name=self.level.name,
-                        level=self.level
+                        level=self.level,
                     );
                 }
             }
@@ -1622,7 +1563,6 @@ impl App.step() -> bool {
                         }
                     }
                     try {
-                        # UI_SetBestScore: against the finishes already kept.
                         self.arena_progress.load();
                         self.arena_progress.record(self.level.name, place);
                     } except Exception as error {
@@ -1639,7 +1579,7 @@ impl App.step() -> bool {
                     bystander=self.player,
                     bystander_height=self.level.collision.eye_height,
                     dt=self.physics_clock.tick_rate,
-                    contacts=True
+                    contacts=True,
                 );
             } else {
                 self.world spawn MonsterJumpTick();
@@ -1648,37 +1588,37 @@ impl App.step() -> bool {
                 player=self.player,
                 state=self.combat,
                 dt=self.physics_clock.tick_rate,
-                eye_height=self.level.collision.eye_height
+                eye_height=self.level.collision.eye_height,
             );
             self.world spawn FinaleTick(
                 player=self.player, state=self.combat, dt=self.physics_clock.tick_rate
             );
-            for finale in [self.world->:HasFinale:->][?:Finale] {
+            for finale in [self.world ->:HasFinale:->][?:Finale] {
                 if finale.camera and not self.finale_active {
                     self.begin_intermission("");
                 }
                 if finale.text and not self.campaign_complete {
                     self.finale_text = finale.text;
                     self.campaign_complete = True;
-                    # oldone.qc finale_4: SVC_CDTRACK 3 under the end text.
                     self.audio.play_cd_track(3);
                 }
             }
             if self.campaign_complete {
                 break;
             }
-            # Q1 and Q2 pain is voiced by VoiceTick, Q3's by its player model.
             if self.player.health < old_health and self.level.bsp.game not in ["q1", "q2", "q3"] {
                 self.audio.play(1);
             }
-            if not warming and weapon_input(
-                self.world,
-                self.player,
-                self.level.collision,
-                self.combat,
-                held=intent.fire,
-                dt=self.physics_clock.tick_rate
-            ) {
+            if not warming
+                and weapon_input(
+                    self.world,
+                    self.player,
+                    self.level.collision,
+                    self.combat,
+                    held=intent.fire,
+                    dt=self.physics_clock.tick_rate,
+                )
+            {
                 kicked = self.viewweapon.rule_for(self.combat.weapon);
                 if kicked is not None {
                     self.view.recoil(kicked.kick_back, kicked.kick_shake, kicked.kick_twist);
@@ -1689,19 +1629,17 @@ impl App.step() -> bool {
                     silencer.count -= 1;
                     gain = 0.2;
                 } else {
-                    # Shots wake nearby monsters (show_hostile, PlayerNoise).
                     self.combat.noise = 1.0;
-                    # Q2 FindTarget hears a noise only from inside its PHS,
-                    # and only across open area portals (gi.AreasConnected).
                     if self.level.bsp.game == "q2" {
                         heard = self.level.hearable(self.player.pos);
                         chart = self.level.area_map;
                         source = self.level.bsp.leaves[self.level.locate(self.player.pos)].area;
-                        for listener in [self.world->:HasOpponent:->][?:Opponent] {
+                        for listener in [self.world ->:HasOpponent:->][?:Opponent] {
                             if listener.alert <= 0.0
                                 and listener.health > 0
                                 and not listener.dormant
-                                and listener.pos.sub(self.player.pos).length() < 1000.0 {
+                                and listener.pos.sub(self.player.pos).length() < 1000.0
+                            {
                                 leaf = self.level.bsp.leaves[self.level.locate(listener.pos)];
                                 listener.heard = leaf.cluster in heard
                                     and (chart is None or chart.connected(source, leaf.area));
@@ -1711,15 +1649,11 @@ impl App.step() -> bool {
                 }
                 if not self.combat.quiet {
                     if self.level.bsp.game == "passion" {
-                        # The gun's own shot, from its own game's archive.
                         self.audio.play_path(fire_sound(selected_weapon(self.combat)), gain);
                     } else {
-                        self.audio.play(
-                            2 + self.combat.weapon if self.combat.rules else 0, gain
-                        );
+                        self.audio.play(2 + self.combat.weapon if self.combat.rules else 0, gain);
                     }
                 }
-                # Q1 throttles the quad cue to once a second; Q2/Q3 play it per shot.
                 if empowered(self.player, "quad") and self.quad_sound_wait <= 0.0 {
                     self.audio.play_path("sound/items/damage3.wav", gain);
                     if self.level.bsp.game == "q1" {
@@ -1729,8 +1663,6 @@ impl App.step() -> bool {
             }
             self.combat_feedback();
             self.world spawn ShooterTick(dt=self.physics_clock.tick_rate);
-            # Walkers for entities the level lacks are not spawned at all:
-            # each spawn searches the world's edges (survey_level).
             if self.level_clocks {
                 self.world spawn ClockTick(bsp=self.level.bsp, dt=self.physics_clock.tick_rate);
             }
@@ -1743,7 +1675,7 @@ impl App.step() -> bool {
                     trail spawn TrailTick(
                         player=self.player,
                         dt=self.physics_clock.tick_rate,
-                        collision=self.level.collision
+                        collision=self.level.collision,
                     );
                 }
             }
@@ -1753,7 +1685,7 @@ impl App.step() -> bool {
                     collision=self.level.collision,
                     player=self.player,
                     state=self.combat,
-                    dt=self.physics_clock.tick_rate
+                    dt=self.physics_clock.tick_rate,
                 );
             }
             if self.level_flyers {
@@ -1761,7 +1693,7 @@ impl App.step() -> bool {
                     player=self.player,
                     collision=self.level.collision,
                     state=self.combat,
-                    dt=self.physics_clock.tick_rate
+                    dt=self.physics_clock.tick_rate,
                 );
             }
             if self.level_turrets {
@@ -1769,7 +1701,7 @@ impl App.step() -> bool {
                     bsp=self.level.bsp,
                     collision=self.level.collision,
                     player=self.player,
-                    dt=self.physics_clock.tick_rate
+                    dt=self.physics_clock.tick_rate,
                 );
             }
             targeted = self.world spawn TargetTick(
@@ -1777,7 +1709,7 @@ impl App.step() -> bool {
                 collision=self.level.collision,
                 state=self.combat,
                 dt=self.physics_clock.tick_rate,
-                clock=self.level.clock
+                clock=self.level.clock,
             );
             self.show_notice(targeted.message);
             for cue in targeted.cues {
@@ -1787,7 +1719,7 @@ impl App.step() -> bool {
                 player=self.player,
                 collision=self.level.collision,
                 state=self.combat,
-                dt=self.physics_clock.tick_rate
+                dt=self.physics_clock.tick_rate,
             );
             self.world spawn GibTick(
                 collision=self.level.collision, dt=self.physics_clock.tick_rate
@@ -1795,7 +1727,7 @@ impl App.step() -> bool {
             self.world spawn TossTick(
                 collision=self.level.collision,
                 dt=self.physics_clock.tick_rate,
-                game=self.level.bsp.game
+                game=self.level.bsp.game,
             );
             for impact in self.combat.impacts {
                 if impact.model >= 0 {
@@ -1803,22 +1735,20 @@ impl App.step() -> bool {
                         model=impact.model,
                         amount=impact.amount,
                         collision=self.level.collision,
-                        player=self.player
+                        player=self.player,
                     );
                     self.show_notice(shot.message);
                     for cue in shot.cues {
                         self.audio.play_path(cue);
                     }
-                    self.world spawn ShootMover(
-                        model=impact.model, amount=impact.amount
-                    );
+                    self.world spawn ShootMover(model=impact.model, amount=impact.amount);
                     self.world spawn ShootBrush(
                         model=impact.model,
                         amount=impact.amount,
                         bsp=self.level.bsp,
                         collision=self.level.collision,
                         player=self.player,
-                        state=self.combat
+                        state=self.combat,
                     );
                 }
                 if impact.splash > 0 {
@@ -1827,7 +1757,7 @@ impl App.step() -> bool {
                         amount=impact.splash,
                         radius=impact.radius,
                         collision=self.level.collision,
-                        player=self.player
+                        player=self.player,
                     );
                     self.show_notice(blasted.message);
                     for cue in blasted.cues {
@@ -1840,7 +1770,7 @@ impl App.step() -> bool {
                         game=self.level.bsp.game,
                         collision=self.level.collision,
                         player=self.player,
-                        energy_burst=impact.energy_burst
+                        energy_burst=impact.energy_burst,
                     );
                     self.world spawn BlastBrush(
                         origin=impact.origin,
@@ -1850,7 +1780,7 @@ impl App.step() -> bool {
                         bsp=self.level.bsp,
                         collision=self.level.collision,
                         player=self.player,
-                        state=self.combat
+                        state=self.combat,
                     );
                 }
             }
@@ -1864,7 +1794,7 @@ impl App.step() -> bool {
                 body_mins=self.level.collision.hull_mins,
                 body_maxs=self.level.collision.hull_maxs,
                 top_drop=self.level.collision.top_drop,
-                touching=self.in_touch()
+                touching=self.in_touch(),
             );
             if pickup_result.collected > len(pickup_result.sounds) {
                 self.audio.play(2);
@@ -1888,8 +1818,6 @@ impl App.step() -> bool {
                         self.pickup_name = picked.label;
                         self.pickup_time = 3.0;
                     }
-                    # g_items.c Touch_Item: picking up an item with a use
-                    # selects it.
                     taken = picked.kind[7:] if picked.kind.startswith("weapon_") else picked.kind;
                     if game == "q2" and taken in Q2_USABLE_ITEMS {
                         self.selected_item = taken;
@@ -1900,9 +1828,7 @@ impl App.step() -> bool {
                 self.view.pickup();
             }
             for key in pickup_result.weapons {
-                pickup_switch(
-                    self.player, self.combat, key, key in pickup_result.fresh_weapons
-                );
+                pickup_switch(self.player, self.combat, key, key in pickup_result.fresh_weapons);
             }
             triggers = self.world spawn TriggerTick(
                 player=self.player,
@@ -1910,13 +1836,12 @@ impl App.step() -> bool {
                 finish=self.player.pos.sub(Vec3(z=self.level.collision.eye_height)),
                 dt=self.physics_clock.tick_rate,
                 top_drop=self.level.collision.top_drop,
-                touching=self.in_touch()
+                touching=self.in_touch(),
             );
             for cue in triggers.cues {
                 self.audio.play_path(cue);
             }
             if triggers.skill >= 0 and triggers.skill != self.host.skill.integer {
-                # Q1 start map halls select the skill for the next level.
                 self.host.skill.assign(str(min(3, triggers.skill)));
                 self.save_preferences();
             }
@@ -1930,28 +1855,27 @@ impl App.step() -> bool {
                 finish=self.player.pos.sub(Vec3(z=self.level.collision.eye_height)),
                 dt=self.physics_clock.tick_rate,
                 top_drop=self.level.collision.top_drop,
-                touching=self.in_touch()
+                touching=self.in_touch(),
             );
             exit_request = self.world spawn ExitTick(
                 start=previous_origin,
                 finish=self.player.pos.sub(Vec3(z=self.level.collision.eye_height)),
                 dt=self.physics_clock.tick_rate,
                 touching=self.in_touch(),
-                inventory=self.player.inventory
+                inventory=self.player.inventory,
             );
             set_instagib(self.host.instagib.on());
             self.world spawn FollowGuide(
                 player=self.player,
                 origin=self.player.pos.sub(Vec3(z=self.level.collision.eye_height)),
-                dt=self.physics_clock.tick_rate
+                dt=self.physics_clock.tick_rate,
             );
             self.show_notice(exit_request.message);
             for cue in exit_request.cues {
                 self.audio.play_path(cue);
             }
             if exit_request.request {
-                if self.level.bsp.game == "passion"
-                    and exit_request.request == "passion_complete" {
+                if self.level.bsp.game == "passion" and exit_request.request == "passion_complete" {
                     self.expedition_complete = True;
                     self.level.completion.pending = 1;
                     self.passion_cleared();
@@ -1961,28 +1885,20 @@ impl App.step() -> bool {
                 film = exit_cinematic(exit_request.request);
                 text = episode_text(self.level.bsp.game, self.level.name, destination);
                 unit = exit_request.request.split("$")[0].split("+")[-1].startswith("*");
-                # Q1 execute_changelevel shows the stats unless NO_INTERMISSION;
-                # Q2 BeginIntermission pauses only at the end of a unit, and
-                # ExitLevel's "gamemap" then plays the unit's closing film.
                 game = self.level.bsp.game;
                 if (game == "q1" and (exit_request.intermission or text))
-                    or (game == "q2" and unit) {
+                    or (game == "q2" and unit)
+                {
                     self.begin_stats(destination, exit_spawn(exit_request.request), unit, text);
                     self.pending_cinematic = film;
                     break;
                 }
                 if film or destination.endswith(".pcx") {
-                    self.begin_cinematic(
-                        film, destination, exit_spawn(exit_request.request), unit
-                    );
+                    self.begin_cinematic(film, destination, exit_spawn(exit_request.request), unit);
                     break;
                 }
                 self.load_destination(
-                    game,
-                    destination,
-                    exit_spawn(exit_request.request),
-                    carry=True,
-                    new_unit=unit
+                    game, destination, exit_spawn(exit_request.request), carry=True, new_unit=unit
                 );
                 break;
             }
@@ -1992,7 +1908,7 @@ impl App.step() -> bool {
                 start=previous_origin,
                 dt=self.physics_clock.tick_rate,
                 touching=self.in_touch(),
-                tally=self.combat
+                tally=self.combat,
             );
             for cue in traversed.cues {
                 self.audio.play_path(cue);
@@ -2003,7 +1919,7 @@ impl App.step() -> bool {
                     dt=self.physics_clock.tick_rate,
                     player=self.player,
                     player_height=self.level.collision.eye_height,
-                    tally=self.combat
+                    tally=self.combat,
                 );
             }
         }
@@ -2013,7 +1929,6 @@ impl App.step() -> bool {
         self.player.immerse(immersed);
         self.fly(Intent(), 0.0);
     } else {
-        # Flight moves the body every frame, not on ticks.
         self.fly(intent, dt);
         self.player.tick_pose.settle();
     }
@@ -2023,7 +1938,6 @@ impl App.step() -> bool {
     return True;
 }
 
-# Freeze the player at the authored intermission camera and show a text panel.
 impl App.begin_intermission(text: str) {
     self.intermission_text = text;
     self.finale_active = True;
@@ -2031,8 +1945,9 @@ impl App.begin_intermission(text: str) {
     self.player.god_mode = True;
     self.jump_pending = False;
     self.combat.random();
-    # Q2 BeginIntermission chooses among the first four spots (rand() & 3).
-    pick = self.combat.random_state & 3 if self.level.bsp.game == "q2" else self.combat.random_state;
+    pick = self.combat.random_state & 3
+        if self.level.bsp.game == "q2"
+        else self.combat.random_state;
     view = intermission_camera(self.level.bsp, pick);
     if view.found {
         self.player.pos = view.origin.add(Vec3());
@@ -2047,24 +1962,19 @@ impl App.begin_stats(destination: str, spawnpoint: str, unit: bool, text: str) {
     self.pending_spawn = spawnpoint;
     self.pending_unit = unit;
     self.pending_text = text;
-    # Q1 execute_changelevel: CD track 3 over the intermission.
     if self.level.bsp.game == "q1" {
         self.audio.play_cd_track(3);
     }
-    # Q1 cl.completed_time is the server clock; Q2's is the level's time.
     self.completed_time = self.simulation_time
         + (Q1_SERVER_START if self.level.bsp.game == "q1" else 0.0);
     self.begin_intermission("");
     self.stats_screen = True;
-    # Q1 execute_changelevel: at least two seconds before a key may leave.
-    # Q2 ClientThink: five, then any button.
     self.stats_wait = 5.0 if self.level.bsp.game == "q2" else 2.0;
 }
 
-impl App.finish_stats() {
+impl App.finish_stats {
     self.stats_screen = False;
     if self.pending_text {
-        # ExitIntermission: an episode's closing text plays CD track 2.
         self.audio.play_cd_track(2);
         self.intermission_text = self.pending_text;
         self.pending_text = "";
@@ -2084,29 +1994,23 @@ impl App.finish_stats() {
             destination,
             self.pending_spawn,
             carry=True,
-            new_unit=self.pending_unit
+            new_unit=self.pending_unit,
         );
     }
 }
 
-impl App.restart_level() {
+impl App.restart_level {
     if self.level.bsp.game == "passion" and self.restart_passion() {
         return;
     }
     if not self.entry_save {
         self.load_destination(
-            self.level.bsp.game,
-            self.level.name,
-            session=self.campaign,
-            preserve_progress=True
+            self.level.bsp.game, self.level.name, session=self.campaign, preserve_progress=True
         );
         return;
     }
     try {
         session = unpack_campaign(self.entry_save);
-        # The level comes back at the skill it was entered on, as a loaded
-        # game does: the cvar may have moved since (a config read after the
-        # level opened, the start map's skill halls).
         for line in session.active.splitlines() {
             if line.startswith("SKILL ") {
                 self.host.skill.assign(str(max(0, min(4, int(line[6:])))));
@@ -2120,11 +2024,11 @@ impl App.restart_level() {
     }
 }
 
-impl App.in_touch() -> bool {
+impl App.in_touch -> bool {
     return in_touch(self.player, self.walking, self.finale_active);
 }
 
-impl App.third_person() -> bool {
+impl App.third_person -> bool {
     return self.level.active
         and self.level.bsp.game == "q3"
         and self.player.health <= 0
@@ -2132,7 +2036,7 @@ impl App.third_person() -> bool {
         and self.postgame is None;
 }
 
-impl App.record_entry() {
+impl App.record_entry {
     self.total_monsters = monster_total(self.world);
     self.entry_save = "";
     if self.level.bsp.game in ["q1", "q2"] and self.level.active {
@@ -2146,7 +2050,7 @@ impl App.record_entry() {
     }
 }
 
-impl App.toggle_movement() {
+impl App.toggle_movement {
     if self.walking {
         self.walking = False;
         self.movement_status = "FLY | F4: walk";
@@ -2167,7 +2071,7 @@ impl App.toggle_movement() {
     self.physics_clock.accumulator = 0.0;
 }
 
-impl App.refresh_settings() {
+impl App.refresh_settings {
     render = self.renderer.cvars;
     look = self.controls.cvars;
     skill = self.host.skill.integer;
@@ -2187,15 +2091,16 @@ impl App.refresh_settings() {
         "Sound volume: " + str(int(self.audio.volume.number * 100.0 + 0.5)) + "%",
         "Music volume: " + str(int(self.audio.music_volume.number * 100.0 + 0.5)) + "%",
         "God mode: " + ("On" if self.host.god.on() else "Off"),
-        "Skill (next level): " + ["Easy", "Normal", "Hard", "Nightmare", "Nightmare"][skill]
-            + " (Q3: " + Q3_SKILL_NAMES[skill] + ")",
+        "Skill (next level): "
+            + ["Easy", "Normal", "Hard", "Nightmare", "Nightmare"][skill]
+            + " (Q3: "
+            + Q3_SKILL_NAMES[skill]
+            + ")",
         "Generated assets (next level): " + ("On" if self.host.generated.on() else "Off"),
-        "Instagib: " + ("On" if self.host.instagib.on() else "Off")
+        "Instagib: " + ("On" if self.host.instagib.on() else "Off"),
     ];
 }
 
-"""M_AdjustSliders: the selected settings row one step left or right; every
-row but Movement is a cvar."""
 impl App.adjust_setting(direction: int) {
     row = self.menu.setting_selected;
     render = self.renderer.cvars;
@@ -2228,8 +2133,15 @@ impl App.adjust_setting(direction: int) {
         render.fullscreen.assign("0" if render.fullscreen.on() else "1");
         self.renderer.apply_video();
     } elif row == 8 {
-        # The window sizes the video menu offers (vid_width x vid_height).
-        modes = [[800, 600], [1024, 768], [1280, 720], [1280, 960], [1600, 900], [1920, 1080], [2560, 1440]];
+        modes = [
+            [800, 600],
+            [1024, 768],
+            [1280, 720],
+            [1280, 960],
+            [1600, 900],
+            [1920, 1080],
+            [2560, 1440],
+        ];
         index = -1;
         for i in range(len(modes)) {
             if modes[i][0] == render.width.integer and modes[i][1] == render.height.integer {
@@ -2252,29 +2164,28 @@ impl App.adjust_setting(direction: int) {
     } elif row == 12 {
         self.audio.volume.assign(str(max(0.0, min(1.0, self.audio.volume.number + step * 0.05))));
     } elif row == 13 {
-        self.audio.music_volume.assign(str(max(0.0, min(1.0, self.audio.music_volume.number + step * 0.05))));
+        self.audio.music_volume.assign(
+            str(max(0.0, min(1.0, self.audio.music_volume.number + step * 0.05)))
+        );
     } elif row == 14 {
         self.host.god.assign("0" if self.host.god.on() else "1");
         self.player.god_mode = self.host.god.on();
     } elif row == 15 {
-        # Q1 and Q2 have four skills; the fifth is Q3's Nightmare!, which
-        # they play as Nightmare. ui_spskill.c announces it.
         self.host.skill.assign(str((self.host.skill.integer + direction + 5) % 5));
         if self.host.skill.integer == 4 and self.level.bsp.game == "q3" {
             self.audio.play_path("sound/misc/nightmare.wav");
         }
     } elif row == 16 {
         self.host.generated.assign("0" if self.host.generated.on() else "1");
-        self.menu.message = "Generated assets " + ("on" if self.host.generated.on() else "off") + " from the next level";
+        self.menu.message = "Generated assets "
+            + ("on" if self.host.generated.on() else "off")
+            + " from the next level";
     } elif row == 17 {
         self.host.instagib.assign("0" if self.host.instagib.on() else "1");
     }
     self.save_preferences();
 }
 
-"""Generated assets on or off for the level about to load, as `qp_generated`
-says; when on, whatever the game draws on that is missing or out of date is
-baked first (games/procgen/bake.jac), its progress on the console."""
 impl App.prepare_generated(game: str) {
     on = self.host.generated.on();
     set_generated(on);
@@ -2286,13 +2197,14 @@ impl App.prepare_generated(game: str) {
             self.shell.print("Generated " + record.words());
         }
     } except Exception as error {
-        self.shell.print("Generated assets: the bake failed (" + str(error) + "); playing the games' own");
+        self.shell.print(
+            "Generated assets: the bake failed (" + str(error) + "); playing the games' own"
+        );
         set_generated(False);
     }
 }
 
-"""Every archived cvar back to its default (Cvar_Restart_f), walking again."""
-impl App.reset_settings() {
+impl App.reset_settings {
     self.menu.message = "";
     if not self.walking {
         self.toggle_movement();
@@ -2305,7 +2217,6 @@ impl App.reset_settings() {
 
 impl App.quicksave(slot: str = "") {
     if self.player.health <= 0 {
-        # Q1 Host_Savegame_f and Q2 SV_Savegame_f refuse a dead player.
         self.notice = "Can't savegame while dead!"
             if self.level.bsp.game == "q2"
             else "Can't savegame with a dead player";
@@ -2316,9 +2227,8 @@ impl App.quicksave(slot: str = "") {
             write_save(
                 self.save_file(slot),
                 pack_campaign(
-                    self.campaign,
-                    snapshot(self.world, self.level, self.player, self.combat)
-                )
+                    self.campaign, snapshot(self.world, self.level, self.player, self.combat)
+                ),
             );
             self.notice = "Saved - F9 to load";
         } except Exception as error {
@@ -2330,15 +2240,14 @@ impl App.quicksave(slot: str = "") {
 
 impl App.quickload(slot: str = "") {
     try {
-        data = read_save(
-            self.save_file(slot)
-        );
+        data = read_save(self.save_file(slot));
         session = unpack_campaign(data);
         data = session.active;
         lines = data.splitlines();
         if len(lines) < 4
             or lines[0] != SNAPSHOT_HEADER
-            or lines[1] not in ["q1", "q2", "q3", "passion"] {
+            or lines[1] not in ["q1", "q2", "q3", "passion"]
+        {
             raise ValueError("Invalid save header");
         }
         for line in lines {
@@ -2349,9 +2258,7 @@ impl App.quickload(slot: str = "") {
                 play_pack(line[5:].strip());
             }
         }
-        self.load_destination(
-            lines[1], exit_map(lines[2]), saved=data, session=session
-        );
+        self.load_destination(lines[1], exit_map(lines[2]), saved=data, session=session);
         self.notice = "Loaded" if not self.menu.opened else self.menu.message;
     } except Exception as error {
         self.notice = "Load failed: " + str(error);
@@ -2359,7 +2266,7 @@ impl App.quickload(slot: str = "") {
     self.notice_wait = 4.0;
 }
 
-impl App.save_preferences() {
+impl App.save_preferences {
     try {
         Preferences().save(self.shell.archive_lines());
         self.menu.message = "Settings saved";
@@ -2372,7 +2279,6 @@ impl App.show_notice(message: str) {
     if message {
         self.notice = message;
         self.notice_wait = 3.0;
-        # Q2 SCR_CenterPrint: centred messages go to the console too.
         self.shell.print(message);
     }
 }
@@ -2381,8 +2287,6 @@ impl App.notify(message: str) {
     if not message {
         return;
     }
-    # Con_Printf: the console keeps the line; the view shows it for
-    # con_notifytime seconds, NUM_CON_TIMES 4 lines.
     self.shell.print(message);
     self.notify_lines.append(message);
     self.notify_ages.append(self.console.cvars.notify_time.number);
@@ -2400,30 +2304,28 @@ impl App.age_notify(seconds: float) {
     }
 }
 
-impl App.settle_sounds() {
+impl App.settle_sounds {
     if not self.level.active or self.simulation_time == self.sounds_settled {
         return;
     }
     self.sounds_settled = self.simulation_time;
-    # What the game's server would not send is not heard: Q2's PHS and Q3's
-    # PVS, across open area portals.
     reaching = hearing_rule(self.level.bsp.game);
     if reaching is not None {
         reach = self.world spawn SoundReach(
             level=self.level,
             rule=reaching,
             origin=self.player.pos.sub(Vec3(z=self.level.collision.eye_height)),
-            eye=self.player.pos
+            eye=self.player.pos,
         );
         self.audio.silenced = reach.silenced;
     }
-    for blast in [self.world->:HasExplosion:->][?:Explosion] {
+    for blast in [self.world ->:HasExplosion:->][?:Explosion] {
         if not blast.heard {
             blast.heard = True;
             self.play_at(blast.sound, blast.pos);
         }
     }
-    for struck in [self.world->:HasImpactSound:->][?:ImpactSound] {
+    for struck in [self.world ->:HasImpactSound:->][?:ImpactSound] {
         if not struck.heard {
             struck.heard = True;
             self.play_at(struck.sound, struck.pos);
@@ -2434,13 +2336,11 @@ impl App.settle_sounds() {
 impl App.play_at(path: str, origin: Vec3) {
     if path {
         distance = origin.sub(self.player.pos).length();
-        self.audio.play_path(
-            path, sound_falloff(self.level.bsp.game, distance, 1.0, False)
-        );
+        self.audio.play_path(path, sound_falloff(self.level.bsp.game, distance, 1.0, False));
     }
 }
 
-impl App.combat_feedback() {
+impl App.combat_feedback {
     for cue in self.combat.cues {
         self.audio.play_path(cue);
     }
@@ -2449,7 +2349,6 @@ impl App.combat_feedback() {
         self.notify(message);
     }
     self.combat.messages = [];
-    # cg_playerstate.c CG_CheckLocalSounds: hit.wav when a shot lands.
     if self.combat.hits != self.heard_hits {
         if self.level.bsp.game == "q3" and self.combat.hits > self.heard_hits {
             self.audio.play_path("sound/feedback/hit.wav");
@@ -2461,7 +2360,7 @@ impl App.combat_feedback() {
     }
 }
 
-impl App.check_ammo() {
+impl App.check_ammo {
     total = 0;
     for rule in self.combat.rules {
         if not rule.ammo or not owns_weapon(self.player, rule) {
@@ -2478,18 +2377,15 @@ impl App.check_ammo() {
     }
 }
 
-impl App.draw_view_blend() {
+impl App.draw_view_blend {
     submerged = self.player.water_depth >= 3;
     for layer in self.view.tints(self.player.liquid_kind, submerged) {
         self.renderer.draw_tint(layer.r, layer.g, layer.b, layer.a);
     }
-    # CG_DamageBlendBlob: viewBloodBlend (blood_screen.tga) eight units in
-    # front of the eye, pushed toward the hit, radius 3 per point of kick.
     spot = self.view.blob();
     if spot and self.hud.has_pic("blood_screen") {
         width = float(self.renderer.width);
         height = float(self.renderer.height);
-        # At 8 units the half-height of the view spans 8 * tan(fov / 2).
         reach = 8.0 * math.tan(math.radians(self.renderer.fov) * 0.5);
         size = spot[2] * 8.0 / reach * height * 0.5;
         cx = width * 0.5 + spot[0] * 8.0 / reach * height * 0.5;
@@ -2500,16 +2396,14 @@ impl App.draw_view_blend() {
             cy - size,
             size * 2.0,
             size * 2.0,
-            [255, 255, 255, int(255.0 * spot[3])]
+            [255, 255, 255, int(255.0 * spot[3])],
         );
     }
 }
 
-"""Q2 uses the selected stored item; Q3 uses its single holdable."""
 impl App.use_item(kind: str = "") {
     game = self.level.bsp.game;
     if game == "q2" and not kind {
-        # g_cmds.c Cmd_InvUse_f: the selected item, if it is still carried.
         self.selected_item = q2_validate_item(
             q2_item_counts(self.player, self.combat.rules), self.selected_item
         );
@@ -2517,9 +2411,10 @@ impl App.use_item(kind: str = "") {
             self.show_notice("No item to use.");
             return;
         }
-        # Use_Weapon: a weapon (or the grenades) is taken in hand.
         for rule in self.combat.rules {
-            if rule.key == self.selected_item or (rule.hand_thrown and self.selected_item == "grenades") {
+            if rule.key == self.selected_item
+                or (rule.hand_thrown and self.selected_item == "grenades")
+            {
                 change_weapon(self.player, self.combat, rule.slot);
                 return;
             }
@@ -2543,27 +2438,22 @@ impl App.use_item(kind: str = "") {
     self.audio.play_path(result.cue);
     self.show_notice(result.message);
     if game == "q2" {
-        # Use_Quad and its kin: ValidateSelectedItem once one is spent.
         self.selected_item = q2_validate_item(
             q2_item_counts(self.player, self.combat.rules), self.selected_item
         );
     }
 }
 
-impl App.toggle_help() {
+impl App.toggle_help {
     self.help_open = not self.help_open;
     self.inventory_open = False;
     if self.help_open {
-        for computer in [self.world->:HasHelp:->][?:HelpComputer] {
+        for computer in [self.world ->:HasHelp:->][?:HelpComputer] {
             computer.unread = 0;
         }
     }
 }
 
-"""Q3 personal teleporter (TeleportPlayer): SelectSpawnPoint picks at random
-among the furthest half of the spawn spots nobody stands on, the actor lands
-10 units above it facing its angle and is spat out at 400 units a second, and
-G_KillBox telefrags whoever is there anyway."""
 impl App.teleport_actor(actor: Player) {
     height = actor.eye_height if isinstance(actor, Opponent) else self.level.collision.eye_height;
     origin = actor.pos.sub(Vec3(z=height));
@@ -2571,17 +2461,18 @@ impl App.teleport_actor(actor: Player) {
     if actor is not self.player and self.player.health > 0 {
         bodies.append(self.player.pos.sub(Vec3(z=self.level.collision.eye_height)));
     }
-    for bot in [self.world->:HasOpponent:->][?:Opponent] {
+    for bot in [self.world ->:HasOpponent:->][?:Opponent] {
         if bot is not actor and bot.arena and bot.health > 0 and not bot.dormant {
             bodies.append(bot.pos.sub(Vec3(z=bot.eye_height)));
         }
     }
     self.combat.random();
-    choice = self.world spawn ChooseSpawn(avoid=[origin], occupied=bodies, seed=self.combat.random_state);
+    choice = self.world spawn ChooseSpawn(
+        avoid=[origin], occupied=bodies, seed=self.combat.random_state
+    );
     spot = choice.pick();
     if spot is None {
-        # Every spot is taken: the first one, as G_Find would return.
-        spots = [self.world->:HasSpawn:->][?:SpawnPoint];
+        spots = [self.world ->:HasSpawn:->][?:SpawnPoint];
         if not spots {
             return;
         }
@@ -2591,7 +2482,6 @@ impl App.teleport_actor(actor: Player) {
         self.audio.play_path("sound/world/teleout.wav");
     }
     arrival = spot.pos.add(Vec3(z=10.0));
-    # EV_PLAYER_TELEPORT_OUT where the actor left, _IN where it lands.
     spawn_effect(self.world, origin);
     spawn_effect(self.world, arrival);
     actor.pos = arrival.add(Vec3(z=height));
@@ -2608,7 +2498,7 @@ impl App.teleport_actor(actor: Player) {
         game=self.level.bsp.game,
         bystander=self.player,
         bystander_height=self.level.collision.eye_height,
-        tally=self.combat
+        tally=self.combat,
     );
     if isinstance(actor, Opponent) {
         actor.route = [];
@@ -2623,10 +2513,6 @@ impl App.tick_powerups(dt: float) {
     self.quad_sound_wait = max(0.0, self.quad_sound_wait - dt);
     result = self.player spawn PowerupTick(game=game, dt=dt);
     if result.drained > 0 {
-        # Rot and overcharge decay are not hits (Q1 PainSound, Q2
-        # P_DamageFeedback and Q3 EV_PAIN all follow damage taken): the pain
-        # face, the voice and the body are told the health they compare with
-        # has fallen too.
         self.pain_health -= result.drained;
         voice = voice_of(self.player);
         voice.health -= result.drained;
@@ -2638,12 +2524,11 @@ impl App.tick_powerups(dt: float) {
         self.show_notice(message);
     }
     if game == "q3" {
-        for bot in [self.world->:HasOpponent:->][?:Opponent] {
+        for bot in [self.world ->:HasOpponent:->][?:Opponent] {
             if not bot.arena or bot.dormant or bot.health <= 0 {
                 continue;
             }
             bot spawn PowerupTick(game=game, dt=dt);
-            # ai_dmq3.c BotBattleUseItems: teleport out below 40, medkit below 60.
             if bot.health < 40 and quantity(bot.inventory, "holdable_teleporter") > 0 {
                 if (bot spawn UseItem(game=game, kind="holdable_teleporter")).teleport {
                     self.teleport_actor(bot);
@@ -2655,9 +2540,8 @@ impl App.tick_powerups(dt: float) {
     }
 }
 
-"""Screen blends from Q1 view.c and Q2 p_view.c, flashing in the last seconds."""
-impl App.draw_powerup_blend() {
-    for power in [self.player->:Empowered:->][?:Powerup] {
+impl App.draw_powerup_blend {
+    for power in [self.player ->:Empowered:->][?:Powerup] {
         rule = powerup_rule(self.level.bsp.game, power.kind);
         if rule is None or len(rule.tint) != 4 or power.remaining <= 0.0 {
             continue;
@@ -2669,15 +2553,15 @@ impl App.draw_powerup_blend() {
     }
 }
 
-impl App.powerup_lines() -> list[str] {
+impl App.powerup_lines -> list[str] {
     game = self.level.bsp.game;
     lines: list[str] = [];
-    for power in [self.player->:Empowered:->][?:Powerup] {
+    for power in [self.player ->:Empowered:->][?:Powerup] {
         if power.kind in ["power_screen", "power_shield"] {
             lines.append(
                 item_label(power.kind)
                     + " ON  cells "
-                    + str(quantity(self.player.inventory, "cells"))
+                    + str(quantity(self.player.inventory, "cells")),
             );
             continue;
         }
@@ -2698,16 +2582,15 @@ impl App.powerup_lines() -> list[str] {
             ("[ ] " if game == "q2" and len(stored) > 1 else "")
                 + "Enter: use "
                 + item_label(chosen)
-                + (" x" + str(count) if count > 1 else "")
+                + (" x" + str(count) if count > 1 else ""),
         );
     }
     return lines;
 }
 
-"""g_client.c ClientSpawn for the human: furthest spawn, fresh loadout, 125 health."""
-impl App.respawn_arena_player() {
+impl App.respawn_arena_player {
     avoid: list[Vec3] = [];
-    for bot in [self.world->:HasOpponent:->][?:Opponent] {
+    for bot in [self.world ->:HasOpponent:->][?:Opponent] {
         if bot.health > 0 {
             avoid.append(bot.pos);
         }
@@ -2716,8 +2599,7 @@ impl App.respawn_arena_player() {
     choice = self.world spawn ChooseSpawn(avoid=avoid, seed=self.combat.random_state);
     spot = choice.pick();
     player = self.player;
-    # CopyToBodyQue: the body stays where it lay, unless it has gibbed.
-    for lying in [self.world->:HasBody:->][?:PlayerBody] {
+    for lying in [self.world ->:HasBody:->][?:PlayerBody] {
         leave_corpse(
             self.world,
             player,
@@ -2725,7 +2607,7 @@ impl App.respawn_arena_player() {
             -player.death_overkill,
             mortality_of(player).rule.gibs,
             None,
-            self.level.collision.eye_height
+            self.level.collision.eye_height,
         );
     }
     stand_again(player, self.level.collision, self.level.movement);
@@ -2734,7 +2616,7 @@ impl App.respawn_arena_player() {
         player,
         self.combat,
         self.level.bsp.game,
-        lead=lead_game([entity.fields.get("asset_game", "") for entity in self.level.bsp.entities])
+        lead=lead_game([entity.fields.get("asset_game", "") for entity in self.level.bsp.entities]),
     );
     player.health = player.max_health + 25;
     player.armor = 0;
@@ -2747,12 +2629,11 @@ impl App.respawn_arena_player() {
         player.tick_pose.settle();
     }
     move_to_area(player, self.level.areas[self.level.locate(player.pos)]);
-    # g_client.c ClientSpawn: G_KillBox telefrags a bot standing on the spot.
     self.world spawn KillBox(
         mover=player,
         origin=player.pos.sub(Vec3(z=self.level.collision.eye_height)),
         game="q3",
-        tally=self.combat
+        tally=self.combat,
     );
     self.combat.cooldown = 0.5;
     self.combat.grenade_phase = 0;
@@ -2760,7 +2641,6 @@ impl App.respawn_arena_player() {
     spawn_effect(self.world, player.pos.sub(Vec3(z=self.level.collision.eye_height)));
 }
 
-"""Leave a finished match for the next arena along the ladder, or replay it."""
 impl App.finish_arena(contest: ArenaMatch, advance: bool = True) {
     destination = self.level.name;
     if advance {
@@ -2776,7 +2656,7 @@ impl App.finish_arena(contest: ArenaMatch, advance: bool = True) {
     self.load_destination("q3", destination);
 }
 
-impl App.following_arena() -> str {
+impl App.following_arena -> str {
     library = AssetLibrary(game="q3");
     try {
         library.open(game_directory("q3"));
@@ -2786,13 +2666,19 @@ impl App.following_arena() -> str {
     }
 }
 
-"""Render the view through the first on-screen portal before the main view."""
 impl App.render_portal(faces: list[int]) {
     p = self.player;
-    # RF_THIRD_PERSON: the player's body shows only in the portal view,
-    # until the death view shows it in the main one too (CG_Player).
     area = self.level.areas[self.level.locate(p.pos)] if self.level.areas else None;
-    show_body(self.world, p, self.level.collision.eye_height, selected_weapon(self.combat).key, self.simulation_time, True, area, self.combat.shots);
+    show_body(
+        self.world,
+        p,
+        self.level.collision.eye_height,
+        selected_weapon(self.combat).key,
+        self.simulation_time,
+        True,
+        area,
+        self.combat.shots,
+    );
     draw_portal_view(
         self.portal_target,
         self.level,
@@ -2807,17 +2693,22 @@ impl App.render_portal(faces: list[int]) {
         self.renderer.fov,
         self.simulation_time,
         self.tick_blend,
-        flares=self.flares
+        flares=self.flares,
     );
-    show_body(self.world, p, self.level.collision.eye_height, selected_weapon(self.combat).key, self.simulation_time, self.third_person(), area, self.combat.shots);
+    show_body(
+        self.world,
+        p,
+        self.level.collision.eye_height,
+        selected_weapon(self.combat).key,
+        self.simulation_time,
+        self.third_person(),
+        area,
+        self.combat.shots,
+    );
 }
 
-"""Q3 BeginIntermission in single player: the view moves to the intermission
-point and the finishers take the podium."""
 impl App.begin_podium(contest: ArenaMatch) {
     view = arena_intermission(self.world, self.level.bsp);
-    # BeginIntermission respawns the dead before moving them to the
-    # intermission point (ClientSpawn: the maximum health plus 25).
     if self.player.health <= 0 {
         stand_again(self.player, self.level.collision, self.level.movement);
         self.player.health = self.player.max_health + 25;
@@ -2829,13 +2720,17 @@ impl App.begin_podium(contest: ArenaMatch) {
     self.player.velocity = Vec3();
     self.player.god_mode = True;
     move_to_area(self.player, self.level.areas[self.level.locate(self.player.pos)]);
-    raise_podium(self.world, contest, self.level, view[0], view[1], selected_weapon(self.combat).key);
-    # UI_SPPostgameMenu_f: the player's awards for the match, logged to the
-    # career totals (UI_LogAwardData), the podium names and the score lines.
+    raise_podium(
+        self.world, contest, self.level, view[0], view[1], selected_weapon(self.combat).key
+    );
     rows = score_rows(contest);
     mine = [row for row in rows if row.human];
-    board = Postgame(start=self.postgame_clock, board_start=self.postgame_clock, phase_start=self.postgame_clock,
-        ignore_until=self.postgame_clock + 1.5);
+    board = Postgame(
+        start=self.postgame_clock,
+        board_start=self.postgame_clock,
+        phase_start=self.postgame_clock,
+        ignore_until=self.postgame_clock + 1.5,
+    );
     if mine {
         me = mine[0];
         shots = self.combat.accuracy_shots;
@@ -2847,14 +2742,21 @@ impl App.begin_podium(contest: ArenaMatch) {
             self.show_notice("Award log: " + str(error));
         }
         career = self.award_log.totals.get("frags", 0);
-        for medal in postgame_medals(accuracy, me.impressive, me.excellent, me.humiliation, me.frags, perfect, career) {
+        for medal in postgame_medals(
+            accuracy, me.impressive, me.excellent, me.humiliation, me.frags, perfect, career
+        ) {
             board.medals.append(medal.kind);
             board.amounts.append(medal.amount);
         }
         try {
-            for (kind, amount) in [("accuracy", 1 if accuracy >= 50 else 0), ("impressive", me.impressive),
-                ("excellent", me.excellent), ("gauntlet", me.humiliation), ("frags", me.frags),
-                ("perfect", 1 if perfect else 0)] {
+            for (kind, amount) in [
+                ("accuracy", 1 if accuracy >= 50 else 0),
+                ("impressive", me.impressive),
+                ("excellent", me.excellent),
+                ("gauntlet", me.humiliation),
+                ("frags", me.frags),
+                ("perfect", 1 if perfect else 0),
+            ] {
                 if amount > 0 {
                     self.award_log.log(kind, amount);
                 }
@@ -2865,7 +2767,6 @@ impl App.begin_podium(contest: ArenaMatch) {
         board.won = me.rank == 0;
         board.focus = 2 if board.won else 1;
         if board.won {
-            # UI_SPPostgameMenu_f: what a first place completed.
             library = AssetLibrary(game="q3");
             try {
                 library.open(game_directory("q3"));
@@ -2878,16 +2779,16 @@ impl App.begin_podium(contest: ArenaMatch) {
                 library.close();
             }
         }
-        # ui_sppostgame.c: "music music/win" (or loss) plays once.
         self.audio.start_music("music/win" if board.won else "music/loss", once=True);
     }
     board.places = [row.name for row in rows[:3]];
-    board.scores = [postgame_score_line(row.rank, row.tied, row.name, row.frags) for row in rows[:8]];
+    board.scores = [
+        postgame_score_line(row.rank, row.tied, row.name, row.frags)
+        for row in rows[:8]
+    ];
     self.postgame = board;
 }
 
-"""UI_SPPostgameMenu_MenuKey and its buttons: any key skips the podium and
-then the awards; left and right choose a button and Enter presses it."""
 impl App.postgame_input(contest: ArenaMatch) {
     board = self.postgame;
     if board is None {
@@ -2923,17 +2824,13 @@ impl App.postgame_input(contest: ArenaMatch) {
 }
 
 impl App.postgame_cinematic(board: Postgame) -> bool {
-    # QP_SMOKE runs capture the game itself, as with the opening films.
     if self.smoke or board.tier < 0 or not tier_video_due(self.host.videos.text, board.tier + 1) {
         return False;
     }
-    # UI_ShowTierVideo marks the film as shown before it plays.
     self.host.videos.assign(info_with(self.host.videos.text, "tier" + str(board.tier + 1), "1"));
     self.save_preferences();
     showing = postgame_film(board.tier, board.last_tier);
     self.host.nextmap.assign(showing[1]);
-    # "disconnect; cinematic tier2.RoQ": the match is over, and nothing but
-    # `nextmap` and the menu follows the film.
     self.begin_cinematic(showing[0], "");
     return True;
 }
@@ -2964,8 +2861,17 @@ impl App.board_lines(contest: ArenaMatch) -> list[BoardLine] {
     lines: list[BoardLine] = [];
     minutes = int(contest.elapsed / 60.0);
     for row in score_rows(contest) {
-        line = BoardLine(name=row.name, score=row.frags, minutes=minutes, human=row.human, rank=row.rank,
-            tied=row.tied, excellent=row.excellent, impressive=row.impressive, gauntlet=row.humiliation);
+        line = BoardLine(
+            name=row.name,
+            score=row.frags,
+            minutes=minutes,
+            human=row.human,
+            rank=row.rank,
+            tied=row.tied,
+            excellent=row.excellent,
+            impressive=row.impressive,
+            gauntlet=row.humiliation,
+        );
         actor = row.actor;
         if row.human {
             line.icon = "head";
@@ -2979,14 +2885,16 @@ impl App.board_lines(contest: ArenaMatch) -> list[BoardLine] {
             rig = actor.visual;
             if isinstance(rig, PlayerRig) {
                 line.icon = "icon:" + rig.character;
-                links = [edge rig->:Wears:->];
-                parts = [rig->:Wears:->][?:ModelResource];
+                links = [edge rig ->:Wears:->];
+                parts = [rig ->:Wears:->][?:ModelResource];
                 for i in range(min(len(links), len(parts))) {
                     name = parts[i].name;
                     if links[i].role == "head" and name in self.models.resources {
                         line.head = self.models.resources[name];
                         if name not in self.head_views {
-                            self.head_views[name] = head_view(self.models.resources[name], rig.head_offset);
+                            self.head_views[name] = head_view(
+                                self.models.resources[name], rig.head_offset
+                            );
                         }
                         line.head_origin = self.head_views[name];
                     }
@@ -3012,24 +2920,22 @@ impl App.arena_lines(contest: ArenaMatch) -> list[str] {
                 + str(row.frags)
                 + " frags   "
                 + str(row.deaths)
-                + " deaths"
+                + " deaths",
         );
     }
     return lines;
 }
 
-"""Note once which per-tick entities the level has, so their walkers only
-run where there is something to tick."""
-impl App.survey_level() {
+impl App.survey_level {
     world = self.world;
-    self.level_clocks = bool([world->:HasClock:->]);
-    self.level_falling = bool([world->:HasFallingObject:->]);
-    self.level_flyers = bool([world->:HasFlyer:->]) or bool([world->:HasBomb:->]);
-    self.level_turrets = bool([world->:HasTurret:->]);
+    self.level_clocks = bool([world ->:HasClock:->]);
+    self.level_falling = bool([world ->:HasFallingObject:->]);
+    self.level_flyers = bool([world ->:HasFlyer:->]) or bool([world ->:HasBomb:->]);
+    self.level_turrets = bool([world ->:HasTurret:->]);
     self.player_trail = trail_of(world) if self.level.bsp.game == "q2" else None;
 }
 
-impl App.prepare_presentation() {
+impl App.prepare_presentation {
     game = self.level.bsp.game;
     self.survey_level();
     self.hud.close();
@@ -3046,7 +2952,7 @@ impl App.prepare_presentation() {
     self.ammo_warning = 0;
     self.postgame = None;
     self.head_views = {};
-    styles = [self.world->:HasLightStyles:->][?:LightStyles];
+    styles = [self.world ->:HasLightStyles:->][?:LightStyles];
     if styles {
         self.light_styles = styles[0];
     }
@@ -3061,7 +2967,7 @@ impl App.prepare_presentation() {
             load_q3_models(self.hud_models, library);
             self.hud.three_d = self.hud_models.ready();
             characters: list[str] = [];
-            for bot in [self.world->:HasOpponent:->][?:Opponent] {
+            for bot in [self.world ->:HasOpponent:->][?:Opponent] {
                 rig = bot.visual;
                 if isinstance(rig, PlayerRig) and rig.character not in characters {
                     characters.append(rig.character);
@@ -3070,15 +2976,13 @@ impl App.prepare_presentation() {
             load_character_icons(self.hud, library, characters);
         }
     } except Exception as error {
-        # Without the art the text status bar remains.
         self.hud.close();
         self.show_notice("HUD: " + str(error));
     }
     library.close();
 }
 
-"""Kills, goals and secrets as the Q2 help computer lists them."""
-impl App.tally_line() -> str {
+impl App.tally_line -> str {
     progress = progress_for(self.world);
     return "Kills "
         + str(self.combat.kills)
@@ -3094,11 +2998,11 @@ impl App.tally_line() -> str {
         + str(progress.total_secrets);
 }
 
-impl App.help_layout() -> str {
+impl App.help_layout -> str {
     progress = progress_for(self.world);
     primary = "";
     secondary = "";
-    for computer in [self.world->:HasHelp:->][?:HelpComputer] {
+    for computer in [self.world ->:HasHelp:->][?:HelpComputer] {
         primary = computer.primary;
         secondary = computer.secondary;
     }
@@ -3114,13 +3018,11 @@ impl App.help_layout() -> str {
         progress.goals,
         progress.total_goals,
         progress.secrets,
-        progress.total_secrets
+        progress.total_secrets,
     );
 }
 
-"""The stats screen: Q1's intermission plaque and Q2's unit summary in the
-original art (text panels without it)."""
-impl App.draw_stats() {
+impl App.draw_stats {
     progress = progress_for(self.world);
     seconds = int(self.completed_time);
     if self.level.bsp.game == "q1" and self.hud.ready and self.hud.has_pic("inter") {
@@ -3131,7 +3033,7 @@ impl App.draw_stats() {
             self.combat.kills,
             self.total_monsters,
             self.renderer.width,
-            self.renderer.height
+            self.renderer.height,
         );
         return;
     }
@@ -3139,13 +3041,13 @@ impl App.draw_stats() {
         "Level complete",
         [
             "Time " + str(seconds // 60) + ":" + str((seconds % 60) // 10) + str(seconds % 10),
-            self.tally_line()
+            self.tally_line(),
         ],
-        "Enter: continue" if self.stats_wait <= 0.0 else ""
+        "Enter: continue" if self.stats_wait <= 0.0 else "",
     );
 }
 
-impl App.hud_status() -> HudStatus {
+impl App.hud_status -> HudStatus {
     p = self.player;
     game = self.level.bsp.game;
     rule = selected_weapon(self.combat);
@@ -3163,28 +3065,37 @@ impl App.hud_status() -> HudStatus {
     }
     powers: list[str] = [];
     remaining = 0.0;
-    for kind in ["quad", "invulnerability", "invisibility", "suit", "breather", "battlesuit", "haste", "regen", "flight"] {
+    for kind in [
+        "quad",
+        "invulnerability",
+        "invisibility",
+        "suit",
+        "breather",
+        "battlesuit",
+        "haste",
+        "regen",
+        "flight",
+    ] {
         left = powerup_left(p, kind);
         if left > 0.0 {
             powers.append(kind);
             remaining = max(remaining, left);
         }
     }
-    # G_SetStats: running Q2 power armor shows its cells and i_powershield,
-    # taking turns with worn armor (level.framenum & 8).
     armor = p.armor;
     armor_icon = "";
     cells = quantity(p.inventory, "cells");
     if game == "q2"
         and cells > 0
         and (effect(p, "power_screen") is not None or effect(p, "power_shield") is not None)
-        and (p.armor <= 0 or int(self.simulation_time * 10.0) & 8) {
+        and (p.armor <= 0 or int(self.simulation_time * 10.0) & 8)
+    {
         armor = cells;
         armor_icon = "i_powershield";
     }
     unread = False;
     if game == "q2" {
-        for computer in [self.world->:HasHelp:->][?:HelpComputer] {
+        for computer in [self.world ->:HasHelp:->][?:HelpComputer] {
             unread = unread or computer.unread > 0;
         }
     }
@@ -3216,28 +3127,23 @@ impl App.hud_status() -> HudStatus {
         pickup_fade=self.pickup_time,
         selected_icon=self.selected_icon(),
         ammo_warning=self.ammo_warning if game == "q3" and p.health > 0 else 0,
-        # cg.damageTime and cg.damageX from CG_DamageFeedback (DAMAGE_TIME 0.5 s).
-        damage_age=0.5 - self.view.blob_time if game == "q3" and self.view.blob_time > 0.0 else -1.0,
+        damage_age=0.5 - self.view.blob_time
+            if game == "q3" and self.view.blob_time > 0.0
+            else -1.0,
         damage_x=self.view.blob_x,
-        # CG_DrawCrosshair: none in the third-person view.
-        crosshair=not self.third_person()
+        crosshair=not self.third_person(),
     );
 }
 
-impl App.selected_icon() -> str {
+impl App.selected_icon -> str {
     if self.level.bsp.game != "q2" {
         return "";
     }
-    # G_SetStats STAT_SELECTED_ICON: the selected item's icon, weapons too.
     return Q2_USABLE_ITEMS.get(self.selected_item, "");
 }
 
 impl App.begin_cinematic(
-    film: str,
-    destination: str,
-    spawnpoint: str = "",
-    unit: bool = False,
-    resume: bool = False
+    film: str, destination: str, spawnpoint: str = "", unit: bool = False, resume: bool = False
 ) {
     self.cinematic_next = destination;
     self.cinematic_spawn = spawnpoint;
@@ -3248,22 +3154,19 @@ impl App.begin_cinematic(
     self.jump_pending = False;
     self.physics_clock.accumulator = 0.0;
     self.skip_time = True;
-    # SCR_PlayCinematic stops the music; a film brings its own sound.
     self.audio.stop_music();
     try {
         if film {
             self.cinematic.play(film, self.game_asset("video/" + film), self.audio);
         } elif destination.endswith(".pcx") {
-            # SV_Map's ss_pic: the picture is the end of the chain.
             self.cinematic_next = "";
             self.cinematic_resume = False;
             self.cinematic.show(destination, self.game_asset("pics/" + destination), self.audio);
         }
     } except Exception as error {
-        print("Cinematic unavailable:", film if film else destination, str(error));
+        print("Cinematic unavailable:", film or destination, str(error));
         self.cinematic.stop(self.audio);
     }
-    # A missing film finishes at once (SCR_PlayCinematic).
     if not self.cinematic.active {
         self.finish_cinematic();
     }
@@ -3276,8 +3179,6 @@ impl App.draw_loading(game: str, name: str) {
         self.renderer.draw_loading(run_title(name));
         return;
     }
-    # Only the running game's art is at hand: a load that also changes the
-    # game leaves the screen as it was.
     if self.smoke or not self.level.active or self.level.bsp.game != game or not self.hud.ready {
         return;
     }
@@ -3294,8 +3195,9 @@ impl App.draw_loading(game: str, name: str) {
             print("Loading screen:", str(error));
         }
         self.renderer.begin_screen();
-        # CG_Init's first CG_LoadingString.
-        draw_loading_info(self.hud, "collision map", lines, self.renderer.width, self.renderer.height);
+        draw_loading_info(
+            self.hud, "collision map", lines, self.renderer.width, self.renderer.height
+        );
         self.renderer.end_frame();
         return;
     }
@@ -3313,15 +3215,13 @@ impl App.draw_loading(game: str, name: str) {
     self.loading = False;
 }
 
-impl App.finish_cinematic() {
+impl App.finish_cinematic {
     self.cinematic.stop(self.audio);
     destination = self.cinematic_next;
     self.cinematic_next = "";
     self.skip_time = True;
     following = self.host.nextmap.text;
     if following {
-        # RoQShutdown: `nextmap` holds the command that follows a film (the
-        # introduction after the id logo, the level menu after a tier film).
         self.host.nextmap.assign("");
         self.shell.add_text(following);
         self.execute_commands();
@@ -3340,16 +3240,11 @@ impl App.finish_cinematic() {
     }
     if not destination {
         if self.postgame is not None {
-            # Q3's postgame disconnected for its film: only the menu is left
-            # (SCR_DrawScreenField forces it up when disconnected), unless
-            # `nextmap` has already opened it.
             if not self.menu.opened {
                 self.open_level_menu();
             }
             return;
         }
-        # SV_Nextserver with no next server: killserver, back to the menu.
-        # The game is over; the level stays frozen behind the menu.
         self.campaign_complete = True;
         self.begin_intermission("");
         self.menu.opened = True;
@@ -3358,14 +3253,13 @@ impl App.finish_cinematic() {
         self.menu.scan();
         return;
     }
-    # Q2 SCR_BeginLoadingPlaque after a film: the plaque over black.
     self.loading_black = True;
     self.load_destination(
         self.level.bsp.game,
         destination,
         self.cinematic_spawn,
         carry=True,
-        new_unit=self.cinematic_unit
+        new_unit=self.cinematic_unit,
     );
 }
 
@@ -3381,12 +3275,10 @@ impl App.cinematic_step(dt: float) -> bool {
     return not self.quitting;
 }
 
-impl App.draw_cinematic() {
-    # The level's own emitters hold still behind the film.
+impl App.draw_cinematic {
     self.audio.update(self.world, self.player.pos, self.player.yaw, paused=True);
     self.audio.client_loop("");
     self.renderer.begin_screen();
-    # SCR_DrawCinematic: a menu blanks the picture; the console drops over it.
     if self.menu.opened {
         self.menu.draw(self.renderer.width, self.renderer.height);
     } else {
@@ -3417,7 +3309,7 @@ impl App.game_asset(path: str) -> bytes {
     return data;
 }
 
-impl App.start_level_music() {
+impl App.start_level_music {
     self.audio.stop_music();
     if not self.level.active {
         return;

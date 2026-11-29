@@ -1,7 +1,3 @@
-"""The studio's terrain: making one, the sculpting brush, and heights as
-grey images. Declarations live in studio.jac."""
-
-"""The numbers among a terrain command's words."""
 def:priv terrain_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in words {
@@ -32,8 +28,6 @@ impl Studio.terrain_now(scene: Scene) -> Item | None {
 }
 
 impl Studio.terrain_point(scene: Scene, x: int, y: int) -> Vec3 | None {
-    # The nearest terrain brush the line of sight enters. A terrain is a
-    # group, which a click takes whole; the brush needs the surface itself.
     line = self.camera.sight(self.view_area(), x, y);
     eye = line[0];
     along = line[1];
@@ -68,8 +62,18 @@ impl Studio.dab(scene: Scene, x: int, y: int, lower: bool, smooth: bool) {
     }
     how = "smooth" if smooth else ("lower" if lower else "raise");
     stage.emit(
-        "ed_sculpt " + how + " " + str(int(self.brush_radius)) + " " + str(int(self.brush_amount)) + " at "
-            + str(int(round(spot.x))) + " " + str(int(round(spot.y))) + " on " + str(self.sculpt_land)
+        "ed_sculpt "
+            + how
+            + " "
+            + str(int(self.brush_radius))
+            + " "
+            + str(int(self.brush_amount))
+            + " at "
+            + str(int(round(spot.x)))
+            + " "
+            + str(int(round(spot.y)))
+            + " on "
+            + str(self.sculpt_land),
     );
 }
 
@@ -87,10 +91,11 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
         }
         self.rect_from = None;
         self.say(
-            "In sculpt mode a drag draws a rectangle on the terrain and lifts every corner in it (Shift lowers), falling off over "
-                + (self.rect_fall if self.rect_fall else "nothing")
-            if self.rect_brush
-            else "The sculpting brush is round again"
+            "In sculpt mode a drag draws a rectangle on the terrain and lifts every corner in it "
+            "(Shift lowers), falling off over "
+                + (self.rect_fall or "nothing")
+                if self.rect_brush
+                else "The sculpting brush is round again",
         );
         return True;
     }
@@ -102,7 +107,13 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
         }
         self.brush_radius = max(8.0, min(2048.0, numbers[0]));
         self.brush_amount = max(1.0, min(512.0, numbers[1]));
-        self.say("Brush " + str(int(self.brush_radius)) + " wide, " + str(int(self.brush_amount)) + " strong");
+        self.say(
+            "Brush "
+                + str(int(self.brush_radius))
+                + " wide, "
+                + str(int(self.brush_amount))
+                + " strong",
+        );
         self.keep_settings();
         return True;
     }
@@ -111,7 +122,6 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
         if how == "lift" or how == "pattern" or how == "free" {
             ground = self.terrain_now(scene);
             if how == "lift" and len(args) > 3 and args[-2] == "on" and args[-1].isdigit() {
-                # The terrain a drag was drawn on, said by its number.
                 ground = scene.find(int(args[-1]));
                 args = args[:-2];
             }
@@ -120,9 +130,10 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
                 return True;
             }
             if how == "free" {
-                # Left as the plain brushes it is made of.
                 scene.select(ground);
-                scene.set_fields({"_terrain": None, "_heights": None, "_pattern": None}, "Free terrain");
+                scene.set_fields(
+                    {"_terrain": None, "_heights": None, "_pattern": None}, "Free terrain"
+                );
                 self.say("That terrain is plain brushes now");
                 return True;
             }
@@ -137,20 +148,32 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
             }
             lift_box = terrain_numbers(args[2:7]);
             if len(lift_box) < 5 {
-                self.say("ed_terrain lift <x0> <y0> <x1> <y1> <amount> [falloff: units, or a share of the rectangle's shorter side as 50%]");
+                self.say(
+                    "ed_terrain lift <x0> <y0> <x1> <y1> <amount> [falloff: units, or a share of "
+                    "the rectangle's shorter side as 50%]",
+                );
                 return True;
             }
-            fades = falloff_of(args[7] if len(args) > 7 else "", lift_box[2] - lift_box[0], lift_box[3] - lift_box[1]);
+            fades = falloff_of(
+                args[7] if len(args) > 7 else "",
+                lift_box[2] - lift_box[0],
+                lift_box[3] - lift_box[1],
+            );
             if not scene.lift_terrain(
                 ground,
                 Vec3(x=min(lift_box[0], lift_box[2]), y=min(lift_box[1], lift_box[3])),
                 Vec3(x=max(lift_box[0], lift_box[2]), y=max(lift_box[1], lift_box[3])),
                 lift_box[4],
-                fades
+                fades,
             ) {
                 self.say("No corner of the terrain is in that rectangle");
             } else {
-                print("studio: terrain lifted by " + str(int(lift_box[4])) + " falloff=" + str(round(fades, 2)));
+                print(
+                    "studio: terrain lifted by "
+                        + str(int(lift_box[4]))
+                        + " falloff="
+                        + str(round(fades, 2)),
+                );
             }
             return True;
         }
@@ -166,7 +189,9 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
                     self.say("Select the terrain to write");
                     return True;
                 }
-                heights = heights_from(land.fields.get("_heights", ""), int(shape_now[0]), int(shape_now[1]));
+                heights = heights_from(
+                    land.fields.get("_heights", ""), int(shape_now[0]), int(shape_now[1])
+                );
                 if heights is None {
                     self.say("That terrain's heights do not read");
                     return True;
@@ -186,8 +211,8 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
                 return True;
             }
             data = b"";
-            with open(args[2], "rb") as file {
-                data = file.read();
+            with open(args[2], "rb") as in_file {
+                data = in_file.read();
             }
             limits = terrain_numbers(args[3:]);
             read = image_heights(data, limits[0] if len(limits) > 0 else 256.0);
@@ -196,10 +221,21 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
                 return True;
             }
             shape_now = scene.terrain_grid(land) if land is not None else None;
-            if land is None or shape_now is None or int(shape_now[0]) != read[0] or int(shape_now[1]) != read[1] {
+            if land is None
+                or shape_now is None
+                or int(shape_now[0]) != read[0]
+                or int(shape_now[1]) != read[1]
+            {
                 self.say(
-                    "Select a terrain of " + str(read[0]) + " by " + str(read[1])
-                        + " cells to take that image (ed_terrain " + str(read[0]) + " " + str(read[1]) + " <cell>)"
+                    "Select a terrain of "
+                        + str(read[0])
+                        + " by "
+                        + str(read[1])
+                        + " cells to take that image (ed_terrain "
+                        + str(read[0])
+                        + " "
+                        + str(read[1])
+                        + " <cell>)",
                 );
                 return True;
             }
@@ -227,7 +263,7 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
         origin = Vec3(
             x=float(round((spot.x - float(cols) * cell * 0.5) / snap)) * snap,
             y=float(round((spot.y - float(rows) * cell * 0.5) / snap)) * snap,
-            z=float(round(spot.z / snap)) * snap
+            z=float(round(spot.z / snap)) * snap,
         );
         made = scene.make_terrain(origin, cols, rows, cell, self.material);
         if made is None {
@@ -240,10 +276,12 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_sculpt" {
         how = args[1] if len(args) > 1 else "";
         if how not in ["raise", "lower", "smooth", "flatten", "noise", "erode", "paint"] {
-            self.say("ed_sculpt <raise|lower|smooth|flatten|noise|erode|paint> [radius] [amount] [at <x> <y>]");
+            self.say(
+                "ed_sculpt <raise|lower|smooth|flatten|noise|erode|paint> [radius] [amount] [at "
+                "<x> <y>]",
+            );
             return True;
         }
-        # Words up to "at" are the brush; after it, the point; after "on", the terrain.
         brush_words: list[str] = [];
         point_words: list[str] = [];
         target_word = "";
@@ -283,9 +321,12 @@ impl Studio.terrain_command(scene: Scene, args: list[str]) -> bool {
             y = eye.y + ahead.y * 4096.0 * trace.fraction;
         }
         if how == "paint" {
-            # The material new brushes get, on the tops within the brush.
             painted = scene.paint_terrain(land, x, y, radius, self.material);
-            self.say("Painted " + str(painted) + " cells' halves" if painted else "Nothing there to paint (or it has that material)");
+            self.say(
+                "Painted " + str(painted) + " cells' halves"
+                    if painted
+                    else "Nothing there to paint (or it has that material)",
+            );
             return True;
         }
         strength = amount;
@@ -316,13 +357,23 @@ impl Studio.rect_lift(lower: bool) {
         return;
     }
     if abs(began.x - ended.x) < 1.0 or abs(began.y - ended.y) < 1.0 {
-        # A press that went nowhere encloses nothing.
         return;
     }
     stage.emit(
-        "ed_terrain lift " + str(int(round(began.x))) + " " + str(int(round(began.y))) + " " + str(int(round(ended.x))) + " "
-            + str(int(round(ended.y))) + " " + str(int(-self.brush_amount if lower else self.brush_amount)) + " "
-            + (self.rect_fall if self.rect_fall else "0") + " on " + str(self.rect_land)
+        "ed_terrain lift "
+            + str(int(round(began.x)))
+            + " "
+            + str(int(round(began.y)))
+            + " "
+            + str(int(round(ended.x)))
+            + " "
+            + str(int(round(ended.y)))
+            + " "
+            + str(int(-self.brush_amount if lower else self.brush_amount))
+            + " "
+            + (self.rect_fall or "0")
+            + " on "
+            + str(self.rect_land),
     );
 }
 
@@ -334,13 +385,14 @@ impl Studio.draw_rect_brush {
     }
     level = max(began.z, ended.z) + 2.0;
     corners = [
-        Vec3(x=began.x, y=began.y, z=level), Vec3(x=ended.x, y=began.y, z=level), Vec3(x=ended.x, y=ended.y, z=level),
-        Vec3(x=began.x, y=ended.y, z=level)
+        Vec3(x=began.x, y=began.y, z=level),
+        Vec3(x=ended.x, y=began.y, z=level),
+        Vec3(x=ended.x, y=ended.y, z=level),
+        Vec3(x=began.x, y=ended.y, z=level),
     ];
     for place in range(4) {
         wire_line(corners[place], corners[(place + 1) % 4], ink(0xff7a18));
     }
-    # And how far outside it the lift falls away.
     fades = falloff_of(self.rect_fall, ended.x - began.x, ended.y - began.y);
     if fades > 0.0 {
         low = Vec3(x=min(began.x, ended.x) - fades, y=min(began.y, ended.y) - fades, z=level);

@@ -1,13 +1,3 @@
-"""Draw original projectile assets, including pitched models and additive flares."""
-import from engine.core.menu { game_directory }
-import from engine.render.renderer { Renderer }
-import from engine.render.effects { EffectScene }
-import from engine.world.world { World }
-import from engine.world.combat { Projectile, HasProjectile }
-import from engine.math.vec3 { Vec3 }
-import from engine.formats.animated { SHADER_CULL_NONE }
-import from games.weapons { weapon_effects }
-
 with entry {
     window = Renderer(width=960, height=540);
     window.open_window();
@@ -23,8 +13,7 @@ with entry {
             );
             grenade = scene.models["q3_grenade"];
             assert any(
-                len(stage.frames) == 2 and stage.frequency == 7.0
-                for stage in grenade.stages
+                len(stage.frames) == 2 and stage.frequency == 7.0 for stage in grenade.stages
             );
         }
         for rule in rules {
@@ -35,7 +24,7 @@ with entry {
                 velocity=Vec3(x=400.0, z=120.0),
                 age=0.25,
                 remaining=2.0,
-                damage=10
+                damage=10,
             );
             eye = Vec3(x=-70.0, y=-100.0, z=40.0);
             for frame in range(3) {

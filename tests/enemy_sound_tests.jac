@@ -1,10 +1,3 @@
-import from games.enemies { enemy_rule }
-import from engine.world.world { World, Player }
-import from engine.world.combat { Opponent, HasOpponent, CombatState, CombatTick }
-import from engine.world.speakers { Speaker, HasSpeaker }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
-
 test "enforcer attack cues follow both bolt events without boundary duplicates" {
     rule = enemy_rule("q1", "monster_enforcer");
     assert rule is not None;
@@ -17,9 +10,7 @@ test "enforcer attack cues follow both bolt events without boundary duplicates" 
     state = CombatState(game="q1");
     collision = CollisionMap();
     for i in range(100) {
-        world spawn CombatTick(
-            player=player, collision=collision, state=state, dt=0.01
-        );
+        world spawn CombatTick(player=player, collision=collision, state=state, dt=0.01);
     }
     assert enemy.attack_event == 2 and speaker.requests == 2;
 }

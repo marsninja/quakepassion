@@ -1,27 +1,3 @@
-"""The original bot files through botlib's precompiler: every bot's character
-with its item and weapon weights and chats, items.c, weapons.c and rnd.c.
-Prints what each bot would fight with and go for with a fresh spawn's
-inventory, and the lightning gun's weight either side of 768 units."""
-import from engine.core.menu { game_directory }
-import from engine.assets.library { AssetLibrary }
-import from engine.world.bot_weights {
-    INVENTORY_HEALTH,
-    INVENTORY_ARMOR,
-    INVENTORY_MACHINEGUN,
-    INVENTORY_BULLETS,
-    INVENTORY_LIGHTNING,
-    INVENTORY_LIGHTNINGAMMO,
-    INVENTORY_ROCKETLAUNCHER,
-    INVENTORY_ROCKETS,
-    INVENTORY_GAUNTLET,
-    ENEMY_HORIZONTAL_DIST,
-    BOT_INVENTORY_SIZE,
-    best_fight_weapon
-}
-import from engine.formats.botconfig { WeightDice }
-import from games.botfiles { BotFiles, load_bot_character }
-import from games.arenas { load_bots }
-
 with entry {
     library = AssetLibrary(game="q3");
     library.open(game_directory("q3"));
@@ -29,7 +5,14 @@ with entry {
     items = files.item_config();
     weapons = files.weapon_names();
     randoms = files.random_strings();
-    print("items " + str(len(items)) + " weapons " + str(weapons) + " random strings " + str(len(randoms)));
+    print(
+        "items "
+            + str(len(items))
+            + " weapons "
+            + str(weapons)
+            + " random strings "
+            + str(len(randoms)),
+    );
     assert len(items) > 30 and weapons[5] == "Rocket Launcher";
     dice = WeightDice(state=7);
     for bot in load_bots(library) {
@@ -59,20 +42,43 @@ with entry {
             }
         }
         print(
-            bot.name + " fights with " + str(best_fight_weapon(mind.weapon_weights, mind.weapon_numbers, fresh))
-                + " armed " + str(near) + " far " + str(far) + " lightning beyond 768 " + str(beyond)
-                + " chat types " + str(len(mind.chats)) + " weights " + str(len(wants)) + " " + " ".join(wants[0:6])
+            bot.name
+                + " fights with "
+                + str(best_fight_weapon(mind.weapon_weights, mind.weapon_numbers, fresh))
+                + " armed "
+                + str(near)
+                + " far "
+                + str(far)
+                + " lightning beyond 768 "
+                + str(beyond)
+                + " chat types "
+                + str(len(mind.chats))
+                + " weights "
+                + str(len(wants))
+                + " "
+                + " ".join(wants[0:6]),
         );
         assert mind.weapon_numbers and mind.item_numbers and mind.chats;
-        # $evalint(W_LIGHTNING*0.1) truncates 0.1 to an integer first.
         assert beyond == 0.0;
     }
-    # rchat.c, syn.c and match.c, as every bot answers by them.
     files.read_replies();
     keys = sum([len(reply.keys) for reply in files.replies]);
     answers = sum([len(reply.messages) for reply in files.replies]);
-    print("reply chats " + str(len(files.replies)) + " keys " + str(keys) + " answers " + str(answers)
-        + " synonym lists " + str(len(files.synonyms)) + " match templates " + str(len(files.templates)));
-    assert len(files.replies) > 400 and answers > 2000 and len(files.synonyms) > 40 and len(files.templates) > 60;
+    print(
+        "reply chats "
+            + str(len(files.replies))
+            + " keys "
+            + str(keys)
+            + " answers "
+            + str(answers)
+            + " synonym lists "
+            + str(len(files.synonyms))
+            + " match templates "
+            + str(len(files.templates)),
+    );
+    assert len(files.replies) > 400
+        and answers > 2000
+        and len(files.synonyms) > 40
+        and len(files.templates) > 60;
     library.close();
 }

@@ -1,16 +1,4 @@
-"""Acceptance sweep: every map of every installed content pack loads through
-the game, runs two seconds of simulation with its monsters, movers and
-effects, and renders. Failures are reported per map rather than stopping the
-sweep. QP_SWEEP_GAMES limits it to some games (q1,q2,q3) and QP_SWEEP_PACKS to
-some packs (by id: q1,hipnotic,xatrix,...)."""
 import os;
-import from engine.core.app { App }
-import from engine.core.clock { Clock }
-import from engine.core.menu { LevelMenu }
-import from engine.render.renderer { Renderer }
-import from engine.world.world { World, Player }
-import from engine.world.combat { Opponent, HasOpponent }
-import from engine.assets.content { play_pack }
 
 with entry {
     only = os.getenv("QP_SWEEP_GAMES", "q1,q2,q3").split(",");
@@ -23,7 +11,7 @@ with entry {
         renderer=renderer,
         clock=Clock(),
         save_path=".jac/map-sweep-save.txt",
-        smoke=True
+        smoke=True,
     );
     failures: list[str] = [];
     total = 0;
@@ -59,12 +47,26 @@ with entry {
                         app.skip_time = True;
                         app.step();
                     }
-                    monsters = [enemy for enemy in [app.world->:HasOpponent:->][?:Opponent]];
+                    monsters = [enemy for enemy in [app.world ->:HasOpponent:->][?:Opponent]];
                     alive = len([enemy for enemy in monsters if enemy.health > 0]);
-                    renderer.screenshot(".jac/screenshots/sweep/" + label + "_" + name.replace("/", "_") + ".png");
-                    print("SWEEP OK", label, name, "faces", app.last_drawn, "opponents", len(monsters), "alive", alive);
+                    renderer.screenshot(
+                        ".jac/screenshots/sweep/" + label + "_" + name.replace("/", "_") + ".png"
+                    );
+                    print(
+                        "SWEEP OK",
+                        label,
+                        name,
+                        "faces",
+                        app.last_drawn,
+                        "opponents",
+                        len(monsters),
+                        "alive",
+                        alive,
+                    );
                 } except Exception as error {
-                    failures.append(label + "/" + name + ": " + type(error).__name__ + ": " + str(error));
+                    failures.append(
+                        label + "/" + name + ": " + type(error).__name__ + ": " + str(error)
+                    );
                     print("SWEEP FAIL", label, name, type(error).__name__, str(error));
                     app.menu.opened = False;
                 }

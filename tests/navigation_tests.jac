@@ -1,16 +1,6 @@
-import from engine.world.navigation { ground_route, walk_edge }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
+def nav_box(collision: CollisionMap, lo: Vec3, hi: Vec3);
 
-def nav_box(collision: CollisionMap, lo: Vec3, hi: Vec3) {
-    collision.add_box(lo, hi, Vec3(), Vec3(), Vec3());
-}
-
-def nav_floor() -> CollisionMap {
-    collision = CollisionMap();
-    nav_box(collision, Vec3(x=-500.0, y=-500.0, z=-40.0), Vec3(x=500.0, y=500.0));
-    return collision;
-}
+def nav_floor -> CollisionMap;
 
 test "ground routes detour around a wall instead of steering into it" {
     collision = nav_floor();
@@ -63,13 +53,11 @@ test "projected connections can climb several individually valid stair risers" {
         nav_box(
             collision,
             Vec3(x=8.0 + float(i) * 12.0, y=-100.0),
-            Vec3(x=100.0, y=100.0, z=float(i + 1) * 8.0)
+            Vec3(x=100.0, y=100.0, z=float(i + 1) * 8.0),
         );
     }
     start = Vec3(z=0.03125);
-    projected = walk_edge(
-        collision, start, Vec3(x=48.0, z=0.03125), match_height=False
-    );
+    projected = walk_edge(collision, start, Vec3(x=48.0, z=0.03125), match_height=False);
     assert projected is not None and projected.z > 32.0;
     assert walk_edge(collision, start, Vec3(x=48.0, z=0.03125)) is None;
     assert walk_edge(collision, start, Vec3(x=48.0, z=32.03125)) is not None;

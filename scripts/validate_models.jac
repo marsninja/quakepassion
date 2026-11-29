@@ -1,9 +1,4 @@
-"""Validate every installed Q2 MD2 and referenced PCX skin without a window."""
 import os;
-import from engine.assets.pak { open_pak, PakArchive }
-import from engine.world.level { asset }
-import from engine.formats.q2.model { parse_md2, parse_pcx }
-import from engine.formats.animated { pose }
 
 with entry {
     directory = os.getenv("HOME", "") + "/quake-assets/baseq2";

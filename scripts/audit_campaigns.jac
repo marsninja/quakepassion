@@ -1,7 +1,5 @@
-"""Inventory authored entities in installed maps without loading textures or models."""
 import os;
-import from engine.assets.library { AssetLibrary }
-import from engine.formats.bsp { i32_at, require_range, parse_entities }
+
 with entry {
     for game in ["q1", "q2", "q3"] {
         folder = "id1" if game == "q1" else ("baseq2" if game == "q2" else "baseq3");
@@ -42,7 +40,9 @@ with entry {
                     totals[kind] = totals.get(kind, 0) + 1;
                 }
                 hazards = classes.count("trigger_hurt");
-                if hazards { print("HAZARDS",game,name,hazards); }
+                if hazards {
+                    print("HAZARDS", game, name, hazards);
+                }
                 trains = classes.count("func_train");
                 if trains {
                     print("TRAINS", game, name, trains);

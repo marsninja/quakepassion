@@ -1,16 +1,9 @@
-import from engine.formats.bsp { Bsp, MapEntity, Model, Leaf }
-import from engine.world.spawns { active_entities }
-import from engine.world.level { Level, prepare_level }
-import from engine.world.world { World }
-import from engine.math.vec3 { Vec3 }
-import from engine.world.signals { Signal, HasSignal, SignalTick, progress_for }
-
 test "campaign difficulty applies to every entity and preserves authored input" {
     for game in ["q1", "q2"] {
         for kind in ["trigger_always", "monster_army", "item_health", "func_door"] {
             entities = [
                 MapEntity(fields={"classname": kind, "spawnflags": "1792"}),
-                MapEntity(fields={"classname": kind, "spawnflags": "2049"})
+                MapEntity(fields={"classname": kind, "spawnflags": "2049"}),
             ];
             active = active_entities(game, entities);
             assert len(active) == 1;
@@ -30,28 +23,19 @@ test "excluded startup triggers cannot award campaign secrets" {
             entities=[
                 MapEntity(fields={"classname": "worldspawn"}),
                 MapEntity(
-                    fields={
-                        "classname": "target_secret",
-                        "targetname": "t91",
-                        "spawnflags": "2048"
-                    }
+                    fields={"classname": "target_secret", "targetname": "t91", "spawnflags": "2048"}
                 ),
                 MapEntity(
-                    fields={
-                        "classname": "trigger_always",
-                        "target": "t91",
-                        "spawnflags": "1792"
-                    }
-                )
-            ]
-        )
+                    fields={"classname": "trigger_always", "target": "t91", "spawnflags": "1792"}
+                ),
+            ],
+        ),
     );
     prepare_level(world, level);
     world spawn SignalTick(dt=1.0);
     progress = progress_for(world);
     assert progress.total_secrets == 1 and progress.secrets == 0;
-    # The excluded trigger_always (entity 2) is never loaded.
-    for signal in [world->:HasSignal:->][?:Signal] {
+    for signal in [world ->:HasSignal:->][?:Signal] {
         assert 2 not in signal.entities;
     }
 }
@@ -68,9 +52,9 @@ test "local Q3 arena respects free-for-all and base-game exclusions" {
                 "gametype": "ffa team",
                 "notsingle": "1",
                 "notteam": "1",
-                "spawnflags": "512"
-            }
-        )
+                "spawnflags": "512",
+            },
+        ),
     ];
     active = active_entities("q3", entities);
     assert len(active) == 2;

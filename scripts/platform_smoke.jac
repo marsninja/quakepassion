@@ -1,14 +1,3 @@
-"""Desktop platform ride and Escape pause checks on Q1/Q2 asset maps."""
-import from engine.core.app { App }
-import from engine.core.clock { Clock }
-import from engine.core.menu { game_directory }
-import from engine.render.renderer { Renderer }
-import from engine.world.level { load_level }
-import from engine.world.world { World, Player }
-import from engine.world.doors { Door, HasDoor }
-import from engine.physics.collision { Sweep }
-import from engine.math.vec3 { Vec3 }
-
 with entry {
     renderer = Renderer();
     renderer.open_window();
@@ -18,7 +7,7 @@ with entry {
         level = load_level(world, game_directory(game), name, game);
         platforms = [
             mover
-            for mover in [world->:HasDoor:->][?:Door]
+            for mover in [world ->:HasDoor:->][?:Door]
             if mover.enabled and mover.kind == "platform" and mover.position == 0.0
         ];
         found = False;
@@ -31,7 +20,7 @@ with entry {
                     candidate = Vec3(
                         x=platform.bounds.mins.x + platform.bounds.size().x * x,
                         y=platform.bounds.mins.y + platform.bounds.size().y * y,
-                        z=platform.bounds.maxs.z + platform.rest.z + 24.03125
+                        z=platform.bounds.maxs.z + platform.rest.z + 24.03125,
                     );
                     if level.collision.trace(candidate, candidate).start_solid {
                         continue;
@@ -43,7 +32,8 @@ with entry {
                         );
                         if not probe.result.start_solid
                             and probe.result.fraction < 1.0
-                            and probe.result.normal.z >= 0.7 {
+                            and probe.result.normal.z >= 0.7
+                        {
                             origin = candidate;
                             chosen = i;
                             found = True;
@@ -66,12 +56,7 @@ with entry {
         platform = platforms[chosen];
         player = Player(pos=origin.add(Vec3(z=level.collision.eye_height)), pitch=-0.5);
         app = App(
-            world=world,
-            player=player,
-            renderer=renderer,
-            clock=Clock(),
-            level=level,
-            walking=True
+            world=world, player=player, renderer=renderer, clock=Clock(), level=level, walking=True
         );
         app.renderer.cvars.novis.assign("1");
         app.host.overlay.assign("0");
@@ -100,7 +85,7 @@ with entry {
         assert abs(player.pos.z - before - platform.travel.z) < 0.1;
         assert not level.collision.trace(
             player.pos.sub(Vec3(z=level.collision.eye_height)),
-            player.pos.sub(Vec3(z=level.collision.eye_height))
+            player.pos.sub(Vec3(z=level.collision.eye_height)),
         ).start_solid;
         for i in range(3) {
             app.render_frame();

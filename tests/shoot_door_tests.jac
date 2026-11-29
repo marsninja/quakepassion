@@ -1,18 +1,8 @@
-import from engine.world.doors { Door, DoorMember, HasDoor, load_doors }
-import from engine.world.trains { ShootMover, BlastMover }
-import from engine.world.signals { Signal, Targets }
-import from engine.world.world { Player, World }
-import from engine.world.combat { CombatState }
-import from engine.world.level { Level }
-import from engine.core.savegame { snapshot, restore }
-import from engine.math.vec3 { Vec3 }
-import from tests.door_support { DoorFixture, pair_fixture }
-
 test "campaign shot doors wait for damage and fire targets at the start of travel" {
     for game in ["q1", "q2"] {
         f = DoorFixture();
         f.setup(game, {"health": "20"});
-        door = [f.world->:HasDoor:->][?:Door][0];
+        door = [f.world ->:HasDoor:->][?:Door][0];
         sink = Signal();
         door.activation +>:Targets:+> sink;
         assert not door.automatic;
@@ -43,8 +33,8 @@ test "linked campaign doors accept either brush and preserve per-part damage" {
             entity.fields["health"] = "20";
         }
         load_doors(f.world, f.bsp, f.collision);
-        door = [f.world->:HasDoor:->][?:Door][0];
-        member = [door->:DoorMember:->][?:Door][0];
+        door = [f.world ->:HasDoor:->][?:Door][0];
+        member = [door ->:DoorMember:->][?:Door][0];
         f.world spawn ShootMover(model=2, amount=8);
         assert (door.health if game == "q1" else member.health) == 12;
         assert (member.health if game == "q1" else door.health) == 20;
@@ -74,20 +64,17 @@ test "explosions activate campaign doors but cannot shoot ordinary proximity doo
             radius=128.0,
             game="q2",
             collision=f.collision,
-            player=Player()
+            player=Player(),
         );
-        door = [f.world->:HasDoor:->][?:Door][0];
+        door = [f.world ->:HasDoor:->][?:Door][0];
         assert door.activation.pending == (1 if health > 0 else 0);
     }
 }
 
-
 test "a Q3 door at rest opens for any damage, and only at rest" {
-    # Think_SpawnNewDoorTrigger makes a door that opens by its own field
-    # shootable too; G_Damage uses a mover resting at its first position.
     f = DoorFixture();
     f.setup("q3");
-    door = [f.world->:HasDoor:->][?:Door][0];
+    door = [f.world ->:HasDoor:->][?:Door][0];
     assert door.automatic and door.max_health == 1;
     f.world spawn ShootMover(model=1, amount=1);
     assert door.activation.pending == 1;
@@ -104,15 +91,14 @@ test "a Q3 door at rest opens for any damage, and only at rest" {
     assert door.state == "closed";
     f.world spawn ShootMover(model=1, amount=1);
     assert door.activation.pending == 1;
-    # A targeted door is left to its target; one given health is shot only.
     named = DoorFixture();
     named.setup("q3", {"targetname": "far"});
-    held = [named.world->:HasDoor:->][?:Door][0];
+    held = [named.world ->:HasDoor:->][?:Door][0];
     named.world spawn ShootMover(model=1, amount=100);
     assert held.max_health == 0 and held.activation.pending == 0;
     shot = DoorFixture();
     shot.setup("q3", {"health": "50"});
-    target = [shot.world->:HasDoor:->][?:Door][0];
+    target = [shot.world ->:HasDoor:->][?:Door][0];
     assert not target.automatic;
     shot.tick(Vec3(x=60.0, z=24.0), 0.05);
     assert target.state == "closed";
@@ -121,9 +107,6 @@ test "a Q3 door at rest opens for any damage, and only at rest" {
 }
 
 test "Q3 splash reaches a door by the nearest point of its box" {
-    # 107 units from the door's side but 140 from its middle: inside a
-    # 120-unit blast only by G_RadiusDamage's measure, and for less than one
-    # point of damage, which G_Damage does not ask a mover about.
     for game in ["q2", "q3"] {
         f = DoorFixture();
         f.setup(game, {"health": "1"});
@@ -133,9 +116,9 @@ test "Q3 splash reaches a door by the nearest point of its box" {
             radius=120.0,
             game=game,
             collision=f.collision,
-            player=Player()
+            player=Player(),
         );
-        door = [f.world->:HasDoor:->][?:Door][0];
+        door = [f.world ->:HasDoor:->][?:Door][0];
         assert door.activation.pending == (1 if game == "q3" else 0);
     }
 }

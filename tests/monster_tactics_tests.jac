@@ -1,46 +1,6 @@
-import from games.enemies { enemy_rule }
-import from engine.world.world { World, Player }
-import from engine.world.combat {
-    CombatState,
-    CombatTick,
-    Opponent,
-    HasOpponent,
-    Mends,
-    Drops,
-    damage_opponent,
-    attack_chance
-}
-import from games.items { monster_drop }
-import from engine.world.gibs { GibRule }
-import from engine.world.pickups { Pickup, HasPickup }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
+def floored_map -> CollisionMap;
 
-def floored_map() -> CollisionMap {
-    collision = CollisionMap();
-    collision.add_box(
-        Vec3(x=-4000.0, y=-4000.0, z=-16.0),
-        Vec3(x=4000.0, y=4000.0, z=0.0),
-        Vec3(),
-        Vec3(),
-        Vec3()
-    );
-    return collision;
-}
-
-def tactics_monster(game: str, kind: str, pos: Vec3) -> Opponent {
-    rule = enemy_rule(game, kind, 0);
-    assert rule is not None;
-    return Opponent(
-        rule=rule,
-        kind=kind,
-        game=game,
-        pos=pos,
-        health=rule.health,
-        max_health=rule.health,
-        grounded=True
-    );
-}
+def tactics_monster(game: str, kind: str, pos: Vec3) -> Opponent;
 
 test "attack chances fall with range as Q1 CheckAttack and Q2 M_CheckAttack roll them" {
     grunt = tactics_monster("q1", "monster_army", Vec3());
@@ -90,8 +50,6 @@ test "monsters keep running at the player between attacks" {
             }
             attacking = enemy.attack_clock >= 0.0;
         }
-        # Ten seconds: it runs at the player between its shots (movetogoal)
-        # rather than standing to fire.
         assert travelled > 250.0;
         assert attacks >= 1 and attacks <= 8;
     }
@@ -103,7 +61,6 @@ test "a hit from the player's rockets or nails wakes a monster and turns it on t
     damage_opponent(grunt, 5, attacker=player, means="splash");
     assert grunt.alert > 0.0 and grunt.sighted;
     assert grunt.last_seen.x == 300.0;
-    # A newly woken Q1 monster waits a moment before firing (HuntTarget).
     assert grunt.attack_wait >= 1.0;
     rival = tactics_monster("q1", "monster_ogre", Vec3(x=-200.0));
     fighter = tactics_monster("q1", "monster_knight", Vec3(x=50.0));
@@ -116,13 +73,8 @@ test "a hit from the player's rockets or nails wakes a monster and turns it on t
 test "a Q1 monster that has found the player keeps hunting after losing sight" {
     world = World();
     collision = floored_map();
-    # A wall between them hides the player.
     collision.add_box(
-        Vec3(x=150.0, y=-40.0, z=-100.0),
-        Vec3(x=160.0, y=40.0, z=100.0),
-        Vec3(),
-        Vec3(),
-        Vec3()
+        Vec3(x=150.0, y=-40.0, z=-100.0), Vec3(x=160.0, y=40.0, z=100.0), Vec3(), Vec3(), Vec3()
     );
     state = CombatState(game="q1");
     player = Player(pos=Vec3(x=400.0, z=22.0));
@@ -159,8 +111,7 @@ test "a Q2 medic runs to a corpse and raises it with its cable" {
     }
     assert corpse.health == corpse.rule.health;
     assert corpse.revived;
-    assert not [medic->:Mends:->];
-    # The cable reaches 256 units at most.
+    assert not [medic ->:Mends:->];
     assert medic.pos.sub(corpse.pos).length() < 260.0;
 }
 
@@ -169,7 +120,6 @@ test "dead monsters drop what they carry where they fall" {
     assert grunt_pack is not None and grunt_pack.grants == {"shells": 5};
     ogre_pack = monster_drop("q1", "monster_ogre", {});
     assert ogre_pack is not None and ogre_pack.grants == {"rockets": 2};
-    # BackpackTouch: "You get " and each kind of ammunition it holds.
     assert grunt_pack is not None and grunt_pack.message == "You get 5 shells";
     assert ogre_pack is not None and ogre_pack.message == "You get 2 rockets";
     assert monster_drop("q1", "monster_knight", {}) is None;
@@ -188,7 +138,6 @@ test "dead monsters drop what they carry where they fall" {
     world spawn CombatTick(player=player, collision=collision, state=state, dt=1.0 / 60.0);
     assert not backpack.active;
     damage_opponent(grunt, 1000, attacker=player);
-    # army_die3 / army_cdie3 call DropBackpack: the third frame of the death.
     assert grunt.death_variant > 0;
     for tick in range(11) {
         world spawn CombatTick(player=player, collision=collision, state=state, dt=1.0 / 60.0);
@@ -199,8 +148,7 @@ test "dead monsters drop what they carry where they fall" {
     }
     assert backpack.active and backpack.released;
     assert abs(backpack.pos.z) < 0.5 and abs(backpack.pos.x - grunt.pos.x) < 0.5;
-    assert not [grunt->:Drops:->];
-    # A grunt that gibs plays no death frames and so drops nothing.
+    assert not [grunt ->:Drops:->];
     burst_grunt = tactics_monster("q1", "monster_army", Vec3(x=300.0, z=22.0));
     burst_grunt.gib_rule = GibRule(threshold=-36);
     world +>:HasOpponent:+> burst_grunt;
@@ -213,7 +161,6 @@ test "dead monsters drop what they carry where they fall" {
         world spawn CombatTick(player=player, collision=collision, state=state, dt=1.0 / 60.0);
     }
     assert not spare.active;
-    # Q2 monster_death_use drops the item as the monster is killed.
     q2_state = CombatState(game="q2");
     soldier = tactics_monster("q2", "monster_soldier", Vec3(x=500.0, z=22.0));
     world +>:HasOpponent:+> soldier;

@@ -1,25 +1,4 @@
-import from engine.math.vec3 { Vec3 }
-import from engine.physics.collision { CollisionMap }
-import from engine.level.graph { LevelGraph, Place, Move, graph_text, graph_from_text, graph_places, graph_gates, graph_openers, graph_things, opener_places }
-import from engine.level.prove { prove, prove_level, prune_traps }
-import from engine.level.solve { Solver, MoveStep }
-import from engine.level.budget { budget_route, start_kit }
-import from games.passion.transform { copy_graph, turned, turn_graph, move_tokens }
-import from games.passion.random { stream_for }
-import from tests.level_graph_support { row_graph, place_of, side_place, fall_to, add_gate, add_opener, add_thing }
-
-"""A row of six with a gold key at 2 for the door at 4, a secret at 3's
-side opened by a button shot from 1 to 3, and a soldier at 5."""
-def keyed_row -> LevelGraph {
-    atlas = row_graph(6);
-    add_opener(atlas, "pickup", "key_gold", [place_of(atlas, 2)], "key_gold");
-    add_gate(atlas, 7, ["key_gold"], [place_of(atlas, 4)]);
-    secret = side_place(atlas, 9, place_of(atlas, 3));
-    add_gate(atlas, 8, ["open:8"], [secret]);
-    add_opener(atlas, "shoot", "open:8", [place_of(atlas, 1), place_of(atlas, 2), place_of(atlas, 3)], "button");
-    add_thing(atlas, "monster_army", place_of(atlas, 5));
-    return atlas;
-}
+def keyed_row -> LevelGraph;
 
 test "a level graph read back from its text is the same graph" {
     atlas = keyed_row();
@@ -50,7 +29,7 @@ test "a search run a state at a time makes the plan one run whole does" {
     }
     assert runs > 1;
     assert whole.found and job.plan.found;
-    routes = [[step.to for step in plan.steps() if isinstance(step, MoveStep)] for plan in [whole, job.plan]];
+    routes = [[step.to for step in plan.steps()[?:MoveStep]] for plan in [whole, job.plan]];
     assert routes[0] == routes[1];
     assert len(routes[0]) > 0;
 }
@@ -58,7 +37,6 @@ test "a search run a state at a time makes the plan one run whole does" {
 test "a pit fallen into is a softlock, and pruning takes it out" {
     atlas = row_graph(4);
     pit = side_place(atlas, 9, place_of(atlas, 2));
-    # The pit is entered only by a drop and left by nothing.
     pit del --> place_of(atlas, 2);
     place_of(atlas, 2) del --> pit;
     fall_to(place_of(atlas, 2), pit);
@@ -109,7 +87,6 @@ test "the budget fights what the route meets and pays for more foes" {
     heavy = budget_route(many, route, CollisionMap(), start_kit("q1"));
     assert light.fights == 1 and heavy.fights == 12;
     assert heavy.lowest < light.lowest and light.lowest <= 100.0;
-    # Out of shells, the rest are fought with the axe.
     assert heavy.melee > 0 and light.melee == 0;
 }
 
@@ -148,8 +125,6 @@ test "a moved key still comes before its door, or stays where it was" {
         moved = move_tokens(atlas, stream_for(seed, "tokens"));
         areas = [place.area for place in opener_places(key)];
         assert len(areas) == 1;
-        # Places past the door (4 and on) would strand the key: a move
-        # there is undone.
         assert areas[0] in ([1, 3] if moved == 1 else [2]);
         proof = prove(atlas);
         assert proof.finishes and proof.softlocks == 0;

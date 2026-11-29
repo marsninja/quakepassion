@@ -1,6 +1,3 @@
-"""The studio's small tools: a material replaced, snapping, lining up, face
-picks spread, glue and counts. Declarations live in studio.jac."""
-
 impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
     name = args[0];
     ui = self.ui;
@@ -11,7 +8,11 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         }
         count = scene.replace_material(args[1], args[2], len(args) > 3 and args[3] == "all");
         self.materials_changed += 1;
-        self.say("Replaced " + args[1] + " on " + str(count) + " sides" if count else "Nothing there has " + args[1]);
+        self.say(
+            "Replaced " + args[1] + " on " + str(count) + " sides"
+                if count
+                else "Nothing there has " + args[1],
+        );
         return True;
     }
     if name == "ed_snap" {
@@ -27,14 +28,26 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
             }
         }
         if whole {
-            # The whole map forced onto the grid: what would fall flat is left, and counted.
             astray = scene.off_grid(size);
             mended = scene.snap_selection(size, True);
             left = scene.off_grid(size);
-            print("studio: snapped all grid=" + str(int(size)) + " off=" + str(astray) + " moved=" + str(mended) + " left=" + str(left));
+            print(
+                "studio: snapped all grid="
+                    + str(int(size))
+                    + " off="
+                    + str(astray)
+                    + " moved="
+                    + str(mended)
+                    + " left="
+                    + str(left),
+            );
             self.say(
-                "Everything is on the grid" if astray == 0
-                else "Put " + str(mended) + " things on the grid" + (", and left " + str(left) + " that would fall flat" if left > 0 else "")
+                "Everything is on the grid"
+                    if astray == 0
+                    else "Put "
+                        + str(mended)
+                        + " things on the grid"
+                        + (", and left " + str(left) + " that would fall flat" if left > 0 else ""),
             );
             return True;
         }
@@ -43,18 +56,26 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if name == "ed_align" {
-        if len(args) < 3 or args[1] not in ["x", "y", "z"] or args[2] not in ["low", "high", "middle"] {
+        if len(args) < 3
+            or args[1] not in ["x", "y", "z"]
+            or args[2] not in ["low", "high", "middle"]
+        {
             self.say("ed_align <x|y|z> <low|high|middle> [to <set>]");
             return True;
         }
         axis = 0 if args[1] == "x" else (1 if args[1] == "y" else 2);
         if len(args) > 4 and args[3] == "to" {
-            # Against a kept set: its low side, high side or middle, where it stands.
             mark = scene.set_mark(args[4], axis, args[2]);
             if mark is None {
-                self.say("No set called " + args[4] + " holds anything (ed_keep <name> keeps the selection as one)");
+                self.say(
+                    "No set called "
+                        + args[4]
+                        + " holds anything (ed_keep <name> keeps the selection as one)",
+                );
             } elif not scene.align_selection(axis, args[2], mark) {
-                self.say("Select the brushes to line up with " + args[4] + " (they may be there already)");
+                self.say(
+                    "Select the brushes to line up with " + args[4] + " (they may be there already)"
+                );
             } else {
                 self.say("Lined up with " + args[4] + " along " + args[1]);
             }
@@ -117,11 +138,14 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         for (place, called) in enumerate(self.tag_names) {
             print("studio: tag " + str(place + 1) + " " + called);
         }
-        self.say(str(len(self.tag_names)) + " faces tagged: " + ", ".join(self.tag_names) if len(self.tag_names) > 0 else "No face is tagged");
+        self.say(
+            str(len(self.tag_names)) + " faces tagged: " + ", ".join(self.tag_names)
+                if len(self.tag_names) > 0
+                else "No face is tagged",
+        );
         return True;
     }
     if name == "ed_tag" and len(args) > 1 and args[1] == "add" and self.tagged is not None {
-        # More faces beside the first: brushes are glued against the nearest of them.
         added = 0;
         for face in scene.faces() {
             called = "face " + str(face.side) + " of brush #" + str(face.solid.serial);
@@ -131,7 +155,11 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
                 added += 1;
             }
         }
-        self.say(str(len(self.tag_names)) + " faces tagged" if added else "Pick faces that are not tagged yet");
+        self.say(
+            str(len(self.tag_names)) + " faces tagged"
+                if added
+                else "Pick faces that are not tagged yet",
+        );
         return True;
     }
     if name == "ed_tag" {
@@ -142,7 +170,10 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         }
         self.tagged = picks[0].solid.sides[picks[0].side].plane;
         self.tagged_side = picks[0].solid.sides[picks[0].side];
-        self.tagged_words = "face " + str(picks[0].side) + " of brush #" + str(picks[0].solid.serial);
+        self.tagged_words = "face "
+            + str(picks[0].side)
+            + " of brush #"
+            + str(picks[0].solid.serial);
         self.tagged_solid = picks[0].solid;
         self.tagged_index = picks[0].side;
         self.tag_planes = [picks[0].solid.sides[picks[0].side].plane];
@@ -158,7 +189,6 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         }
         against: Plane3 = first_tag;
         if len(self.tag_planes) > 1 {
-            # Of several tagged faces, the one whose plane what is to be glued stands nearest.
             near = scene.selection_middle();
             if near is None and len(scene.faces()) > 0 {
                 reach = scene.faces()[0].solid.bounds();
@@ -179,18 +209,30 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         }
         if len(args) > 1 and args[1] == "face" {
             if not scene.glue_face(against) {
-                self.say("Pick one face to put in the plane of " + self.tagged_words + " (or it is there, or nothing would be left)");
+                self.say(
+                    "Pick one face to put in the plane of "
+                        + self.tagged_words
+                        + " (or it is there, or nothing would be left)",
+                );
             }
             return True;
         }
         if not scene.glue_selection(against) {
-            self.say("Select the brushes to glue against " + self.tagged_words + " (or they are there already)");
+            self.say(
+                "Select the brushes to glue against "
+                    + self.tagged_words
+                    + " (or they are there already)",
+            );
         }
         return True;
     }
     if name == "ed_step" {
         way = args[1] if len(args) > 1 else "next";
-        members = [item for item in scene.items() if item.classname() != "worldspawn" and not item.hidden];
+        members = [
+            item
+            for item in scene.items()
+            if item.classname() != "worldspawn" and not item.hidden
+        ];
         if len(members) == 0 {
             self.say("There are no entities to step through");
             return True;
@@ -215,16 +257,21 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         word = args[1] if len(args) > 1 else "";
         self.frozen = (not self.frozen) if word not in ["on", "off"] else word == "on";
         self.say(
-            "The selection is frozen: clicks in the level leave it alone" if self.frozen else "Clicks select again"
+            "The selection is frozen: clicks in the level leave it alone"
+                if self.frozen
+                else "Clicks select again",
         );
         return True;
     }
     if name == "ed_matfind" {
-        # Materials by name across every game's groups, shown as a shelf of their own.
         wanted_words = " ".join(args[1:]).strip().lower();
         stock_now = self.archive;
         if not wanted_words or stock_now is None {
-            self.say("ed_matfind <text>: every material, of any game, whose name holds the text" if stock_now is not None else "No game archives were found");
+            self.say(
+                "ed_matfind <text>: every material, of any game, whose name holds the text"
+                    if stock_now is not None
+                    else "No game archives were found",
+            );
             return True;
         }
         matched: list[str] = [];
@@ -242,12 +289,25 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         }
         self.found_materials = sorted(matched)[:400];
         self.found_words = wanted_words;
-        print("studio: matfind " + wanted_words.replace(" ", "_") + " found=" + str(len(matched)) + " " + " ".join(self.found_materials[:6]));
+        print(
+            "studio: matfind "
+                + wanted_words.replace(" ", "_")
+                + " found="
+                + str(len(matched))
+                + " "
+                + " ".join(self.found_materials[:6]),
+        );
         if len(matched) > 0 {
             self.shelf = "found";
         }
         self.materials_changed += 1;
-        self.say(str(len(matched)) + " materials hold \"" + wanted_words + "\"" + (": shown in the Materials tab" if len(matched) > 0 else ""));
+        self.say(
+            str(len(matched))
+                + " materials hold \""
+                + wanted_words
+                + "\""
+                + (": shown in the Materials tab" if len(matched) > 0 else ""),
+        );
         return True;
     }
     if name == "ed_assetfind" {
@@ -256,7 +316,6 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if name == "ed_stats" and len(args) > 1 {
-        # The materials it uses, a name a line, for another tool to read.
         used: list[str] = [];
         for brush in scene.solids() {
             for side in brush.sides {
@@ -279,7 +338,14 @@ impl Studio.utility_command(scene: Scene, args: list[str]) -> bool {
         rows: list[TreeRow] = [];
         for line in scene.statistics() {
             print("studio: stat " + line.strip());
-            rows.append(TreeRow(key="none", text=line.strip(), depth=1 if line.startswith("  ") else 0, tone="dim"));
+            rows.append(
+                TreeRow(
+                    key="none",
+                    text=line.strip(),
+                    depth=1 if line.startswith("  ") else 0,
+                    tone="dim",
+                ),
+            );
         }
         if ui is not None {
             ui.checks.rows = rows;

@@ -1,10 +1,4 @@
-"""Original-map loading, event scheduling, and persistence acceptance."""
 import os;
-import from engine.world.level { load_level }
-import from engine.world.world { World, Player }
-import from engine.world.signals { Signal, HasSignal, SignalTick, Fire }
-import from engine.world.combat { CombatState }
-import from engine.core.savegame { snapshot, restore }
 
 with entry {
     for game in ["q1", "q2", "q3"] {
@@ -17,7 +11,7 @@ with entry {
             level = load_level(
                 world, os.getenv("HOME", "") + "/quake-assets/" + folder, name, game
             );
-            signals = [world->:HasSignal:->][?:Signal];
+            signals = [world ->:HasSignal:->][?:Signal];
             scheduled = 0;
             for signal in signals {
                 if signal.enabled and signal.delay > 0.0 and signal.relay {
@@ -43,7 +37,7 @@ with entry {
                 len(signals),
                 "signals",
                 scheduled,
-                "delayed relays activated"
+                "delayed relays activated",
             );
         }
     }

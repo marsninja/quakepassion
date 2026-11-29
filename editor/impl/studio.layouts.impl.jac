@@ -1,6 +1,3 @@
-"""How the level views share the room, which side each side panel is on, and
-layouts kept by name. Declarations live in studio.jac."""
-
 impl Studio.apply_split {
     if len(self.ports) < 4 {
         return;
@@ -44,12 +41,11 @@ impl Studio.place_sides {
     }
     panels = {"tabs": ui.left, "inspector": ui.right};
     places = {"tabs": self.dock_tabs, "inspector": self.dock_inspector};
-    # Each panel taken from wherever it was: a column, a floating window, the body.
     for name in ["tabs", "inspector"] {
         held = panels[name];
         holder = held.parent();
         if holder is not None {
-            holder del->:Child:-> held;
+            holder del ->:Child:-> held;
         }
         casing = self.dock_windows.get(name);
         if casing is not None and places[name] != "float" {
@@ -71,8 +67,9 @@ impl Studio.place_sides {
             held_side.size = self.dock_widths.get(names[0], 300);
             held_side.grow = 0;
         } else {
-            # Both on one side: one over the other in a column as wide as the wider.
-            column = Box(size=max(self.dock_widths.get("tabs", 280), self.dock_widths.get("inspector", 320)));
+            column = Box(
+                size=max(self.dock_widths.get("tabs", 280), self.dock_widths.get("inspector", 320))
+            );
             for name in names {
                 panels[name].size = 0;
                 panels[name].grow = 1;
@@ -93,7 +90,6 @@ impl Studio.place_sides {
         ui.body.adopt(ui.center);
     }
     if len(lefts) == 0 {
-        # Nothing on the left: the views first.
         kids = ui.body.kids();
         ui.body.clear();
         ui.body.adopt(ui.center);
@@ -111,12 +107,16 @@ impl Studio.place_sides {
         casing = self.dock_windows.get(name);
         if casing is None {
             casing = Floater(
-                title="Scene" if name == "tabs" else "Inspector", command="ed_dock " + name + (" left" if name == "tabs" else " right"),
-                least_wide=200, least_tall=200
+                title="Scene" if name == "tabs" else "Inspector",
+                command="ed_dock " + name + (" left" if name == "tabs" else " right"),
+                least_wide=200,
+                least_tall=200,
             );
             casing.area = Rect(
-                x=stage.width // 2 - 160 + (0 if name == "tabs" else 40), y=90 + (0 if name == "tabs" else 40), w=320,
-                h=max(240, stage.height - 220)
+                x=stage.width // 2 - 160 + (0 if name == "tabs" else 40),
+                y=90 + (0 if name == "tabs" else 40),
+                w=320,
+                h=max(240, stage.height - 220),
             );
             casing.settle(stage);
             stage.open(casing);
@@ -129,8 +129,17 @@ impl Studio.place_sides {
 }
 
 impl Studio.layout_words -> str {
-    return ("4b" if self.layout == 5 else str(self.layout)) + " " + str(self.split_x) + " " + str(self.split_y) + " "
-        + ("right" if self.sides_swapped else "left") + " " + ("on" if self.log_panel else "off") + " " + str(self.log_rows);
+    return ("4b" if self.layout == 5 else str(self.layout))
+        + " "
+        + str(self.split_x)
+        + " "
+        + str(self.split_y)
+        + " "
+        + ("right" if self.sides_swapped else "left")
+        + " "
+        + ("on" if self.log_panel else "off")
+        + " "
+        + str(self.log_rows);
 }
 
 impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
@@ -151,7 +160,13 @@ impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
             }
         } else {
             print("studio: split x=" + str(self.split_x) + " y=" + str(self.split_y));
-            self.say("ed_split [x|y] <percent> | even: the left views have " + str(self.split_x) + " of the width, the upper " + str(self.split_y) + " of the height");
+            self.say(
+                "ed_split [x|y] <percent> | even: the left views have "
+                    + str(self.split_x)
+                    + " of the width, the upper "
+                    + str(self.split_y)
+                    + " of the height",
+            );
             return True;
         }
         if self.split_x * 1000 + self.split_y != was {
@@ -163,18 +178,28 @@ impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_dock" {
         panel = args[1] if len(args) > 1 else "";
         place = args[2] if len(args) > 2 else "";
-        if place == "at" and len(args) > 4 and args[3].lstrip("-").isdigit() and args[4].lstrip("-").isdigit() {
-            # Where the panel's grip was let go: near an edge it docks there, else it floats.
+        if place == "at"
+            and len(args) > 4
+            and args[3].lstrip("-").isdigit()
+            and args[4].lstrip("-").isdigit()
+        {
             stage_now = self.stage;
             place = dock_place(int(args[3]), stage_now.width if stage_now is not None else 1280);
         }
         if panel not in ["tabs", "inspector"] or place not in ["left", "right", "float"] {
-            self.say("ed_dock <tabs|inspector> <left|right|float>: where a side panel is docked, or that it floats");
+            self.say(
+                "ed_dock <tabs|inspector> <left|right|float>: where a side panel is docked, or "
+                "that it floats",
+            );
             return True;
         }
-        # Its width as docked, kept for when it is docked again.
-        held = self.ui.left if panel == "tabs" and self.ui is not None else (self.ui.right if self.ui is not None else None);
-        if held is not None and held.size > 0 and (self.dock_tabs if panel == "tabs" else self.dock_inspector) != "float" {
+        held = self.ui.left
+            if panel == "tabs" and self.ui is not None
+            else (self.ui.right if self.ui is not None else None);
+        if held is not None
+            and held.size > 0
+            and (self.dock_tabs if panel == "tabs" else self.dock_inspector) != "float"
+        {
             self.dock_widths[panel] = held.size;
         }
         if panel == "tabs" {
@@ -186,7 +211,12 @@ impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
         self.keep_settings();
         print("studio: dock tabs=" + self.dock_tabs + " inspector=" + self.dock_inspector);
         self.say(
-            ("The scene panel" if panel == "tabs" else "The inspector") + (" floats in a window of its own" if place == "float" else " is docked on the " + place)
+            ("The scene panel" if panel == "tabs" else "The inspector")
+                + (
+                    " floats in a window of its own"
+                        if place == "float"
+                        else " is docked on the " + place
+                ),
         );
         return True;
     }
@@ -203,11 +233,19 @@ impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
             self.dock_inspector = "left" if wanted else "right";
             self.place_sides();
             self.keep_settings();
-            self.say("The scene list is on the " + ("right" if wanted else "left") + ", the inspector on the " + ("left" if wanted else "right"));
+            self.say(
+                "The scene list is on the "
+                    + ("right" if wanted else "left")
+                    + ", the inspector on the "
+                    + ("left" if wanted else "right"),
+            );
         }
         return True;
     }
-    if name != "ed_layout" or len(args) < 2 or args[1] not in ["save", "load", "drop", "list", "keep"] {
+    if name != "ed_layout"
+        or len(args) < 2
+        or args[1] not in ["save", "load", "drop", "list", "keep"]
+    {
         return False;
     }
     how = args[1];
@@ -218,8 +256,9 @@ impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
         }
         print("studio: layouts " + str(len(self.kept_layouts)));
         self.say(
-            "Layouts kept: " + ", ".join(sorted(self.kept_layouts.keys())) if len(self.kept_layouts) > 0
-            else "No layout is kept: ed_layout save <name> keeps this one"
+            "Layouts kept: " + ", ".join(sorted(self.kept_layouts.keys()))
+                if len(self.kept_layouts) > 0
+                else "No layout is kept: ed_layout save <name> keeps this one",
         );
         return True;
     }
@@ -228,7 +267,6 @@ impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if how == "keep" {
-        # As the settings have it: the name and the words that set it.
         if len(args) >= 9 {
             self.kept_layouts[called] = " ".join(args[3:9]);
         }
@@ -262,7 +300,9 @@ impl Studio.layouts_command(scene: Scene, args: list[str]) -> bool {
         self.split_x = max(10, min(90, int(words[1])));
         self.split_y = max(10, min(90, int(words[2])));
     }
-    self.arrange_views(5 if words[0] == "4b" else (int(words[0]) if words[0] in ["2", "3", "4"] else 1));
+    self.arrange_views(
+        5 if words[0] == "4b" else (int(words[0]) if words[0] in ["2", "3", "4"] else 1)
+    );
     if (words[3] == "right") != self.sides_swapped {
         self.sides_swapped = words[3] == "right";
         self.dock_tabs = "right" if self.sides_swapped else "left";

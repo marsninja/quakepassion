@@ -1,6 +1,3 @@
-"""A model's bones: made, jointed, given points to carry, posed, spread
-between frames and kept as text. Declarations live in document.jac."""
-
 def:priv rig_number(value: float) -> str {
     return str(int(value)) if value == float(int(value)) else str(round(value, 4));
 }
@@ -19,12 +16,12 @@ impl ModelDoc.bone(name: str) -> Bone | None {
 }
 
 impl ModelDoc.bone_parent(bone: Bone) -> Bone | None {
-    above = [bone<-:Jointed:<-][?:Bone];
+    above = [bone <-:Jointed:<-][?:Bone];
     return above[0] if len(above) > 0 else None;
 }
 
 impl ModelDoc.bone_children(bone: Bone) -> list[Bone] {
-    return [bone->:Jointed:->][?:Bone];
+    return [bone ->:Jointed:->][?:Bone];
 }
 
 impl ModelDoc.add_bone(name: str, head: Vec3, tail: Vec3, parent: str = "") -> Bone | None {
@@ -58,7 +55,6 @@ impl ModelDoc.continue_bone(parent: str, name: str, tail: Vec3) -> Bone | None {
     if made is None {
         return None;
     }
-    # It starts, at every frame, where the bone it carries on from ends there.
     first_end = above.tails[0];
     for index in range(len(made.heads)) {
         if index < len(above.tails) {
@@ -76,21 +72,21 @@ impl ModelDoc.drop_bone(name: str) -> bool {
     }
     above = self.bone_parent(gone);
     for child in self.bone_children(gone) {
-        gone del->:Jointed:-> child;
+        gone del ->:Jointed:-> child;
         if above is not None {
             above +>:Jointed:+> child;
         }
     }
     if above is not None {
-        above del->:Jointed:-> gone;
+        above del ->:Jointed:-> gone;
     }
-    for held in [gone->:Holds:->][?:Grip] {
-        for part in [held->:GripOf:->][?:Part] {
-            held del->:GripOf:-> part;
+    for held in [gone ->:Holds:->][?:Grip] {
+        for part in [held ->:GripOf:->][?:Part] {
+            held del ->:GripOf:-> part;
         }
-        gone del->:Holds:-> held;
+        gone del ->:Holds:-> held;
     }
-    self del->:HasBone:-> gone;
+    self del ->:HasBone:-> gone;
     self.dirty = True;
     self.revision += 1;
     return True;
@@ -126,8 +122,8 @@ impl ModelDoc.tint_bone(name: str, tint: int) -> bool {
 }
 
 impl ModelDoc.grip(bone: Bone, part: Part, make: bool = False) -> Grip | None {
-    for held in [bone->:Holds:->][?:Grip] {
-        for of_part in [held->:GripOf:->][?:Part] {
+    for held in [bone ->:Holds:->][?:Grip] {
+        for of_part in [held ->:GripOf:->][?:Part] {
             if of_part is part {
                 return held;
             }
@@ -161,7 +157,6 @@ impl ModelDoc.hold_points(name: str, points: list[int], weight: float = 1.0) -> 
     fresh = grip_with(taken.points, taken.weights, wanted, share);
     taken.points = fresh[0];
     taken.weights = fresh[1];
-    # What the other bones carry of these points fits in what is left of one whole.
     others: list[Grip] = [];
     for other in self.bones() {
         if other is taker {
@@ -282,10 +277,15 @@ impl ModelDoc.point_tints(part: Part, plain: int = 0x9a9a9a) -> list[int] {
 }
 
 impl ModelDoc.rig_states -> list[BoneState] {
-    return [BoneState(bone=held, heads=list(held.heads), tails=list(held.tails)) for held in self.bones()];
+    return [
+        BoneState(bone=held, heads=list(held.heads), tails=list(held.tails))
+        for held in self.bones()
+    ];
 }
 
-impl ModelDoc.keep_pose(label: str, parts_before: list[PartState], bones_before: list[BoneState]) -> bool {
+impl ModelDoc.keep_pose(
+    label: str, parts_before: list[PartState], bones_before: list[BoneState]
+) -> bool {
     held = self.parts();
     steps: list[ModelStep] = [];
     for (index, part) in enumerate(held) {
@@ -300,7 +300,9 @@ impl ModelDoc.keep_pose(label: str, parts_before: list[PartState], bones_before:
     bones_after = self.rig_states();
     moved = False;
     for (index, kept) in enumerate(bones_before) {
-        if index < len(bones_after) and (kept.heads != bones_after[index].heads or kept.tails != bones_after[index].tails) {
+        if index < len(bones_after)
+            and (kept.heads != bones_after[index].heads or kept.tails != bones_after[index].tails)
+        {
             moved = True;
         }
     }
@@ -308,7 +310,6 @@ impl ModelDoc.keep_pose(label: str, parts_before: list[PartState], bones_before:
         return False;
     }
     if len(steps) == 0 and len(held) > 0 {
-        # Only bones moved: the step still names a part, which it leaves as it is.
         same = self.state(held[0]);
         steps.append(ModelStep(label=label, part=held[0], before=same, after=same));
     }
@@ -331,7 +332,11 @@ impl ModelDoc.keep_pose(label: str, parts_before: list[PartState], bones_before:
 
 impl ModelDoc.swing_bone(name: str, axis: Vec3, degrees: float) -> bool {
     turned = self.bone(name);
-    if turned is None or degrees == 0.0 or axis.length() < 0.000001 or self.frame >= len(turned.heads) {
+    if turned is None
+        or degrees == 0.0
+        or axis.length() < 0.000001
+        or self.frame >= len(turned.heads)
+    {
         return False;
     }
     parts_before = [self.state(part) for part in self.parts()];
@@ -343,9 +348,18 @@ impl ModelDoc.swing_bone(name: str, axis: Vec3, degrees: float) -> bool {
         if self.frame >= len(stood) {
             continue;
         }
-        held = [index for index in range(len(tool.shares[place])) if tool.shares[place][index] > 0.0];
+        held = [
+            index
+            for index in range(len(tool.shares[place]))
+            if tool.shares[place][index] > 0.0
+        ];
         stood[self.frame].points = points_swung(
-            stood[self.frame].points, held, [tool.shares[place][index] for index in held], tool.pivot, axis, degrees
+            stood[self.frame].points,
+            held,
+            [tool.shares[place][index] for index in held],
+            tool.pivot,
+            axis,
+            degrees,
         );
     }
     return self.keep_pose("Turn bone", parts_before, bones_before);
@@ -365,7 +379,11 @@ impl ModelDoc.shift_bone(name: str, delta: Vec3) -> bool {
         if self.frame >= len(stood) {
             continue;
         }
-        held = [index for index in range(len(tool.shares[place])) if tool.shares[place][index] > 0.0];
+        held = [
+            index
+            for index in range(len(tool.shares[place]))
+            if tool.shares[place][index] > 0.0
+        ];
         stood[self.frame].points = points_carried(
             stood[self.frame].points, held, [tool.shares[place][index] for index in held], delta
         );
@@ -388,9 +406,10 @@ impl ModelDoc.spread_frames(first: int, last: int) -> bool {
         }
     }
     for held in self.bones() {
-        # A bone's two ends go as two points do.
         if len(held.heads) == count and len(held.tails) == count {
-            ends = frames_spread([[held.heads[index], held.tails[index]] for index in range(count)], first, last);
+            ends = frames_spread(
+                [[held.heads[index], held.tails[index]] for index in range(count)], first, last
+            );
             held.heads = [pair[0] for pair in ends];
             held.tails = [pair[1] for pair in ends];
         }
@@ -399,19 +418,37 @@ impl ModelDoc.spread_frames(first: int, last: int) -> bool {
 }
 
 impl ModelDoc.rig_text -> str {
-    lines = ["// The bones of a model: each bone, where its ends are at each frame, and what it carries of each part."];
+    lines = [
+        "// The bones of a model: each bone, where its ends are at each frame, and what it carries "
+        "of each part.",
+    ];
     held_parts = self.parts();
     for (number, part) in enumerate(held_parts) {
         if len(part.tints) > 0 {
-            # The colours its points were given, in the points' order.
-            lines.append("colours " + str(number) + " " + " ".join([tint_word(tint) for tint in part.tints]));
+            lines.append(
+                "colours " + str(number) + " " + " ".join([tint_word(tint) for tint in part.tints])
+            );
         }
     }
     for held in self.bones() {
         above = self.bone_parent(held);
-        lines.append("bone " + held.name + " " + (above.name if above is not None else "-") + " " + str(held.tint));
+        lines.append(
+            "bone "
+                + held.name
+                + " "
+                + (above.name if above is not None else "-")
+                + " "
+                + str(held.tint),
+        );
         for index in range(min(len(held.heads), len(held.tails))) {
-            lines.append("at " + str(index) + " " + rig_spot(held.heads[index]) + " " + rig_spot(held.tails[index]));
+            lines.append(
+                "at "
+                    + str(index)
+                    + " "
+                    + rig_spot(held.heads[index])
+                    + " "
+                    + rig_spot(held.tails[index]),
+            );
         }
         for (number, part) in enumerate(held_parts) {
             had = self.grip(held, part);
@@ -420,7 +457,10 @@ impl ModelDoc.rig_text -> str {
             }
             words = "grip " + str(number);
             for (place, index) in enumerate(had.points) {
-                words += " " + str(index) + ":" + rig_number(had.weights[place] if place < len(had.weights) else 1.0);
+                words += " "
+                    + str(index)
+                    + ":"
+                    + rig_number(had.weights[place] if place < len(had.weights) else 1.0);
             }
             lines.append(words);
         }
@@ -451,10 +491,13 @@ impl ModelDoc.read_rig(text: str) -> int {
             }
             continue;
         }
-        if words[0] == "colours" and len(words) >= 3 and words[1].isdigit() and int(words[1]) < len(held_parts) {
+        if words[0] == "colours"
+            and len(words) >= 3
+            and words[1].isdigit()
+            and int(words[1]) < len(held_parts)
+        {
             tinted = held_parts[int(words[1])];
             stood = self.poses(tinted);
-            # Only when they are the colours of the points it has.
             if len(stood) > 0 and len(words) - 2 == len(stood[0].points) {
                 tinted.tints = [word_tint(word) for word in words[2:]];
             }
@@ -474,7 +517,11 @@ impl ModelDoc.read_rig(text: str) -> int {
                 reading.heads[index] = Vec3(x=numbers[0], y=numbers[1], z=numbers[2]);
                 reading.tails[index] = Vec3(x=numbers[3], y=numbers[4], z=numbers[5]);
             }
-        } elif words[0] == "grip" and len(words) >= 2 and words[1].isdigit() and int(words[1]) < len(held_parts) {
+        } elif words[0] == "grip"
+            and len(words) >= 2
+            and words[1].isdigit()
+            and int(words[1]) < len(held_parts)
+        {
             taken = self.grip(reading, held_parts[int(words[1])], True);
             if taken is None {
                 continue;

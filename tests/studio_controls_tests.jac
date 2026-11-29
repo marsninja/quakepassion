@@ -1,56 +1,14 @@
-import from editor.ui.canvas { TraceCanvas, Rect }
-import from editor.ui.input { UiSource, UiStep, script_click }
-import from editor.ui.widget { Widget, Stage }
-import from editor.ui.widgets { Box }
-import from editor.ui.controls { Combo, ComboList, TextArea }
-import from editor.ui.passage { row_starts, row_of, row_span, row_line, passage_line, passage_of, combo_matches, list_first }
+def play(stage: Stage, source: UiSource, width: int = 800, height: int = 600);
 
-"""Run frames until the scripted steps are played, plus one to settle."""
-def play(stage: Stage, source: UiSource, width: int = 800, height: int = 600) {
-    while source.pending() > 0 {
-        stage.frame(source.read(0.016, [], "", False, False, False), width, height, 0.016);
-    }
-    stage.frame(source.read(0.016, [], "", False, False, False), width, height, 0.016);
-}
+def press_key(source: UiSource, name: str, ctrl: bool = False);
 
-def press_key(source: UiSource, name: str, ctrl: bool = False) {
-    if ctrl {
-        source.script(UiStep(kind="ctrl", button=1));
-    }
-    source.script(UiStep(kind="key", words=name));
-    if ctrl {
-        source.script(UiStep(kind="ctrl", button=0));
-    }
-}
-
-def type_words(source: UiSource, words: str) {
-    source.script(UiStep(kind="type", words=words));
-}
-
-"""A stage with a combo along its top."""
-def combo_stage -> tuple[Stage, Combo] {
-    field = Combo(command="set target", choices=["door_a", "door_b", "lift", "trapdoor"], value="lift");
-    top = Box();
-    top.adopt(field);
-    stage = Stage(canvas=TraceCanvas());
-    stage.open(top);
-    return (stage, field);
-}
-
-"""A stage with a box for a passage: along its top, or `wide` across at its left."""
-def area_stage(value: str, wide: int = 0) -> tuple[Stage, TextArea] {
-    area = TextArea(command="set message", value=value, size=wide);
-    top = Box(across=wide > 0);
-    top.adopt(area);
-    stage = Stage(canvas=TraceCanvas());
-    stage.open(top);
-    return (stage, area);
-}
+def type_words(source: UiSource, words: str);
+def combo_stage -> tuple[Stage, Combo];
+def area_stage(value: str, wide: int = 0) -> tuple[Stage, TextArea];
 
 test "a passage breaks at its line breaks and after the last space that fits" {
     ones = [1 for i in range(13)];
     assert row_starts("one two three", ones, 8) == [0, 8];
-    # A word too long for a row is broken where the row ends.
     assert row_starts("one two three", ones, 4) == [0, 4, 8, 12];
     assert row_starts("ab\n\ncd", ones, 8) == [0, 3, 4];
     assert row_starts("", [], 8) == [0];
@@ -58,11 +16,13 @@ test "a passage breaks at its line breaks and after the last space that fits" {
 
 test "a place in a passage is on the last row that begins at or before it" {
     starts = [0, 3, 4];
-    assert row_of(starts, 0) == 0 and row_of(starts, 2) == 0 and row_of(starts, 3) == 1 and row_of(starts, 6) == 2;
+    assert row_of(starts, 0) == 0
+        and row_of(starts, 2) == 0
+        and row_of(starts, 3) == 1
+        and row_of(starts, 6) == 2;
     assert row_span("ab\n\ncd", starts, 0) == (0, 2);
     assert row_span("ab\n\ncd", starts, 1) == (3, 3);
     assert row_span("ab\n\ncd", starts, 2) == (4, 6);
-    # A row the words ran over the end of keeps all of them.
     assert row_span("one two three", [0, 8], 0) == (0, 8);
 }
 
@@ -102,7 +62,9 @@ test "a combo lists its choices, narrows them to what is typed, and Enter takes 
     type_words(source, "door");
     play(stage, source);
     lister = field.listed(stage);
-    assert lister is not None and lister.rows == ["door_a", "door_b", "trapdoor"] and lister.lit == -1;
+    assert lister is not None
+        and lister.rows == ["door_a", "door_b", "trapdoor"]
+        and lister.lit == -1;
     press_key(source, "DOWNARROW");
     press_key(source, "DOWNARROW");
     play(stage, source);
@@ -122,7 +84,6 @@ test "a combo takes what is typed when no row is lit" {
     press_key(source, "a", True);
     type_words(source, "gate");
     play(stage, source);
-    # Nothing matches, so no list is held open.
     assert field.listed(stage) is None;
     press_key(source, "ENTER");
     play(stage, source);
@@ -169,7 +130,9 @@ test "a box for a passage begins a line on Enter and asks for it all on Ctrl+Ent
     source = UiSource();
     script_click(source, 50, 10);
     play(stage, source);
-    assert area.editing and area.draft == "hi\nthere" and area.area.same(Rect(x=0, y=0, w=800, h=57));
+    assert area.editing
+        and area.draft == "hi\nthere"
+        and area.area.same(Rect(x=0, y=0, w=800, h=57));
     press_key(source, "a", True);
     type_words(source, "one");
     press_key(source, "ENTER");
@@ -208,7 +171,6 @@ test "the cursor of a passage goes up and down keeping how far across it was" {
     press_key(source, "HOME");
     play(stage, source);
     assert area.cursor == 8;
-    # Escape gives the change up.
     press_key(source, "ESCAPE");
     play(stage, source);
     assert not area.focused and area.value == "" and stage.take_commands() == [];
@@ -223,7 +185,6 @@ test "a passage wraps to the width of its box, and a press elsewhere asks for it
     type_words(source, "one two three four");
     play(stage, source);
     assert area.starts == [0, 8];
-    # The second row is under the first: a press there puts the cursor in it.
     script_click(source, 6, 25);
     play(stage, source);
     assert area.cursor == 8;
@@ -233,10 +194,11 @@ test "a passage wraps to the width of its box, and a press elsewhere asks for it
 }
 
 test "a row that begins a line has the line's number, and one that goes on with it has none" {
-    # "ab cd" over two rows, then a line of its own.
     text = "ab cd\nef";
     starts = [0, 3, 6];
-    assert row_line(text, starts, 0) == 1 and row_line(text, starts, 1) == 0 and row_line(text, starts, 2) == 2;
+    assert row_line(text, starts, 0) == 1
+        and row_line(text, starts, 1) == 0
+        and row_line(text, starts, 2) == 2;
     assert row_line("", [0], 0) == 1 and row_line(text, starts, 5) == 0;
 }
 
@@ -247,14 +209,12 @@ test "a numbered box keeps its numbers to the left of where a press lands" {
     stage = Stage(canvas=TraceCanvas());
     stage.open(top);
     source = UiSource();
-    # The numbers take four small characters and a gap: the words begin after them.
     script_click(source, 5 + area.gutter(stage.canvas) + 15, 25);
     play(stage, source);
     assert area.gutter(stage.canvas) > 20 and area.cursor == 7;
     press_key(source, "UPARROW");
     play(stage, source);
     assert area.cursor == 2;
-    # A page up from the first rows ends at the passage's beginning.
     press_key(source, "PGDN");
     press_key(source, "PGUP");
     play(stage, source);
@@ -268,13 +228,11 @@ test "a box that indents begins a new line as far in as the line it was begun fr
     stage = Stage(canvas=TraceCanvas());
     stage.open(top);
     source = UiSource();
-    # A press past the end of the second line puts the cursor at its end.
     script_click(source, 400, 25);
     press_key(source, "ENTER");
     type_words(source, "d");
     play(stage, source);
     assert area.draft == "a\n    bc\n    d";
-    # From a line that is not set in, the new one is not either.
     press_key(source, "a", True);
     type_words(source, "x");
     press_key(source, "ENTER");

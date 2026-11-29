@@ -1,7 +1,3 @@
-"""The studio's table of the Passion districts' materials: listed, a slot
-given another material, a district another name, checked against the
-archives, and put back. Declarations live in studio.jac."""
-
 impl Studio.keep_districts(table: DistrictTable) -> bool {
     path = districts_path();
     try {
@@ -30,13 +26,18 @@ impl Studio.district_command(scene: Scene, args: list[str]) -> bool {
             }
             print(words);
         }
-        self.say(str(len(table.slots)) + " districts of " + str(len(SLOT_NAMES)) + " slots: " + ", ".join(table.names));
+        self.say(
+            str(len(table.slots))
+                + " districts of "
+                + str(len(SLOT_NAMES))
+                + " slots: "
+                + ", ".join(table.names),
+        );
         return True;
     }
     if how == "reset" {
         plain = district_table();
         if len(args) > 2 and args[2].isdigit() and int(args[2]) < len(table.slots) {
-            # One district alone goes back to what it was built with.
             table.names[int(args[2])] = plain.names[int(args[2])];
             table.slots[int(args[2])] = plain.slots[int(args[2])];
             if self.keep_districts(table) {
@@ -68,34 +69,63 @@ impl Studio.district_command(scene: Scene, args: list[str]) -> bool {
                     image = reader.load(spec);
                     if image.width <= 0 and len(image.encoded) == 0 {
                         missing += 1;
-                        print("studio: district slot " + str(index) + " " + SLOT_NAMES[slot] + " " + material_word(spec) + " missing");
+                        print(
+                            "studio: district slot "
+                                + str(index)
+                                + " "
+                                + SLOT_NAMES[slot]
+                                + " "
+                                + material_word(spec)
+                                + " missing",
+                        );
                     }
                 } except Exception {
                     missing += 1;
-                    print("studio: district slot " + str(index) + " " + SLOT_NAMES[slot] + " " + material_word(spec) + " missing");
+                    print(
+                        "studio: district slot "
+                            + str(index)
+                            + " "
+                            + SLOT_NAMES[slot]
+                            + " "
+                            + material_word(spec)
+                            + " missing",
+                    );
                 }
             }
         }
-        # What a level is made with, through the game's own way in.
         try {
             made_with = load_materials(stock.directory);
             for index in range(len(table.slots)) {
                 print(
-                    "studio: district loads " + str(index) + " "
-                        + " ".join([made_with[index * len(SLOT_NAMES) + slot].name for slot in range(len(SLOT_NAMES))])
+                    "studio: district loads "
+                        + str(index)
+                        + " "
+                        + " ".join([
+                            made_with[index * len(SLOT_NAMES) + slot].name
+                            for slot in range(len(SLOT_NAMES))
+                        ]),
                 );
             }
         } except Exception {
             print("studio: district loads nothing");
         }
         print("studio: districts missing=" + str(missing));
-        self.say("Every slot's material is there" if missing == 0 else str(missing) + " slots name materials that are not there: levels use the built-in ones for those");
+        self.say(
+            "Every slot's material is there"
+                if missing == 0
+                else str(missing)
+                    + " slots name materials that are not there: levels use the built-in ones for "
+                        "those",
+        );
         return True;
     }
     if not how.isdigit() or int(how) >= len(table.slots) or len(args) < 3 {
         self.say(
-            "ed_district [list] | <0-" + str(len(table.slots) - 1) + "> <" + "|".join(SLOT_NAMES)
-                + "> [material] | <n> name <words> | check | reset [n]"
+            "ed_district [list] | <0-"
+                + str(len(table.slots) - 1)
+                + "> <"
+                + "|".join(SLOT_NAMES)
+                + "> [material] | <n> name <words> | check | reset [n]",
         );
         return True;
     }
@@ -104,7 +134,9 @@ impl Studio.district_command(scene: Scene, args: list[str]) -> bool {
     if what == "name" and len(args) > 3 {
         table.names[number] = " ".join(args[3:]);
         if self.keep_districts(table) {
-            print("studio: district " + str(number) + " name " + table.names[number].replace(" ", "_"));
+            print(
+                "studio: district " + str(number) + " name " + table.names[number].replace(" ", "_")
+            );
             self.say("District " + str(number) + " is called " + table.names[number]);
         }
         return True;
@@ -116,7 +148,9 @@ impl Studio.district_command(scene: Scene, args: list[str]) -> bool {
     word = args[3] if len(args) > 3 else self.material;
     wanted_spec = material_spec(word);
     if wanted_spec is None {
-        self.say("A slot takes a game's own texture (q1:<map>/<name>, q2:<name>, q3:<name>), not " + word);
+        self.say(
+            "A slot takes a game's own texture (q1:<map>/<name>, q2:<name>, q3:<name>), not " + word
+        );
         return True;
     }
     found_it = False;

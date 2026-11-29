@@ -1,6 +1,3 @@
-"""Folders of image files used as materials where they lie, and lists of
-materials kept by name. Declarations live in studio.jac."""
-
 impl Studio.all_links -> dict[str, str] {
     both: dict[str, str] = {};
     for link in self.tex_links.keys() {
@@ -8,7 +5,6 @@ impl Studio.all_links -> dict[str, str] {
     }
     project = self.project;
     if project is not None {
-        # The project's own have the last word on a name.
         for link in project.links.keys() {
             both[link] = project.links[link];
         }
@@ -47,8 +43,9 @@ impl Studio.texlink_command(scene: Scene, args: list[str]) -> bool {
             }
             self.say(
                 "Folders linked to: " + ", ".join(sorted(links.keys()))
-                if links
-                else "No folder is linked to (ed_texlink <name> <folder>: its image files become materials where they lie)"
+                    if links
+                    else "No folder is linked to (ed_texlink <name> <folder>: its image files "
+                        "become materials where they lie)",
             );
             return True;
         }
@@ -74,13 +71,14 @@ impl Studio.texlink_command(scene: Scene, args: list[str]) -> bool {
             self.say("ed_texlink <name> <folder> | drop <name>");
             return True;
         }
-        whole = folder if folder.startswith("/") or project is None else self.project_folder + "/" + folder;
+        whole = folder
+            if folder.startswith("/") or project is None
+            else self.project_folder + "/" + folder;
         if not os.path.isdir(whole) {
             self.say("ed_texlink: there is no folder " + whole);
             return True;
         }
         if project is not None {
-            # The project's own: named in its manifest, to come with it.
             project.links[called] = folder;
             self.save_project();
         } else {
@@ -92,20 +90,27 @@ impl Studio.texlink_command(scene: Scene, args: list[str]) -> bool {
         print("studio: texlink " + called + " " + folder + " materials=" + str(count));
         self.say(
             str(count) + " materials linked to as link:" + called + "/... (nothing is copied)"
-            if count > 0
-            else "Linked to " + folder + ", which holds no image files yet"
+                if count > 0
+                else "Linked to " + folder + ", which holds no image files yet",
         );
         return True;
     }
     lists = self.all_lists();
     if not first {
         for kept in sorted(lists.keys()) {
-            print("studio: texlist " + kept + " " + str(len(lists[kept])) + " " + " ".join(lists[kept]));
+            print(
+                "studio: texlist "
+                    + kept
+                    + " "
+                    + str(len(lists[kept]))
+                    + " "
+                    + " ".join(lists[kept]),
+            );
         }
         self.say(
             "Lists of materials: " + ", ".join(sorted(lists.keys()))
-            if lists
-            else "No list is kept (ed_texlist <name> add: puts the material in hand on a list)"
+                if lists
+                else "No list is kept (ed_texlist <name> add: puts the material in hand on a list)",
         );
         return True;
     }
@@ -117,18 +122,24 @@ impl Studio.texlink_command(scene: Scene, args: list[str]) -> bool {
     }
     if not how {
         if called not in lists {
-            self.say("There is no list called " + called + " (ed_texlist " + called + " add makes it)");
+            self.say(
+                "There is no list called " + called + " (ed_texlist " + called + " add makes it)"
+            );
             return True;
         }
         self.shelf = "list:" + called;
         self.materials_changed += 1;
         return True;
     }
-    # A project's lists are the project's; the others are the studio's own.
     held_in = project.lists if project is not None else self.tex_lists;
     if how == "remove" {
         if called not in held_in {
-            self.say("ed_texlist " + called + " remove: no such list" + (" in the project" if project is not None else ""));
+            self.say(
+                "ed_texlist "
+                    + called
+                    + " remove: no such list"
+                    + (" in the project" if project is not None else ""),
+            );
             return True;
         }
         held_in.pop(called, None);
@@ -155,8 +166,13 @@ impl Studio.texlink_command(scene: Scene, args: list[str]) -> bool {
     }
     self.materials_changed += 1;
     self.say(
-        "The list " + called + " is removed" if how == "remove"
-        else "The list " + called + " holds " + str(len(held_in.get(called, []))) + " materials"
+        "The list " + called + " is removed"
+            if how == "remove"
+            else "The list "
+                + called
+                + " holds "
+                + str(len(held_in.get(called, [])))
+                + " materials",
     );
     return True;
 }

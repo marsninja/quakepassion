@@ -1,6 +1,3 @@
-"""Faces laid through whole points again, and tilted to whole angles.
-Declarations live in studio.jac."""
-
 impl Studio.integral_command(scene: Scene, args: list[str]) -> bool {
     name = args[0];
     if name != "ed_integral" and name != "ed_faceangle" {
@@ -15,7 +12,6 @@ impl Studio.integral_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
     }
-    # The picked faces; or, to put a brush through whole points, every face of the selected brushes.
     brushes: list[Solid] = [];
     faces_of: list[list[int]] = [];
     for face in scene.faces() {
@@ -41,8 +37,9 @@ impl Studio.integral_command(scene: Scene, args: list[str]) -> bool {
     }
     if len(brushes) == 0 {
         self.say(
-            "Pick the faces to put through whole points (or select brushes, for all of theirs)" if name == "ed_integral"
-            else "Pick the faces to tilt to whole angles"
+            "Pick the faces to put through whole points (or select brushes, for all of theirs)"
+                if name == "ed_integral"
+                else "Pick the faces to tilt to whole angles",
         );
         return True;
     }
@@ -53,29 +50,64 @@ impl Studio.integral_command(scene: Scene, args: list[str]) -> bool {
         if name == "ed_integral" {
             worst = max(worst, faces_astray(solid.sides, faces_of[place], amount));
         }
-        fresh = sides_integral(solid.sides, faces_of[place], amount) if name == "ed_integral"
+        fresh = sides_integral(solid.sides, faces_of[place], amount)
+            if name == "ed_integral"
             else sides_angled(solid.sides, faces_of[place], amount);
-        moved_faces = len([index for index in range(len(fresh)) if fresh[index] is not solid.sides[index]]);
+        moved_faces = len([
+            index
+            for index in range(len(fresh))
+            if fresh[index] is not solid.sides[index]
+        ]);
         if moved_faces == 0 {
             continue;
         }
-        if scene.reshape(solid, fresh, "Whole points" if name == "ed_integral" else "Whole angles") {
+        if scene.reshape(
+            solid, fresh, "Whole points" if name == "ed_integral" else "Whole angles"
+        ) {
             changed += moved_faces;
         } else {
             refused += 1;
         }
     }
     if name == "ed_integral" {
-        print("studio: integral faces=" + str(changed) + " astray=" + str(round(worst, 3)) + " refused=" + str(refused));
+        print(
+            "studio: integral faces="
+                + str(changed)
+                + " astray="
+                + str(round(worst, 3))
+                + " refused="
+                + str(refused),
+        );
         self.say(
-            "Laid " + str(changed) + " faces through whole points" if changed > 0
-            else ("Those faces are on whole points already" if refused == 0 else "That would leave a brush with no inside")
+            "Laid " + str(changed) + " faces through whole points"
+                if changed > 0
+                else (
+                    "Those faces are on whole points already"
+                        if refused == 0
+                        else "That would leave a brush with no inside"
+                ),
         );
     } else {
-        print("studio: faceangle faces=" + str(changed) + " step=" + str(round(amount, 2)) + " refused=" + str(refused));
+        print(
+            "studio: faceangle faces="
+                + str(changed)
+                + " step="
+                + str(round(amount, 2))
+                + " refused="
+                + str(refused),
+        );
         self.say(
-            "Tilted " + str(changed) + " faces to whole steps of " + str(round(amount, 1)) + " degrees" if changed > 0
-            else ("Those faces stand at whole angles already" if refused == 0 else "That would leave a brush with no inside")
+            "Tilted "
+                + str(changed)
+                + " faces to whole steps of "
+                + str(round(amount, 1))
+                + " degrees"
+                if changed > 0
+                else (
+                    "Those faces stand at whole angles already"
+                        if refused == 0
+                        else "That would leave a brush with no inside"
+                ),
         );
     }
     return True;

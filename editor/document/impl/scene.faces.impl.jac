@@ -1,7 +1,3 @@
-"""The document's edits by face: faces dropped and turned, brushes stood on
-faces, and the flags sides carry. Declarations live in scene.jac."""
-
-"""A side with other contents, surface flags or value."""
 def:priv side_flagged(side: Side, key: str, number: int) -> Side {
     return Side(
         plane=side.plane,
@@ -10,7 +6,7 @@ def:priv side_flagged(side: Side, key: str, number: int) -> Side {
         mapping=side.mapping,
         contents=number if key == "contents" else side.contents,
         flags=number if key == "flags" else side.flags,
-        value=number if key == "value" else side.value
+        value=number if key == "value" else side.value,
     );
 }
 
@@ -18,7 +14,7 @@ impl Scene.drop_faces -> int {
     step = Step(label="Delete face");
     done: list[Solid] = [];
     count = 0;
-    for solid in [self->:Faced:->] {
+    for solid in [self ->:Faced:->] {
         if not solid.held or solid in done {
             continue;
         }
@@ -26,7 +22,6 @@ impl Scene.drop_faces -> int {
         gone = self.face_sides(solid);
         after = sides_dropped(solid.sides, gone);
         if len(after) == 0 {
-            # The others do not close without it: this brush keeps its faces.
             continue;
         }
         change = SidesChange(solid=solid, before=solid.sides, after=after);
@@ -45,14 +40,13 @@ impl Scene.flip_faces -> int {
     step = Step(label="Flip face");
     done: list[Solid] = [];
     count = 0;
-    for solid in [self->:Faced:->] {
+    for solid in [self ->:Faced:->] {
         if not solid.held or solid in done {
             continue;
         }
         done.append(solid);
         picked = self.face_sides(solid);
         if len(picked) != 1 {
-            # One face a brush: two turned at once seldom close anything.
             continue;
         }
         after = side_flipped(solid.sides, picked[0]);
@@ -117,7 +111,7 @@ impl Scene.flag_sides(key: str, bits: int, how: str = "set") -> int {
     if key not in ["contents", "flags", "value"] or how not in ["set", "clear", "put"] {
         return 0;
     }
-    faced = [solid for solid in [self->:Faced:->] if solid.held];
+    faced = [solid for solid in [self ->:Faced:->] if solid.held];
     targets: list[Solid] = [];
     for solid in faced {
         if solid not in targets {
@@ -147,7 +141,9 @@ impl Scene.flag_sides(key: str, bits: int, how: str = "set") -> int {
                 after.append(side);
                 continue;
             }
-            old = side.contents if key == "contents" else (side.flags if key == "flags" else side.value);
+            old = side.contents
+                if key == "contents"
+                else (side.flags if key == "flags" else side.value);
             number = bits;
             if how == "set" {
                 number = old | bits;
@@ -180,7 +176,6 @@ impl Scene.step_face(pace: int = 1) -> bool {
         return False;
     }
     solid = picks[0].solid;
-    # Past sides that make no face.
     outlines = solid.outlines();
     index = picks[0].side;
     for attempt in range(len(solid.sides)) {
@@ -193,7 +188,9 @@ impl Scene.step_face(pace: int = 1) -> bool {
     return True;
 }
 
-impl Scene.rebuild_item(item: Item, brushes: list[list[Side]], fields: dict[str, str | None], label: str) -> bool {
+impl Scene.rebuild_item(
+    item: Item, brushes: list[list[Side]], fields: dict[str, str | None], label: str
+) -> bool {
     sound = [sides for sides in brushes if sides_enclose(sides)];
     if len(sound) == 0 {
         return False;
@@ -268,7 +265,9 @@ impl Scene.terrain_origin(item: Item) -> Vec3 {
     return low;
 }
 
-impl Scene.lift_terrain(item: Item, low: Vec3, high: Vec3, amount: float, falloff: float = 0.0) -> bool {
+impl Scene.lift_terrain(
+    item: Item, low: Vec3, high: Vec3, amount: float, falloff: float = 0.0
+) -> bool {
     grid = self.terrain_grid(item);
     if grid is None or amount == 0.0 {
         return False;
@@ -282,13 +281,16 @@ impl Scene.lift_terrain(item: Item, low: Vec3, high: Vec3, amount: float, fallof
     return self.set_heights(
         item,
         lifted(old, self.terrain_origin(item), cols, rows, grid[2], low, high, amount, falloff),
-        "Lift terrain" if amount > 0.0 else "Lower terrain"
+        "Lift terrain" if amount > 0.0 else "Lower terrain",
     );
 }
 
 impl Scene.set_pattern(item: Item, pattern: str) -> bool {
     grid = self.terrain_grid(item);
-    if grid is None or pattern not in ["", "alt", "other"] or item.fields.get("_pattern", "") == pattern {
+    if grid is None
+        or pattern not in ["", "alt", "other"]
+        or item.fields.get("_pattern", "") == pattern
+    {
         return False;
     }
     cols = int(grid[0]);
@@ -299,9 +301,17 @@ impl Scene.set_pattern(item: Item, pattern: str) -> bool {
         return False;
     }
     brushes = terrain_brushes(
-        self.terrain_origin(item), cols, rows, grid[2], heights, grid[3], "", [solid.sides for solid in owned], pattern
+        self.terrain_origin(item),
+        cols,
+        rows,
+        grid[2],
+        heights,
+        grid[3],
+        "",
+        [solid.sides for solid in owned],
+        pattern,
     );
-    return self.rebuild_item(item, brushes, {"_pattern": pattern if pattern else None}, "Terrain pattern");
+    return self.rebuild_item(item, brushes, {"_pattern": pattern or None}, "Terrain pattern");
 }
 
 impl Scene.paint_terrain(item: Item, x: float, y: float, radius: float, material: str) -> int {
@@ -322,7 +332,6 @@ impl Scene.paint_terrain(item: Item, x: float, y: float, radius: float, material
         after: list[Side] = [];
         touched = False;
         for side in solid.sides {
-            # The prism's top: the one side that faces up.
             if side.plane.normal.z > 0.1 and side.material != material {
                 after.append(side_like(side, material));
                 touched = True;
@@ -344,8 +353,13 @@ impl Scene.paint_terrain(item: Item, x: float, y: float, radius: float, material
 }
 
 impl Scene.remake_patch(
-    item: Item, points: list[Vec3], width: int, height: int, steps: int = 0, thickness: float = 0.0,
-    label: str = "Patch"
+    item: Item,
+    points: list[Vec3],
+    width: int,
+    height: int,
+    steps: int = 0,
+    thickness: float = 0.0,
+    label: str = "Patch",
 ) -> bool {
     lay = self.patch_grid(item);
     if lay is None or width < 3 or height < 3 or len(points) != width * height {
@@ -355,15 +369,19 @@ impl Scene.remake_patch(
     thick = thickness if thickness > 0.0 else lay[3];
     owned = self.solids_of(item);
     like: list[Side] = owned[0].sides if len(owned) > 0 else [];
-    # Its places on the material, while it has as many as control points.
     laid = places_from(item.fields.get("_st", ""), width * height);
     brushes = patch_brushes(points, width, height, min(16, fine), thick, "", like, laid);
     told: dict[str, str | None] = {
-        "_patch": str(width) + " " + str(height) + " " + str(min(16, fine)) + " " + field_number(thick),
-        "_points": points_text(points)
+        "_patch": str(width)
+            + " "
+            + str(height)
+            + " "
+            + str(min(16, fine))
+            + " "
+            + field_number(thick),
+        "_points": points_text(points),
     };
     if len(laid) == 0 and "_st" in item.fields {
-        # Another grid of control points: the places kept were for the old one.
         told["_st"] = None;
     }
     return self.rebuild_item(item, brushes, told, label);
@@ -396,11 +414,10 @@ impl Scene.set_patch_places(item: Item, places: list[float], label: str = "Lay m
     like: list[Side] = owned[0].sides if len(owned) > 0 else [];
     material = like[0].material if len(like) > 0 else "";
     if len(places) == 0 {
-        # Forgotten: its faces go back to the material's plain lie, not the one they were given.
         like = [];
     }
     brushes = patch_brushes(control, width, height, int(lay[2]), lay[3], material, like, places);
-    return self.rebuild_item(item, brushes, {"_st": after if after else None}, label);
+    return self.rebuild_item(item, brushes, {"_st": after or None}, label);
 }
 
 impl Scene.grow_patch(item: Item, way: str, more: bool = True) -> bool {
@@ -411,19 +428,27 @@ impl Scene.grow_patch(item: Item, way: str, more: bool = True) -> bool {
     }
     width = int(lay[0]);
     height = int(lay[1]);
-    made = grid_grown(control, width, height, way) if more else grid_shrunk(control, width, height, way);
+    made = grid_grown(control, width, height, way)
+        if more
+        else grid_shrunk(control, width, height, way);
     if made[0] == width and made[1] == height {
         return False;
     }
     if made[0] > 31 or made[1] > 31 {
         return False;
     }
-    return self.remake_patch(item, made[2], made[0], made[1], 0, 0.0, "Grow patch" if more else "Shrink patch");
+    return self.remake_patch(
+        item, made[2], made[0], made[1], 0, 0.0, "Grow patch" if more else "Shrink patch"
+    );
 }
 
 impl Scene.paint_face(solid: Solid, index: int, material: str) -> bool {
-    if not solid.held or index < 0 or index >= len(solid.sides) or not material
-        or solid.sides[index].material == material {
+    if not solid.held
+        or index < 0
+        or index >= len(solid.sides)
+        or not material
+        or solid.sides[index].material == material
+    {
         return False;
     }
     after = list(solid.sides);
@@ -443,7 +468,6 @@ impl Scene.glue_face(plane: Plane3) -> bool {
     }
     solid = picks[0].solid;
     side = solid.sides[picks[0].side];
-    # The plane, facing the way the face does.
     onto = plane if side.plane.normal.dot(plane.normal) >= 0.0 else plane.flipped();
     if side.plane.normal.dot(onto.normal) > 0.99999 and abs(side.plane.dist - onto.dist) < 0.01 {
         return False;
@@ -453,7 +477,9 @@ impl Scene.glue_face(plane: Plane3) -> bool {
     return self.reshape(solid, after, "Glue face");
 }
 
-impl Scene.touch_terrain(item: Item, x: float, y: float, amount: float, variance: float = 0.0) -> int {
+impl Scene.touch_terrain(
+    item: Item, x: float, y: float, amount: float, variance: float = 0.0
+) -> int {
     grid = self.terrain_grid(item);
     if grid is None or amount == 0.0 {
         return 0;
@@ -484,7 +510,9 @@ impl Scene.lift_cells(item: Item, cells: list[int], amount: float) -> bool {
         return False;
     }
     return self.set_heights(
-        item, corners_lifted(old, cells_corners(cols, rows, cells), amount), "Lift cells" if amount > 0.0 else "Lower cells"
+        item,
+        corners_lifted(old, cells_corners(cols, rows, cells), amount),
+        "Lift cells" if amount > 0.0 else "Lower cells",
     );
 }
 
@@ -503,8 +531,6 @@ impl Scene.move_terrain(item: Item, part: str, amount: float) -> bool {
     if part == "top" {
         return self.set_heights(item, [max(0.0, height + amount) for height in old], "Move top");
     }
-    # The underside goes down (or up) and the base grows (or thins) by as
-    # much, so the top stays where it is.
     thick = grid[3] - amount;
     if thick < 1.0 {
         return False;
@@ -519,11 +545,17 @@ impl Scene.move_terrain(item: Item, part: str, amount: float) -> bool {
         thick,
         "",
         [solid.sides for solid in owned],
-        item.fields.get("_pattern", "")
+        item.fields.get("_pattern", ""),
     );
-    told = str(cols) + " " + str(rows) + " " + item.fields.get("_terrain", "").split()[2] + " "
+    told = str(cols)
+        + " "
+        + str(rows)
+        + " "
+        + item.fields.get("_terrain", "").split()[2]
+        + " "
         + (str(int(thick)) if thick == float(int(thick)) else str(round(thick, 3)));
-    return len(rebuilt) == len(owned) and self.rebuild_item(item, rebuilt, {"_terrain": told}, "Move bottom");
+    return len(rebuilt) == len(owned)
+        and self.rebuild_item(item, rebuilt, {"_terrain": told}, "Move bottom");
 }
 
 impl Scene.patch_lies(item: Item) -> list[float] {
@@ -540,7 +572,6 @@ impl Scene.patch_lies(item: Item) -> list[float] {
     }
     last = len(surface) - 1;
     found: list[float] = [];
-    # Each corner with the two points beside it, which say which way the surface faces there.
     for trio in [[0, 1, columns], [last, last - 1, last - columns]] {
         corner = surface[trio[0]];
         out = surface[trio[1]].sub(corner).cross(surface[trio[2]].sub(corner));
@@ -550,12 +581,16 @@ impl Scene.patch_lies(item: Item) -> list[float] {
         facing = out.normalized();
         place: list[float] = [];
         for solid in self.solids_of(item) {
-            # The prism the corner is a corner of: no side of it has the point outside.
-            if len(place) > 0 or len([side for side in solid.sides if side.plane.side(corner) > 0.1]) > 0 {
+            if len(place) > 0
+                or len([side for side in solid.sides if side.plane.side(corner) > 0.1]) > 0
+            {
                 continue;
             }
             for side in solid.sides {
-                if len(place) == 0 and abs(side.plane.side(corner)) < 0.1 and abs(side.plane.normal.dot(facing)) > 0.9 {
+                if len(place) == 0
+                    and abs(side.plane.side(corner)) < 0.1
+                    and abs(side.plane.normal.dot(facing)) > 0.9
+                {
                     place = mapping_place(side.mapping, corner);
                 }
             }

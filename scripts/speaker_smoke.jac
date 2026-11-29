@@ -1,12 +1,5 @@
-"""Native original-map audio decode, loop toggles, pause, and resource cleanup."""
 import os;
 import time;
-import from engine.audio.feedback { Feedback, IsMusicStreamPlaying }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.world { World }
-import from engine.world.speakers { Speaker, HasSpeaker, SpeakerTick }
-import from engine.world.signals { Fire }
-
 
 with entry {
     for game in ["q2", "q3"] {
@@ -14,14 +7,13 @@ with entry {
             + "/quake-assets/"
             + ("baseq2" if game == "q2" else "baseq3");
         world = World();
-        level = load_level(
-            world, directory, "base1" if game == "q2" else "q3dm7", game
-        );
+        level = load_level(world, directory, "base1" if game == "q2" else "q3dm7", game);
         player = spawn_player(level);
-        audio = Feedback(volume=0.02);
+        audio = Feedback();
+        audio.volume.assign("0.02");
         audio.open(game, directory);
         assert audio.ready;
-        speakers = [world->:HasSpeaker:->][?:Speaker];
+        speakers = [world ->:HasSpeaker:->][?:Speaker];
         assert len(speakers) > 0;
         for speaker in speakers {
             if not speaker.looping {
@@ -52,12 +44,7 @@ with entry {
             }
         }
         print(
-            "SPEAKERS PASS",
-            game,
-            len(speakers),
-            "emitters",
-            len(audio.emitters),
-            "decoded streams"
+            "SPEAKERS PASS", game, len(speakers), "emitters", len(audio.emitters), "decoded streams"
         );
         audio.close();
         assert not audio.ready and len(audio.emitters) == 0 and audio.library is None;

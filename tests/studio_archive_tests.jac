@@ -1,18 +1,21 @@
 import os;
 import tempfile;
 import from zipfile { ZipFile }
-import from engine.assets.pak { parse_pak }
-import from editor.formats.archive { write_pak, write_zip, crc32_of, folder_children, file_kind }
 
 test "a PAK written is read back by the engine's reader" {
-    files = [("maps/yard.map", b"{\n\"classname\" \"worldspawn\"\n}\n"), ("textures/wall.wal", bytes(range(200))), ("empty.txt", b"")];
+    files = [
+        ("maps/yard.map", b"{\n\"classname\" \"worldspawn\"\n}\n"),
+        ("textures/wall.wal", bytes(range(200))),
+        ("empty.txt", b""),
+    ];
     packed = write_pak(files);
     assert packed[:4] == b"PACK";
     archive = parse_pak(packed);
     names = archive.names();
     assert len(names) == 3 and names[0] == "maps/yard.map" and names[2] == "empty.txt";
     assert archive.read_file("textures/wall.wal") == bytes(range(200));
-    assert archive.read_file("maps/yard.map").decode("utf-8").startswith("{") and len(archive.read_file("empty.txt")) == 0;
+    assert archive.read_file("maps/yard.map").decode("utf-8").startswith("{")
+        and len(archive.read_file("empty.txt")) == 0;
     assert len(parse_pak(write_pak([])).names()) == 0;
     refused = False;
     try {
@@ -30,7 +33,11 @@ test "the checksum is the one zips use" {
 }
 
 test "a PK3 written is read back as a zip" {
-    files = [("scripts/yard.shader", b"textures/yard/wall\n{\n}\n"), ("maps/yard.map", b"// a map\n" * 40), ("levelshots/none.txt", b"")];
+    files = [
+        ("scripts/yard.shader", b"textures/yard/wall\n{\n}\n"),
+        ("maps/yard.map", b"// a map\n" * 40),
+        ("levelshots/none.txt", b""),
+    ];
     folder = tempfile.mkdtemp(prefix="qp-zip-");
     path = folder + "/yard.pk3";
     with open(path, "wb") as handle {
@@ -48,14 +55,27 @@ test "a PK3 written is read back as a zip" {
 }
 
 test "file names list as folders, and say what kind of thing they are" {
-    names = ["maps/e1m1.bsp", "maps/e1m2.bsp", "progs/player.mdl", "sound/items/r_item1.wav", "sound/misc/menu1.wav", "gfx.wad", "default.cfg"];
+    names = [
+        "maps/e1m1.bsp",
+        "maps/e1m2.bsp",
+        "progs/player.mdl",
+        "sound/items/r_item1.wav",
+        "sound/misc/menu1.wav",
+        "gfx.wad",
+        "default.cfg",
+    ];
     top = folder_children(names, "");
     assert top[0] == ["maps", "progs", "sound"] and top[1] == ["default.cfg", "gfx.wad"];
     sounds = folder_children(names, "sound");
     assert sounds[0] == ["items", "misc"] and len(sounds[1]) == 0;
     assert folder_children(names, "sound/items")[1] == ["r_item1.wav"];
-    assert len(folder_children(names, "nothing")[0]) == 0 and len(folder_children(names, "map")[1]) == 0;
-    assert file_kind("textures/e1u1/metal1_1.wal") == "image" and file_kind("scripts/base.shader") == "text";
-    assert file_kind("sound/misc/menu1.wav") == "sound" and file_kind("models/weapons/v_rail/tris.md2") == "model";
-    assert file_kind("maps/base1.bsp") == "map" and file_kind("README") == "other" and file_kind("pics/CONCHARS.PCX") == "image";
+    assert len(folder_children(names, "nothing")[0]) == 0
+        and len(folder_children(names, "map")[1]) == 0;
+    assert file_kind("textures/e1u1/metal1_1.wal") == "image"
+        and file_kind("scripts/base.shader") == "text";
+    assert file_kind("sound/misc/menu1.wav") == "sound"
+        and file_kind("models/weapons/v_rail/tris.md2") == "model";
+    assert file_kind("maps/base1.bsp") == "map"
+        and file_kind("README") == "other"
+        and file_kind("pics/CONCHARS.PCX") == "image";
 }

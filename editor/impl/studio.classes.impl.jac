@@ -1,8 +1,3 @@
-"""The studio's entity classes: the inspector's typed fields, the class
-list, options as boxes to tick, and the shapes built of brushes.
-Declarations live in studio.jac."""
-
-"""The class every one of the entities has, or "" when they differ."""
 def:priv shared_class(chosen: list[Item]) -> str {
     if len(chosen) == 0 {
         return "";
@@ -16,7 +11,6 @@ def:priv shared_class(chosen: list[Item]) -> str {
     return name;
 }
 
-"""The numbers among a shape command's words."""
 def:priv shape_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in words {
@@ -32,7 +26,6 @@ def:priv shape_numbers(words: list[str]) -> list[float] {
 impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
     form = ui.form;
     shared = shared_class(chosen);
-    # The class first, then the fields in the order the map has them.
     keys: list[str] = ["classname"];
     for item in chosen {
         for key in item.fields.keys() {
@@ -41,7 +34,6 @@ impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
             }
         }
     }
-    # The names links and names are offered, worked out once when asked for.
     names_known: dict[str, list[str]] = {};
     offered: list[str] = [];
     for key in keys {
@@ -57,7 +49,10 @@ impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
         form.adopt(row);
         row.adopt(Label(text=key, tone="dim", size=104, hint=known.help));
         placing = "ed_set " + quote_command_word(key);
-        told = (known.help + " | " if known.help else "") + "Enter sets " + key + " on the selection; Escape cancels";
+        told = (known.help + " | " if known.help else "")
+            + "Enter sets "
+            + key
+            + " on the selection; Escape cancels";
         if known.kind == "choice" and same {
             words = first;
             labels: list[str] = [];
@@ -69,9 +64,10 @@ impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     words = label;
                 }
             }
-            row.adopt(Dropdown(text=words, labels=labels, commands=orders, grow=1, hint=known.help));
+            row.adopt(
+                Dropdown(text=words, labels=labels, commands=orders, grow=1, hint=known.help)
+            );
         } elif key == "message" {
-            # Words the player reads may run to several lines.
             row.adopt(
                 TextArea(
                     value=first if same else "",
@@ -79,17 +75,18 @@ impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     command=placing,
                     grow=1,
                     hint=(known.help + " | " if known.help else "")
-                    + "Enter begins a line; Ctrl+Enter or a click elsewhere sets it; Escape cancels"
-                )
+                        + "Enter begins a line; Ctrl+Enter or a click elsewhere sets it; Escape "
+                            "cancels",
+                ),
             );
         } elif key == "classname" or known.kind == "link" or known.kind == "name" {
-            # A class of the game's, or a name the map already uses: listed
-            # under the field and narrowed by what is typed.
             if key == "classname" {
                 offered = class_names(self.class_game());
             } else {
                 if known.kind not in names_known {
-                    names_known[known.kind] = names_offered(known.kind, [item.fields for item in scene.items()]);
+                    names_known[known.kind] = names_offered(
+                        known.kind, [item.fields for item in scene.items()]
+                    );
                 }
                 offered = names_known[known.kind];
             }
@@ -100,29 +97,36 @@ impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     command=placing,
                     choices=offered,
                     grow=1,
-                    hint=told + " | The arrows walk the list under it"
-                )
+                    hint=told + " | The arrows walk the list under it",
+                ),
             );
         } else {
             row.adopt(
                 TextField(
-                    value=first if same else "", ghost="" if same else "(mixed)", command=placing, grow=1, hint=told
-                )
+                    value=first if same else "",
+                    ghost="" if same else "(mixed)",
+                    command=placing,
+                    grow=1,
+                    hint=told,
+                ),
             );
         }
         if known.kind == "angle" {
             row.adopt(
                 PushButton(
-                    glyph="left", command="ed_bump " + quote_command_word(key) + " 45", size=22, hint="Turn it 45 degrees left"
-                )
+                    glyph="left",
+                    command="ed_bump " + quote_command_word(key) + " 45",
+                    size=22,
+                    hint="Turn it 45 degrees left",
+                ),
             );
             row.adopt(
                 PushButton(
                     glyph="right",
                     command="ed_bump " + quote_command_word(key) + " -45",
                     size=22,
-                    hint="Turn it 45 degrees right"
-                )
+                    hint="Turn it 45 degrees right",
+                ),
             );
         } elif known.kind == "color" and same {
             tint = read_vector(first);
@@ -138,8 +142,10 @@ impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     glyph="dots",
                     command="ed_pickfile " + quote_command_word(key),
                     size=26,
-                    hint="Choose from the game's own " + ("sounds" if file_field(key) == "sound" else "models") + ": type to find one"
-                )
+                    hint="Choose from the game's own "
+                        + ("sounds" if file_field(key) == "sound" else "models")
+                        + ": type to find one",
+                ),
             );
         } elif known.kind == "link" and same and first {
             row.adopt(
@@ -147,11 +153,18 @@ impl Studio.fill_fields(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     glyph="goto",
                     command="ed_select " + quote_command_word("name:" + first),
                     size=22,
-                    hint="Select what it fires"
-                )
+                    hint="Select what it fires",
+                ),
             );
         }
-        row.adopt(PushButton(glyph="cross", command="ed_unset " + quote_command_word(key), size=22, hint="Remove " + key));
+        row.adopt(
+            PushButton(
+                glyph="cross",
+                command="ed_unset " + quote_command_word(key),
+                size=22,
+                hint="Remove " + key,
+            ),
+        );
     }
 }
 
@@ -183,8 +196,8 @@ impl Studio.fill_class(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     on_now=flag_set(value, bit),
                     command="ed_flag " + str(bit),
                     grow=1,
-                    hint="Option " + name + " (spawnflags " + str(1 << bit) + ")"
-                )
+                    hint="Option " + name + " (spawnflags " + str(1 << bit) + ")",
+                ),
             );
             placed += 1;
         }
@@ -222,7 +235,9 @@ impl Studio.fill_class(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     words = "(" + label + ")";
                 }
             }
-            row.adopt(Dropdown(text=words, labels=labels, commands=orders, grow=1, hint=absent.help));
+            row.adopt(
+                Dropdown(text=words, labels=labels, commands=orders, grow=1, hint=absent.help)
+            );
         } elif absent.kind == "link" or absent.kind == "name" {
             row.adopt(
                 Combo(
@@ -230,17 +245,19 @@ impl Studio.fill_class(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                     command=placing,
                     choices=names_offered(absent.kind, [item.fields for item in scene.items()]),
                     grow=1,
-                    hint=(absent.help + " | " if absent.help else "") + "Enter gives the selection this field"
-                )
+                    hint=(absent.help + " | " if absent.help else "")
+                        + "Enter gives the selection this field",
+                ),
             );
         } else {
             row.adopt(
                 TextField(
-                    ghost=absent.preset if absent.preset else absent.kind,
+                    ghost=absent.preset or absent.kind,
                     command=placing,
                     grow=1,
-                    hint=(absent.help + " | " if absent.help else "") + "Enter gives the selection this field"
-                )
+                    hint=(absent.help + " | " if absent.help else "")
+                        + "Enter gives the selection this field",
+                ),
             );
             if file_field(absent.name) {
                 row.adopt(
@@ -248,8 +265,9 @@ impl Studio.fill_class(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                         glyph="dots",
                         command="ed_pickfile " + quote_command_word(absent.name),
                         size=26,
-                        hint="Choose from the game's own " + ("sounds" if file_field(absent.name) == "sound" else "models")
-                    )
+                        hint="Choose from the game's own "
+                            + ("sounds" if file_field(absent.name) == "sound" else "models"),
+                    ),
                 );
             }
         }
@@ -276,7 +294,9 @@ impl Studio.list_classes(ui: StudioUi) {
         members = families[family];
         shown = self.opened.get("fam:" + family, False) or bool(wanted);
         rows.append(
-            TreeRow(key="fam:" + family, text=family, branch=True, opened=shown, note=str(len(members)))
+            TreeRow(
+                key="fam:" + family, text=family, branch=True, opened=shown, note=str(len(members))
+            ),
         );
         if not shown {
             continue;
@@ -285,8 +305,11 @@ impl Studio.list_classes(ui: StudioUi) {
             known = class_info(name);
             rows.append(
                 TreeRow(
-                    key=name, text=name, depth=1, note="brushes" if known is not None and known.solid else ""
-                )
+                    key=name,
+                    text=name,
+                    depth=1,
+                    note="brushes" if known is not None and known.solid else "",
+                ),
             );
         }
     }
@@ -359,7 +382,6 @@ impl Studio.class_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         self.lit = args[1] == "on";
-        # Build the level again, lit or flat.
         self.built_geometry = -1;
         self.say("Scenes are lit from their own lights" if self.lit else "Scenes are lit flat");
         self.keep_settings();
@@ -368,7 +390,6 @@ impl Studio.class_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_shape" {
         kind = args[1] if len(args) > 1 else "";
         if kind == "free" {
-            # A shape left as the plain brushes it is made of.
             shaped = [item for item in scene.selection() if "_shape" in item.fields];
             if len(shaped) == 0 or not scene.set_fields({"_shape": None}, "Free shape") {
                 self.say("Select a shape that still keeps its numbers");
@@ -400,21 +421,34 @@ impl Studio.class_command(scene: Scene, args: list[str]) -> bool {
         if self.autocaulk {
             made = caulked(made);
         }
-        # A shape is a group that keeps its numbers, to be built again from
-        # others: one brush (a cone, a ball) as much as many.
         found = [
             MapItem(
                 fields={
                     "classname": "func_group",
                     "_group_name": kind,
-                    "_shape": kind + " " + str(int(size.x)) + " " + str(int(size.y)) + " " + str(int(size.z)) + " "
-                        + str(count) + " " + str(int(thickness))
+                    "_shape": kind
+                        + " "
+                        + str(int(size.x))
+                        + " "
+                        + str(int(size.y))
+                        + " "
+                        + str(int(size.z))
+                        + " "
+                        + str(count)
+                        + " "
+                        + str(int(thickness)),
                 },
-                brushes=made
-            )
+                brushes=made,
+            ),
         ];
         if self.place_fragment(scene, found, "Add " + kind, "") {
-            self.say("Added a " + kind + " of " + str(len(made)) + (" brush" if len(made) == 1 else " brushes"));
+            self.say(
+                "Added a "
+                    + kind
+                    + " of "
+                    + str(len(made))
+                    + (" brush" if len(made) == 1 else " brushes"),
+            );
         }
         return True;
     }
@@ -427,33 +461,60 @@ impl Studio.class_command(scene: Scene, args: list[str]) -> bool {
         kept_words = shaped[0].fields["_shape"].split();
         old_numbers = shape_numbers(kept_words[1:]);
         new_numbers = shape_numbers(args[1:]);
-        if len(kept_words) < 6 or kept_words[0] not in SHAPE_KINDS or len(old_numbers) < 5 or len(new_numbers) not in [3, 4, 5] {
+        if len(kept_words) < 6
+            or kept_words[0] not in SHAPE_KINDS
+            or len(old_numbers) < 5
+            or len(new_numbers) not in [3, 4, 5]
+        {
             self.say("ed_reshape <w d h> [count] [thickness]");
             return True;
         }
-        new_size = Vec3(x=max(8.0, new_numbers[0]), y=max(8.0, new_numbers[1]), z=max(8.0, new_numbers[2]));
+        new_size = Vec3(
+            x=max(8.0, new_numbers[0]), y=max(8.0, new_numbers[1]), z=max(8.0, new_numbers[2])
+        );
         new_count = int(new_numbers[3]) if len(new_numbers) > 3 else int(old_numbers[3]);
         new_thickness = new_numbers[4] if len(new_numbers) > 4 else old_numbers[4];
-        # Where it stands: the low_corner corner of the brushes it has now.
         stood = scene.solids_of(shaped[0]);
         low_corner = Vec3(x=1000000.0, y=1000000.0, z=1000000.0);
         for solid in stood {
             stood_box = solid.bounds();
             if stood_box is not None {
-                low_corner = Vec3(x=min(low_corner.x, stood_box[0].x), y=min(low_corner.y, stood_box[0].y), z=min(low_corner.z, stood_box[0].z));
+                low_corner = Vec3(
+                    x=min(low_corner.x, stood_box[0].x),
+                    y=min(low_corner.y, stood_box[0].y),
+                    z=min(low_corner.z, stood_box[0].z),
+                );
             }
         }
         if len(stood) == 0 {
             self.say("That shape has no brushes left to stand where they stood");
             return True;
         }
-        rebuilt = shape_brushes(kept_words[0], low_corner, low_corner.add(new_size), new_count, new_thickness, stood[0].sides[0].material);
+        rebuilt = shape_brushes(
+            kept_words[0],
+            low_corner,
+            low_corner.add(new_size),
+            new_count,
+            new_thickness,
+            stood[0].sides[0].material,
+        );
         if self.autocaulk {
             rebuilt = caulked(rebuilt);
         }
-        shape_told = kept_words[0] + " " + str(int(new_size.x)) + " " + str(int(new_size.y)) + " " + str(int(new_size.z)) + " " + str(new_count)
-            + " " + str(int(new_thickness));
-        if len(rebuilt) == 0 or not scene.rebuild_item(shaped[0], rebuilt, {"_shape": shape_told}, "Reshape") {
+        shape_told = kept_words[0]
+            + " "
+            + str(int(new_size.x))
+            + " "
+            + str(int(new_size.y))
+            + " "
+            + str(int(new_size.z))
+            + " "
+            + str(new_count)
+            + " "
+            + str(int(new_thickness));
+        if len(rebuilt) == 0
+            or not scene.rebuild_item(shaped[0], rebuilt, {"_shape": shape_told}, "Reshape")
+        {
             self.say("That " + kept_words[0] + " encloses nothing");
         } else {
             self.say("Built the " + kept_words[0] + " rebuilt: " + str(len(rebuilt)) + " brushes");
@@ -464,8 +525,8 @@ impl Studio.class_command(scene: Scene, args: list[str]) -> bool {
         count = scene.caulk_selection(args[1] if len(args) > 1 else "caulk");
         self.say(
             "Caulked " + str(count) + " faces the selected brushes cover of each other"
-            if count
-            else "No selected brush covers a face of another (select two or more)"
+                if count
+                else "No selected brush covers a face of another (select two or more)",
         );
         return True;
     }
@@ -475,7 +536,11 @@ impl Studio.class_command(scene: Scene, args: list[str]) -> bool {
             self.autocaulk = args[1] in ["on", "1"];
         }
         self.keep_settings();
-        self.say("Shapes are built with their inner faces caulked" if self.autocaulk else "Shapes are built in one material");
+        self.say(
+            "Shapes are built with their inner faces caulked"
+                if self.autocaulk
+                else "Shapes are built in one material",
+        );
         return True;
     }
     return False;

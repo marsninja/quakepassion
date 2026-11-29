@@ -1,20 +1,11 @@
-"""Original Q2 destructibles and toggle-wall geometry/persistence acceptance."""
 import os;
-import from engine.world.level { load_level }
-import from engine.world.world { World, Player }
-import from engine.world.brushes { BrushObject, HasBrush, BrushTick, ShootBrush }
-import from engine.world.combat { CombatState }
-import from engine.core.savegame { snapshot, restore }
-import from engine.math.vec3 { Vec3 }
 
 with entry {
     total = 0;
     for name in ["base1", "base2", "fact1", "ware1"] {
         world = World();
-        level = load_level(
-            world, os.getenv("HOME", "") + "/quake-assets/baseq2", name, "q2"
-        );
-        brushes = [world->:HasBrush:->][?:BrushObject];
+        level = load_level(world, os.getenv("HOME", "") + "/quake-assets/baseq2", name, "q2");
+        brushes = [world ->:HasBrush:->][?:BrushObject];
         player = Player(pos=Vec3(x=1.0e6, y=1.0e6, z=1.0e6));
         state = CombatState();
         before = snapshot(world, level, player, state);
@@ -30,10 +21,7 @@ with entry {
                 if not brush.active {
                     brush.activation.pending = 1;
                     world spawn BrushTick(
-                        bsp=level.bsp,
-                        collision=level.collision,
-                        player=player,
-                        state=state
+                        bsp=level.bsp, collision=level.collision, player=player, state=state
                     );
                 }
                 if brush.shootable {
@@ -43,15 +31,12 @@ with entry {
                         bsp=level.bsp,
                         collision=level.collision,
                         player=player,
-                        state=state
+                        state=state,
                     );
                 } else {
                     brush.activation.pending = 1;
                     world spawn BrushTick(
-                        bsp=level.bsp,
-                        collision=level.collision,
-                        player=player,
-                        state=state
+                        bsp=level.bsp, collision=level.collision, player=player, state=state
                     );
                 }
                 assert brush.destroyed and not brush.active;

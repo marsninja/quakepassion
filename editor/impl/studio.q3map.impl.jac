@@ -1,9 +1,4 @@
-"""The studio's maps for other tools: a scene written as a map in Valve's
-form, the classic one or Quake III's own, and a Quake III map's materials
-found among the game's when it is opened. Declarations live in studio.jac."""
-
 impl Studio.file_material(name: str) -> str {
-    # Quake III's maps leave the folder every texture is in unsaid.
     if name.startswith("q3:textures/") {
         return name[12:];
     }
@@ -26,10 +21,12 @@ impl Studio.scene_material(name: str) -> str {
 impl Studio.texture_sizes(names: list[str], as_file: bool) -> dict[str, list[int]] {
     sizes: dict[str, list[int]] = {};
     for name in names {
-        # By the name a file has for it: the size of the texture the scene knows it by.
         known = name if as_file else self.scene_material(name);
         image = self.materials.texture(known);
-        sizes[self.file_material(name) if as_file else name] = [max(1, image.width), max(1, image.height)];
+        sizes[self.file_material(name) if as_file else name] = [
+            max(1, image.width),
+            max(1, image.height),
+        ];
     }
     return sizes;
 }
@@ -39,7 +36,10 @@ impl Studio.q3map_command(scene: Scene, args: list[str]) -> bool {
         return False;
     }
     form = args[2] if len(args) > 2 else "valve";
-    if len(args) < 2 or form not in ["valve", "classic", "q3"] or not args[1].lower().endswith(".map") {
+    if len(args) < 2
+        or form not in ["valve", "classic", "q3"]
+        or not args[1].lower().endswith(".map")
+    {
         self.say("ed_export <file.map> [valve|classic|q3]: the scene as a map for another tool");
         return True;
     }
@@ -50,7 +50,6 @@ impl Studio.q3map_command(scene: Scene, args: list[str]) -> bool {
     written = scene_map(scene);
     text = "";
     if form == "q3" {
-        # Brushes with a matrix a side, patches as patches, materials as Quake III's tools name them.
         whole = with_patches(written);
         used = map_materials(whole);
         renames: dict[str, str] = {};
@@ -58,7 +57,12 @@ impl Studio.q3map_command(scene: Scene, args: list[str]) -> bool {
             renames[each] = self.file_material(each);
         }
         text = write_map(
-            map_renamed(whole, renames), "primitives", False, self.map_comments, self.map_whole, self.texture_sizes(used, True)
+            map_renamed(whole, renames),
+            "primitives",
+            False,
+            self.map_comments,
+            self.map_whole,
+            self.texture_sizes(used, True),
         );
     } else {
         text = write_map(written, form, False, self.map_comments, self.map_whole);
@@ -76,9 +80,25 @@ impl Studio.q3map_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     print(
-        "studio: exported " + os.path.basename(args[1]) + " form=" + form + " brushes=" + str(text.count("// brush ") if self.map_comments else -1)
-            + " primitives=" + str(text.count("brushDef")) + " patches=" + str(text.count("patchDef2")) + " bytes=" + str(len(text))
+        "studio: exported "
+            + os.path.basename(args[1])
+            + " form="
+            + form
+            + " brushes="
+            + str(text.count("// brush ") if self.map_comments else -1)
+            + " primitives="
+            + str(text.count("brushDef"))
+            + " patches="
+            + str(text.count("patchDef2"))
+            + " bytes="
+            + str(len(text)),
     );
-    self.say("Wrote " + args[1] + " in " + ("Quake III's" if form == "q3" else ("Valve's" if form == "valve" else "the classic")) + " form");
+    self.say(
+        "Wrote "
+            + args[1]
+            + " in "
+            + ("Quake III's" if form == "q3" else ("Valve's" if form == "valve" else "the classic"))
+            + " form",
+    );
     return True;
 }

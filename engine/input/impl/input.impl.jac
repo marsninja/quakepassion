@@ -1,23 +1,19 @@
-"""Implementations for the input module: mouse-capture lifecycle, the buttons
-and the per-frame usercmd. Declarations (and the raylib import) live in
-input.jac."""
-
-impl mouse_captured() -> bool {
+impl mouse_captured -> bool {
     return _mouse.captured;
 }
 
-impl _capture() {
+impl _capture {
     DisableCursor();
     _mouse.captured = True;
     _mouse.warmup = 10;
 }
 
-impl _release() {
+impl _release {
     EnableCursor();
     _mouse.captured = False;
 }
 
-impl mouse_motion() -> tuple[float, float] {
+impl mouse_motion -> tuple[float, float] {
     if not _mouse.captured {
         return (0.0, 0.0);
     }
@@ -42,21 +38,20 @@ impl mouse_motion() -> tuple[float, float] {
 
 impl Button.press(holder: str) {
     if holder in self.holders {
-        return;  # a repeating key
+        return;
     }
     if len(self.holders) >= 2 {
-        return;  # "Three keys down for a button!"
+        return;
     }
     self.holders.append(holder);
     if self.state & 1 {
-        return;  # still down
+        return;
     }
     self.state = self.state | 3;
 }
 
 impl Button.release(holder: str) {
     if not holder {
-        # Typed at the console: let go whatever holds it.
         self.holders = [];
         if self.state & 1 {
             self.state = 4;
@@ -64,7 +59,7 @@ impl Button.release(holder: str) {
         return;
     }
     if holder not in self.holders {
-        return;  # up without a matching down (a key held through a menu)
+        return;
     }
     self.holders.remove(holder);
     if self.holders or not self.state & 1 {
@@ -102,7 +97,7 @@ impl Button.went_down -> bool {
 }
 
 impl FindButton.start with Controls entry {
-    visit [here->:Holds:->];
+    visit [here ->:Holds:->];
 }
 
 impl FindButton.check with Button entry {
@@ -113,7 +108,7 @@ impl FindButton.check with Button entry {
 }
 
 impl ReadButtons.start with Controls entry {
-    visit [here->:Holds:->];
+    visit [here ->:Holds:->];
 }
 
 impl ReadButtons.read with Button entry {
@@ -125,7 +120,7 @@ impl ReadButtons.read with Button entry {
 }
 
 impl ReleaseButtons.start with Controls entry {
-    visit [here->:Holds:->];
+    visit [here ->:Holds:->];
 }
 
 impl ReleaseButtons.release with Button entry {
@@ -158,7 +153,9 @@ impl Controls.declare(shell: Shell) {
     cvars.run = shell.register(cvars.run);
     for name in BUTTON_NAMES {
         shell.command("+" + name, "input", "+" + name + " [key]", "hold the " + name + " button");
-        shell.command("-" + name, "input", "-" + name + " [key]", "let go of the " + name + " button");
+        shell.command(
+            "-" + name, "input", "-" + name + " [key]", "let go of the " + name + " button"
+        );
     }
     for (name, usage, description) in [
         ("impulse", "impulse <number>", "a Quake impulse: 1-8 weapons, 10 next, 12 previous"),
@@ -170,7 +167,7 @@ impl Controls.declare(shell: Shell) {
         ("invprev", "invprev", "select the previous item"),
         ("inven", "inven", "show or hide the inventory"),
         ("help", "help", "show or hide the help computer"),
-        ("centerview", "centerview", "look straight ahead")
+        ("centerview", "centerview", "look straight ahead"),
     ] {
         shell.command(name, "input", usage, description);
     }
@@ -198,8 +195,6 @@ impl Controls.command(shell: Shell, args: list[str]) {
     }
     wanted = self.pending;
     if name == "impulse" {
-        # Q1 weapons.qc ImpulseCommands: 1-8 choose a weapon, 10 and 12
-        # cycle; the others go to the game (9 and 255 are its cheats).
         number = int(args[1]) if len(args) > 1 and args[1].isdigit() else 0;
         if number >= 1 and number <= 8 {
             wanted.weapon = number;
@@ -247,7 +242,6 @@ impl Controls.sample(dt: float) -> Intent {
     b = self spawn ReadButtons();
     intent = self.pending;
     self.pending = Intent();
-    # CL_AdjustAngles (Quake's pitch grows looking down; ours looking up).
     turn = dt * (cvars.angle_speed_key.number if b.held["speed"] else 1.0);
     yaw = 0.0;
     pitch = 0.0;
@@ -258,14 +252,12 @@ impl Controls.sample(dt: float) -> Intent {
         pitch += turn * cvars.pitch_speed.number * (b.fraction["forward"] - b.fraction["back"]);
     }
     pitch += turn * cvars.pitch_speed.number * (b.fraction["lookup"] - b.fraction["lookdown"]);
-    # CL_BaseMove, with Q2/Q3's cl_run: the speed key walks while it is set.
     side = cvars.side_speed.number * (b.fraction["moveright"] - b.fraction["moveleft"]);
     if b.held["strafe"] {
         side += cvars.side_speed.number * (b.fraction["right"] - b.fraction["left"]);
     }
-    up = cvars.up_speed.number * (
-        max(b.fraction["moveup"], b.fraction["jump"]) - b.fraction["movedown"]
-    );
+    up = cvars.up_speed.number
+        * (max(b.fraction["moveup"], b.fraction["jump"]) - b.fraction["movedown"]);
     ahead = 0.0;
     if not b.held["klook"] {
         ahead = cvars.forward_speed.number * b.fraction["forward"]
@@ -276,8 +268,6 @@ impl Controls.sample(dt: float) -> Intent {
         up *= cvars.speed_key.number;
         ahead *= cvars.speed_key.number;
     }
-    # IN_MouseMove: sensitivity scales the motion; the mouse turns, looks and
-    # (with +strafe, or without mouse look) moves.
     motion = mouse_motion();
     mouse_x = motion[0] * cvars.sensitivity.number;
     mouse_y = motion[1] * cvars.sensitivity.number;
@@ -296,11 +286,10 @@ impl Controls.sample(dt: float) -> Intent {
     intent.move = Vec3(
         x=max(-1.0, min(1.0, side / full)),
         y=max(-1.0, min(1.0, ahead / full)),
-        z=max(-1.0, min(1.0, up / full))
+        z=max(-1.0, min(1.0, up / full)),
     );
     intent.look_yaw = yaw * 0.017453292519943295;
     intent.look_pitch = pitch * 0.017453292519943295;
-    # Q2 and Q3 jump with +moveup; +jump works in every game.
     intent.jump = b.went_down["jump"] or b.went_down["moveup"];
     intent.jump_held = b.active["jump"] or b.active["moveup"];
     intent.crouch = b.active["movedown"];

@@ -1,7 +1,3 @@
-"""Tabs beside the menu bar when more than one document is open (maps
-and scenes, the model being edited, the shader script), and a list to
-choose a field's file from. Declarations live in studio.jac."""
-
 impl Studio.tabs_words -> str {
     current = self.scene;
     words = "";
@@ -13,19 +9,28 @@ impl Studio.tabs_words -> str {
     for slot in self.models_parked {
         words += "model:" + slot.doc.name + ("*" if slot.doc.dirty else "") + "|";
     }
-    for held in self.shaders_parked {
-        words += "shader:" + held.file + "|";
+    for parked in self.shaders_parked {
+        words += "shader:" + parked.file + "|";
     }
     for held_key in self.textures_open {
         words += "texture:" + held_key + ("<" if held_key == self.texture_now else "") + "|";
     }
-    return words + "model:" + (doc.name if doc is not None else "") + "|shader:" + self.shader_file + "|"
+    return words
+        + "model:"
+        + (doc.name if doc is not None else "")
+        + "|shader:"
+        + self.shader_file
+        + "|"
         + ("assets" if self.assets_shown else ("logic" if self.logic_shown else "views"));
 }
 
 impl Studio.tabs_count -> int {
-    return len(self.scenes) + (1 if self.model_doc is not None else 0) + (1 if self.shader_file else 0)
-        + len(self.models_parked) + len(self.shaders_parked) + len(self.textures_open);
+    return len(self.scenes)
+        + (1 if self.model_doc is not None else 0)
+        + (1 if self.shader_file else 0)
+        + len(self.models_parked)
+        + len(self.shaders_parked)
+        + len(self.textures_open);
 }
 
 impl Studio.fill_doc_strip(ui: StudioUi) {
@@ -41,49 +46,65 @@ impl Studio.fill_doc_strip(ui: StudioUi) {
                 text=shown_name + (" *" if held.dirty else ""),
                 command="ed_tab " + quote_command_word("doc:" + key),
                 lit=held is current and on_views,
-                hint="Go to " + held.game + " " + shown_name + (", which has changes not saved" if held.dirty else "")
-            )
+                hint="Go to "
+                    + held.game
+                    + " "
+                    + shown_name
+                    + (", which has changes not saved" if held.dirty else ""),
+            ),
         );
     }
     doc = self.model_doc;
     if doc is not None {
         strip.adopt(
             PushButton(
-                text="model " + doc.name + (" *" if doc.dirty else ""), command="ed_tab model", lit=self.assets_shown and not self.texture_now,
-                hint="Go to the model being edited"
-            )
+                text="model " + doc.name + (" *" if doc.dirty else ""),
+                command="ed_tab model",
+                lit=self.assets_shown and not self.texture_now,
+                hint="Go to the model being edited",
+            ),
         );
     }
     for (index, slot) in enumerate(self.models_parked) {
         strip.adopt(
             PushButton(
-                text="model " + slot.doc.name + (" *" if slot.doc.dirty else ""), command="ed_tab model:" + str(index),
-                hint="Take this model in hand"
-            )
+                text="model " + slot.doc.name + (" *" if slot.doc.dirty else ""),
+                command="ed_tab model:" + str(index),
+                hint="Take this model in hand",
+            ),
         );
     }
     if self.shader_file {
         strip.adopt(
             PushButton(
-                text="shader " + os.path.basename(self.shader_file), command="ed_tab shader",
-                hint="List the shader script's shaders"
-            )
+                text="shader " + os.path.basename(self.shader_file),
+                command="ed_tab shader",
+                hint="List the shader script's shaders",
+            ),
         );
     }
-    for (index, held) in enumerate(self.shaders_parked) {
+    for (index, parked) in enumerate(self.shaders_parked) {
         strip.adopt(
-            PushButton(text="shader " + os.path.basename(held.file), command="ed_tab shader:" + str(index), hint="Take this script in hand")
+            PushButton(
+                text="shader " + os.path.basename(parked.file),
+                command="ed_tab shader:" + str(index),
+                hint="Take this script in hand",
+            ),
         );
     }
     for held_key in self.textures_open {
         strip.adopt(
             PushButton(
-                text="texture " + held_key.split("/")[-1], command="ed_tab " + quote_command_word("texture:" + held_key),
-                lit=held_key == self.texture_now and self.assets_shown, hint="Show " + held_key
-            )
+                text="texture " + held_key.split("/")[-1],
+                command="ed_tab " + quote_command_word("texture:" + held_key),
+                lit=held_key == self.texture_now and self.assets_shown,
+                hint="Show " + held_key,
+            ),
         );
     }
-    strip.adopt(PushButton(glyph="cross", command="ed_close", size=22, hint="Close the document shown"));
+    strip.adopt(
+        PushButton(glyph="cross", command="ed_close", size=22, hint="Close the document shown")
+    );
 }
 
 impl Studio.keep_tabs(ui: StudioUi) {
@@ -107,7 +128,6 @@ impl Studio.tabs_command(scene: Scene, args: list[str]) -> bool {
         word = args[1] if len(args) > 1 else "";
         if word.startswith("doc:") {
             if self.assets_shown or self.logic_shown {
-                # Back to the level views first.
                 self.assets_shown = False;
                 self.logic_shown = False;
                 self.arrange_views(self.layout);
@@ -116,7 +136,6 @@ impl Studio.tabs_command(scene: Scene, args: list[str]) -> bool {
                 self.say("That document is not open");
             }
         } elif word == "model" and self.model_doc is not None {
-            # The model, not a texture, is what the explorer shows now.
             self.texture_now = "";
             self.show_model_doc(False);
             self.logic_shown = False;
@@ -142,7 +161,12 @@ impl Studio.tabs_command(scene: Scene, args: list[str]) -> bool {
         } elif word == "shader" and self.shader_file {
             self.command(["ed_shader"]);
         } else {
-            print("studio: tabs " + str(self.tabs_count()) + " shown=" + ("1" if self.tabs_on else "0"));
+            print(
+                "studio: tabs "
+                    + str(self.tabs_count())
+                    + " shown="
+                    + ("1" if self.tabs_on else "0"),
+            );
             self.say("ed_tab <doc:game/name|model|shader>: go to an open document");
         }
         return True;
@@ -154,10 +178,15 @@ impl Studio.tabs_command(scene: Scene, args: list[str]) -> bool {
     kind = file_field(key);
     chosen = scene.selection();
     if not kind or len(chosen) == 0 {
-        self.say("ed_pickfile <noise|music|model|model2>: choose that field's file for the selected entities");
+        self.say(
+            "ed_pickfile <noise|music|model|model2>: choose that field's file for the selected "
+            "entities",
+        );
         return True;
     }
-    game = scene.game if scene.game in ["q1", "q2", "q3"] else chosen[0].fields.get("asset_game", "");
+    game = scene.game
+        if scene.game in ["q1", "q2", "q3"]
+        else chosen[0].fields.get("asset_game", "");
     stock = self.archive;
     if game not in ["q1", "q2", "q3"] or stock is None {
         self.say("It carries no game whose files could be chosen from (ed_assetgame q1|q2|q3)");
@@ -169,17 +198,31 @@ impl Studio.tabs_command(scene: Scene, args: list[str]) -> bool {
         self.asset_index = listing;
     }
     values = field_choices(game, kind, listing.names(game));
-    print("studio: pickfile " + key + " game=" + game + " kind=" + kind + " choices=" + str(len(values)));
+    print(
+        "studio: pickfile "
+            + key
+            + " game="
+            + game
+            + " kind="
+            + kind
+            + " choices="
+            + str(len(values)),
+    );
     if len(values) == 0 {
         self.say("That game's archives hold no " + kind + "s");
         return True;
     }
     if stage is not None {
         entries = [
-            PaletteEntry(command="ed_set " + quote_command_word(key) + " " + quote_command_word(value), usage=value)
+            PaletteEntry(
+                command="ed_set " + quote_command_word(key) + " " + quote_command_word(value),
+                usage=value,
+            )
             for value in values
         ];
-        chooser = Palette(entries=entries, prompt="Type to find a " + kind + " of " + game + "'s", choosing=True);
+        chooser = Palette(
+            entries=entries, prompt="Type to find a " + kind + " of " + game + "'s", choosing=True
+        );
         chooser.open_in(stage);
     }
     return True;

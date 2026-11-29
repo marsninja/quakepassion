@@ -1,10 +1,6 @@
-"""Groups that hold groups. A group says which group it is in by that
-group's id (`_group_in`, `_group_id`); the Within edges are drawn from those
-fields with the rest of the document's links, and a walker travels them."""
-
 impl Scene.nested_in(item: Item) -> Item | None {
     self.links();
-    for holder in [item->:Within:->] {
+    for holder in [item ->:Within:->] {
         if holder.held {
             return holder;
         }
@@ -14,7 +10,7 @@ impl Scene.nested_in(item: Item) -> Item | None {
 
 impl Scene.nested(item: Item) -> list[Item] {
     self.links();
-    return [each for each in [item<-:Within:<-] if each.held];
+    return [each for each in [item <-:Within:<-] if each.held];
 }
 
 impl Scene.all_nested(item: Item) -> list[Item] {
@@ -40,7 +36,6 @@ impl Scene.nest(children: list[Item], holder: Item | None) -> bool {
         if holder.classname() != "func_group" {
             return False;
         }
-        # A group cannot be in itself, nor in one it holds.
         for child in children {
             if child is holder or holder in self.all_nested(child) {
                 return False;

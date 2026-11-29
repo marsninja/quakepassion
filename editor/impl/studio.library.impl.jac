@@ -1,8 +1,3 @@
-"""The studio's clipboard, prefabs, library and logic graph. Declarations
-live in studio.jac."""
-
-"""The box round a map's brushes and origins: [low, high], or none when it
-holds nothing that is anywhere."""
 def:priv fragment_box(found: list[MapItem]) -> list[Vec3] | None {
     far = 1000000.0;
     low = Vec3(x=far, y=far, z=far);
@@ -46,13 +41,11 @@ impl Studio.prefab_path(name: str) -> str {
         folder = os.getcwd() + "/prefabs";
     }
     if name.startswith("addon:") {
-        # An add-on's own prefab: under the folder its add-on named.
         halves = name[6:].split("/", 1);
         if len(halves) == 2 and halves[0] in self.addon_prefabs {
             return self.addon_prefabs[halves[0]] + "/" + shelf_name(halves[1]) + ".map";
         }
     }
-    # A name may say folders of the shelf: no further up than the shelf itself.
     return folder + "/" + shelf_name(name) + ".map";
 }
 
@@ -73,7 +66,9 @@ impl Studio.read_fragment(path: str) -> list[MapItem] | None {
     }
 }
 
-impl Studio.place_fragment(scene: Scene, found: list[MapItem], label: str, group: str = "") -> bool {
+impl Studio.place_fragment(
+    scene: Scene, found: list[MapItem], label: str, group: str = ""
+) -> bool {
     app = self.app;
     box = fragment_box(found);
     if app is None or box is None {
@@ -86,13 +81,12 @@ impl Studio.place_fragment(scene: Scene, found: list[MapItem], label: str, group
     if trace.fraction < 1.0 and not trace.start_solid {
         spot = eye.add(ahead.scale(1024.0 * trace.fraction));
     }
-    # Its middle over the point, its underside on it.
     middle = box[0].add(box[1]).scale(0.5);
     snap = 16.0;
     offset = Vec3(
         x=float(round((spot.x - middle.x) / snap)) * snap,
         y=float(round((spot.y - middle.y) / snap)) * snap,
-        z=float(round((spot.z - box[0].z) / snap)) * snap
+        z=float(round((spot.z - box[0].z) / snap)) * snap,
     );
     return scene.insert_map(found, offset, label, group);
 }
@@ -100,7 +94,11 @@ impl Studio.place_fragment(scene: Scene, found: list[MapItem], label: str, group
 impl Studio.expanded(scene: Scene) -> Scene {
     linked = False;
     for item in scene.items() {
-        if item.classname() == "misc_prefab" or duplicates(item.fields) or digs(item.fields) or makes(item.fields) {
+        if item.classname() == "misc_prefab"
+            or duplicates(item.fields)
+            or digs(item.fields)
+            or makes(item.fields)
+        {
             linked = True;
         }
     }
@@ -108,9 +106,11 @@ impl Studio.expanded(scene: Scene) -> Scene {
         return scene;
     }
     plain: list[MapItem] = [];
-    # Makers' brushes are made before the diggers cut: a hole goes through a made wall too.
-    # Each duplicator's images, made again only where what they copy has changed.
-    for read in with_holes(with_makers(with_regenerated(scene, scene_map(scene)) if self.images_shown else scene_map(scene))) {
+    for read in with_holes(
+        with_makers(
+            with_regenerated(scene, scene_map(scene)) if self.images_shown else scene_map(scene)
+        ),
+    ) {
         if read.fields.get("classname", "") != "misc_prefab" {
             plain.append(read);
         }
@@ -120,12 +120,10 @@ impl Studio.expanded(scene: Scene) -> Scene {
         if item.classname() != "misc_prefab" {
             continue;
         }
-        # With the prefabs it holds put in, and changed as this instance says.
         found = self.prefab_items(item.fields.get("prefab", ""), []);
         if found is None {
             continue;
         }
-        # A linked prefab stands with the middle of its underside on its origin, sized and turned as it says.
         stood = prefab_placed(found, item.fields);
         if len(stood) > 0 {
             whole.insert_map(stood, Vec3());
@@ -139,13 +137,16 @@ impl Studio.list_library(ui: StudioUi) {
     shelves = [
         ("Scenes", "scene:", os.path.dirname(self.scene_path("x"))),
         ("Prefabs", "prefab:", os.path.dirname(self.prefab_path("x"))),
-        ("Autosaved", "auto:", os.path.dirname(self.autosave_path("x")))
+        ("Autosaved", "auto:", os.path.dirname(self.autosave_path("x"))),
     ];
     for (named, lead, folder) in shelves {
         names: list[str] = [];
         if named == "Prefabs" {
-            # Prefabs are kept in folders: every map under the shelf, by its path from it.
-            names = [found_file[:-4] for found_file in own_files(folder) if found_file.lower().endswith(".map")];
+            names = [
+                found_file[:-4]
+                for found_file in own_files(folder)
+                if found_file.lower().endswith(".map")
+            ];
         } elif os.path.isdir(folder) {
             for entry_name in sorted(os.listdir(folder)) {
                 if entry_name.lower().endswith(".map") {
@@ -155,7 +156,6 @@ impl Studio.list_library(ui: StudioUi) {
         }
         sought = self.library_filter.strip().lower();
         if sought {
-            # Found by name: listed flat under their shelf, whatever folder they are in.
             names = [known for known in names if sought in known.lower()];
         }
         rows.append(TreeRow(key="shelf:" + named, text=named, tone="accent", note=str(len(names))));
@@ -168,8 +168,8 @@ impl Studio.list_library(ui: StudioUi) {
                         depth=shelved.depth,
                         branch=shelved.folder,
                         opened=shelved.opened,
-                        note=str(shelved.count) if shelved.folder else ""
-                    )
+                        note=str(shelved.count) if shelved.folder else "",
+                    ),
                 );
             }
             continue;
@@ -178,19 +178,24 @@ impl Studio.list_library(ui: StudioUi) {
             rows.append(TreeRow(key=lead + known, text=known, depth=1));
         }
     }
-    # What add-ons bring: each one's prefabs under its name.
     for label in sorted(self.addon_prefabs.keys()) {
         brought = [
             each[:-4]
             for each in own_files(self.addon_prefabs[label])
             if each.lower().endswith(".map") and self.library_filter.strip().lower() in each.lower()
         ];
-        rows.append(TreeRow(key="shelf:addon:" + label, text="Add-on " + label, tone="accent", note=str(len(brought))));
+        rows.append(
+            TreeRow(
+                key="shelf:addon:" + label,
+                text="Add-on " + label,
+                tone="accent",
+                note=str(len(brought)),
+            ),
+        );
         for each in brought {
             rows.append(TreeRow(key="prefab:addon:" + label + "/" + each, text=each, depth=1));
         }
     }
-    # After the shelves of files: what is open now, and what was lately.
     current = self.scene;
     docs = self.doc_keys();
     rows.append(TreeRow(key="shelf:Open now", text="Open now", tone="accent", note=str(len(docs))));
@@ -201,8 +206,8 @@ impl Studio.list_library(ui: StudioUi) {
                 key="doc:" + key,
                 text=held.name + ("  (edited)" if held.dirty else ""),
                 depth=1,
-                picked=held is current
-            )
+                picked=held is current,
+            ),
         );
     }
     lately = self.recent_files();
@@ -210,27 +215,40 @@ impl Studio.list_library(ui: StudioUi) {
     for path in lately {
         rows.append(TreeRow(key="recent:" + path, text=os.path.basename(path), depth=1));
     }
-    rows.append(TreeRow(key="shelf:Favourites", text="Favourites", tone="accent", note=str(len(self.favourites))));
+    rows.append(
+        TreeRow(
+            key="shelf:Favourites", text="Favourites", tone="accent", note=str(len(self.favourites))
+        ),
+    );
     for kept_class in self.favourites {
         rows.append(TreeRow(key="fav:" + kept_class, text=kept_class, depth=1));
     }
     if len(self.favourites) > 0 {
-        rows.append(TreeRow(key="trash:fav", text="Trash: drag a favourite here to forget it", depth=1, tone="faint", fixed=True));
+        rows.append(
+            TreeRow(
+                key="trash:fav",
+                text="Trash: drag a favourite here to forget it",
+                depth=1,
+                tone="faint",
+                fixed=True,
+            ),
+        );
     }
-    # Pieces of logic as the scene's game has them.
     sought_now = self.library_filter.strip().lower();
     scene_now = self.scene;
-    logic_game = scene_now.game if scene_now is not None and scene_now.game in ["q1", "q2", "q3"] else "q1";
-    gadgets = [piece[0] for piece in LOGIC_PIECES if piece[1] == logic_game and (not sought_now or sought_now in piece[0])];
+    logic_game = scene_now.game
+        if scene_now is not None and scene_now.game in ["q1", "q2", "q3"]
+        else "q1";
+    gadgets = [
+        piece[0]
+        for piece in LOGIC_PIECES
+        if piece[1] == logic_game and (not sought_now or sought_now in piece[0])
+    ];
     rows.append(TreeRow(key="shelf:Logic", text="Logic", tone="accent", note=str(len(gadgets))));
     for gadget in gadgets {
         rows.append(TreeRow(key="gadget:" + gadget, text=gadget, depth=1));
     }
-    # Materials, models and sounds: so many that they are listed only for
-    # what the find field asks for, forty of each at most.
     if sought_now {
-        # Those the Materials tab shows, its shelf's, those lately in hand
-        # and those the scene's brushes are made of.
         offered: list[str] = [tile.key for tile in ui.gallery.tiles] + list(self.recent_materials);
         shelf_now = self.archive;
         if shelf_now is not None and self.shelf and ":" in self.shelf {
@@ -250,9 +268,20 @@ impl Studio.list_library(ui: StudioUi) {
             }
         }
         materials = materials[:40];
-        rows.append(TreeRow(key="shelf:Materials", text="Materials", tone="accent", note=str(len(materials))));
+        rows.append(
+            TreeRow(
+                key="shelf:Materials", text="Materials", tone="accent", note=str(len(materials))
+            ),
+        );
         for material in materials {
-            rows.append(TreeRow(key="mat:" + material, text=material.split("/")[-1].split(":")[-1], depth=1, note=material));
+            rows.append(
+                TreeRow(
+                    key="mat:" + material,
+                    text=material.split("/")[-1].split(":")[-1],
+                    depth=1,
+                    note=material,
+                ),
+            );
         }
         listing = self.asset_index;
         stock = self.archive;
@@ -261,14 +290,17 @@ impl Studio.list_library(ui: StudioUi) {
             self.asset_index = listing;
         }
         for (called, lead, endings) in [
-            ("Models", "model:", [".mdl", ".md2", ".md3"]), ("Sounds", "sound:", [".wav"])
+            ("Models", "model:", [".mdl", ".md2", ".md3"]),
+            ("Sounds", "sound:", [".wav"]),
         ] {
             found: list[str] = [];
             if listing is not None {
                 for game in listing.games() {
                     for file_name in listing.names(game) {
                         low = file_name.lower();
-                        if sought_now in low and len([ending for ending in endings if low.endswith(ending)]) > 0 {
+                        if sought_now in low
+                            and len([ending for ending in endings if low.endswith(ending)]) > 0
+                        {
                             found.append(game + ":" + file_name);
                         }
                         if len(found) >= 40 {
@@ -277,11 +309,18 @@ impl Studio.list_library(ui: StudioUi) {
                     }
                 }
             }
-            rows.append(TreeRow(key="shelf:" + called, text=called, tone="accent", note=str(len(found))));
+            rows.append(
+                TreeRow(key="shelf:" + called, text=called, tone="accent", note=str(len(found)))
+            );
             for whole_name in found {
                 halves = whole_name.split(":", 1);
                 rows.append(
-                    TreeRow(key=lead + whole_name, text=halves[1].split("/")[-1] + "  (" + halves[0] + ")", depth=1, note=halves[1])
+                    TreeRow(
+                        key=lead + whole_name,
+                        text=halves[1].split("/")[-1] + "  (" + halves[0] + ")",
+                        depth=1,
+                        note=halves[1],
+                    ),
                 );
             }
         }
@@ -300,8 +339,6 @@ impl Studio.fill_graph(scene: Scene, ui: StudioUi) {
         if fired {
             words = (name + "  ->  " + fired) if name else ("->  " + fired);
         }
-        # In the game last played from here: how often it fired, and
-        # whether its firing holds the game.
         times = self.fired_names.get(self.signal_label(item.fields), 0);
         if times > 0 {
             words += "   fired x" + str(times);
@@ -317,15 +354,13 @@ impl Studio.fill_graph(scene: Scene, ui: StudioUi) {
                 column=slot.column,
                 row=slot.row,
                 tone="good" if times > 0 else "text",
-                picked=scene.is_selected(item)
-            )
+                picked=scene.is_selected(item),
+            ),
         );
         for other in scene.fires(item) {
             arrows.append(GraphLink(source=str(item.serial), dest=str(other.serial)));
         }
     }
-    # What is selected stands in the first column too, so two entities that
-    # fire nothing yet can be picked in the level and linked here.
     below = 0;
     for box in boxes {
         if box.column == 0 {
@@ -350,8 +385,8 @@ impl Studio.fill_graph(scene: Scene, ui: StudioUi) {
                 column=0,
                 row=below,
                 tone="dim",
-                picked=True
-            )
+                picked=True,
+            ),
         );
         below += 1;
     }
@@ -381,7 +416,6 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_paste" {
         text = self.clip;
         if not self.source.scripted {
-            # Map text copied in another editor pastes too.
             outside = self.canvas.copied();
             if "{" in outside and "classname" in outside {
                 text = outside;
@@ -424,7 +458,8 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
         }
         brought = self.read_fragment(args[1]);
         if brought is not None
-            and not self.place_fragment(scene, brought, "Import", args[2] if len(args) > 2 else "") {
+            and not self.place_fragment(scene, brought, "Import", args[2] if len(args) > 2 else "")
+        {
             self.say("That map holds nothing to add");
         }
         return True;
@@ -446,7 +481,6 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
                 if inside is None {
                     continue;
                 }
-                # What it stood for, where it stood, sized and turned as it was.
                 changed_copy = prefab_placed(inside, item.fields);
                 if len(changed_copy) == 0 {
                     continue;
@@ -456,15 +490,21 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
                 scene.insert_map(changed_copy, Vec3(), "Unlink prefab");
                 done += 1;
             }
-            self.say("Turned " + str(done) + " linked prefabs into copies" if done else "Select linked prefabs first");
+            self.say(
+                "Turned " + str(done) + " linked prefabs into copies"
+                    if done
+                    else "Select linked prefabs first",
+            );
             return True;
         }
         if how == "move" {
-            # Another name, or another folder of the shelf: the file goes there.
             going = shelf_name(args[3]) if len(args) > 3 else "";
             came = self.prefab_path(named);
             if not named or not going or not os.path.isfile(came) {
-                self.say("ed_prefab move <name> <new name>: a prefab that is there, and where it is to go (folders/name)");
+                self.say(
+                    "ed_prefab move <name> <new name>: a prefab that is there, and where it is to "
+                    "go (folders/name)",
+                );
                 return True;
             }
             went = self.prefab_path(going);
@@ -475,14 +515,21 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
             os.makedirs(os.path.dirname(went), exist_ok=True);
             os.rename(came, went);
             print("studio: prefab moved " + shelf_name(named) + " > " + going);
-            self.say(shelf_name(named) + " is " + going + " now (entities that link it by its old name do not follow)");
+            self.say(
+                shelf_name(named)
+                    + " is "
+                    + going
+                    + " now (entities that link it by its old name do not follow)",
+            );
             if ui is not None {
                 self.list_library(ui);
             }
             return True;
         }
         if how not in ["save", "add", "link"] or not named {
-            self.say("ed_prefab <save|add|link|unlink|move> [name]: a name may say folders (props/crate)");
+            self.say(
+                "ed_prefab <save|add|link|unlink|move> [name]: a name may say folders (props/crate)"
+            );
             return True;
         }
         path = self.prefab_path(named);
@@ -512,7 +559,6 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
             }
             return True;
         }
-        # A linked prefab: one entity that stands for the file's contents.
         marker = [MapItem(fields={"classname": "misc_prefab", "prefab": named, "origin": "0 0 0"})];
         if not self.place_fragment(scene, marker, "Link " + named) {
             self.say("Could not place " + named);
@@ -524,7 +570,12 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
         if ui is not None {
             self.list_library(ui);
         }
-        print("studio: library find=" + (self.library_filter if self.library_filter else "-") + " rows=" + str(len(ui.library.rows) if ui is not None else 0));
+        print(
+            "studio: library find="
+                + (self.library_filter or "-")
+                + " rows="
+                + str(len(ui.library.rows) if ui is not None else 0),
+        );
         return True;
     }
     if name == "ed_library" {
@@ -537,7 +588,6 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
         } elif word.startswith("auto:") {
             self.open_map(self.autosave_path(word[5:]));
         } elif word.startswith("prefabdir:") {
-            # A folder of prefabs: opened, or shut.
             self.opened[word] = not self.opened.get(word, False);
             self.list_library(ui);
         } elif word.startswith("prefab:") {
@@ -549,7 +599,6 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
         } elif word.startswith("mat:") {
             self.command(["ed_material", word[4:]]);
         } elif word.startswith("model:") or word.startswith("sound:") {
-            # Shown in the explorer, as any file of a game is.
             self.command(["ed_asset", "file:" + word[6:]]);
         } elif word.startswith("doc:") {
             self.show_doc(word[4:]);
@@ -564,7 +613,12 @@ impl Studio.library_command(scene: Scene, args: list[str]) -> bool {
         first = scene.find(int(args[1])) if len(args) > 1 and args[1].isdigit() else None;
         second = scene.find(int(args[2])) if len(args) > 2 and args[2].isdigit() else None;
         if first is None or (name == "ed_link" and second is None) {
-            self.say(name + " <from> " + ("<to>" if name == "ed_link" else "[to]") + " takes entities' numbers");
+            self.say(
+                name
+                    + " <from> "
+                    + ("<to>" if name == "ed_link" else "[to]")
+                    + " takes entities' numbers",
+            );
             return True;
         }
         if name == "ed_link" and second is not None {
@@ -588,8 +642,6 @@ impl Studio.prefab_items(name: str, trail: list[str]) -> list[MapItem] | None {
     if found is None {
         return None;
     }
-    # The prefabs it holds, each read the same way: not one that holds
-    # itself, however far down, and no deeper than eight.
     inner: dict[str, list[MapItem]] = {};
     for item in found {
         wanted = item.fields.get("prefab", "");
@@ -620,9 +672,15 @@ impl Studio.prefab_change(scene: Scene, args: list[str]) -> bool {
     first = chosen[0];
     told: dict[str, str | None] = {};
     if how == "plain" {
-        told = {"_swap": None, "_put": None, "_names": None, "_scale": None, "angle": None, "angles": None};
+        told = {
+            "_swap": None,
+            "_put": None,
+            "_names": None,
+            "_scale": None,
+            "angle": None,
+            "angles": None,
+        };
     } elif how == "turn" and len(args) > 2 {
-        # Round the upright through where it stands, by so much more.
         try {
             more = float(args[2]);
         } except ValueError {
@@ -631,15 +689,20 @@ impl Studio.prefab_change(scene: Scene, args: list[str]) -> bool {
         }
         about = args[3] if len(args) > 3 else "yaw";
         if about not in ["pitch", "yaw", "roll"] {
-            self.say("ed_prefab turn <degrees> [pitch|roll]: round the upright, or tipped nose down, or rolled about its length");
+            self.say(
+                "ed_prefab turn <degrees> [pitch|roll]: round the upright, or tipped nose down, or "
+                "rolled about its length",
+            );
             return True;
         }
         tipped = prefab_turns(first.fields);
         place = ["pitch", "yaw", "roll"].index(about);
         tipped[place] = (tipped[place] + more) % 360.0;
         if tipped[0] == 0.0 and tipped[2] == 0.0 {
-            # Only round the upright: the one number every entity has.
-            told = {"angle": instance_number(tipped[1]) if tipped[1] != 0.0 else None, "angles": None};
+            told = {
+                "angle": instance_number(tipped[1]) if tipped[1] != 0.0 else None,
+                "angles": None,
+            };
         } else {
             told = {"angles": " ".join([instance_number(turn) for turn in tipped]), "angle": None};
         }
@@ -655,25 +718,40 @@ impl Studio.prefab_change(scene: Scene, args: list[str]) -> bool {
         }
         flat = len([size for size in sizes if abs(size) < 0.001]) > 0;
         if (len(sizes) != 1 and len(sizes) != 3) or flat {
-            self.say("ed_prefab scale <times> | <x> <y> <z>: how many times as large (not nothing)");
+            self.say(
+                "ed_prefab scale <times> | <x> <y> <z>: how many times as large (not nothing)"
+            );
             return True;
         }
         whole_size = len(sizes) == 1 or (sizes[0] == sizes[1] and sizes[1] == sizes[2]);
         if whole_size and sizes[0] == 1.0 {
             told = {"_scale": None};
         } else {
-            told = {"_scale": instance_number(sizes[0]) if whole_size else " ".join([instance_number(size) for size in sizes])};
+            told = {
+                "_scale": instance_number(sizes[0])
+                    if whole_size
+                    else " ".join([instance_number(size) for size in sizes]),
+            };
         }
     } elif how == "swap" and len(args) > 3 {
-        # One more pair, after those it has.
         told = {"_swap": (first.fields.get("_swap", "") + " " + args[2] + " " + args[3]).strip()};
     } elif how == "put" and len(args) > 4 {
         before = first.fields.get("_put", "");
-        told = {"_put": (before + "; " if before else "") + args[2] + " " + args[3] + " " + " ".join(args[4:])};
+        told = {
+            "_put": (before + "; " if before else "")
+                + args[2]
+                + " "
+                + args[3]
+                + " "
+                + " ".join(args[4:]),
+        };
     } elif how == "names" and len(args) > 2 {
         told = {"_names": args[2]};
     } else {
-        self.say("ed_prefab swap <old> <new> | put <classname|name> <key> <value> | names <word> | turn <degrees> [pitch|roll] | scale <times>|<x y z> | plain");
+        self.say(
+            "ed_prefab swap <old> <new> | put <classname|name> <key> <value> | names <word> | turn "
+            "<degrees> [pitch|roll] | scale <times>|<x y z> | plain",
+        );
         return True;
     }
     if not scene.set_fields(told, "Prefab instance") {
@@ -693,33 +771,39 @@ impl Studio.preview_library(ui: StudioUi) {
     at = ui.library.hover_row;
     key = rows[at].key if at >= 0 and at < len(rows) else "";
     shown_kinds = ["prefab:", "model:", "sound:", "mat:"];
-    if len([lead for lead in shown_kinds if key.startswith(lead)]) == 0 or key == self.library_previewed {
-        # What was last looked at stays until another thing with a picture is.
+    if len([lead for lead in shown_kinds if key.startswith(lead)]) == 0
+        or key == self.library_previewed
+    {
         return;
     }
     self.library_previewed = key;
     tint = self.canvas.theme.accent;
     if key.startswith("model:") {
-        # A model as its first frame's edges.
         edges = [(pair[0], pair[1]) for pair in self.preview_edges(key[6:])];
         view.shown = len(edges) > 0;
         if len(edges) > 0 {
-            self.canvas.keep_picture("library:preview", 240, 180, sketch(edges, 240, 180, tint.r, tint.g, tint.b));
+            self.canvas.keep_picture(
+                "library:preview", 240, 180, sketch(edges, 240, 180, tint.r, tint.g, tint.b)
+            );
         }
         return;
     }
     if key.startswith("sound:") {
-        # A sound as its shape.
         halves = key[6:].split(":", 1);
         listing = self.asset_index;
-        data = listing.read(halves[0], halves[1]) if listing is not None and len(halves) == 2 else None;
+        data = listing.read(halves[0], halves[1])
+            if listing is not None and len(halves) == 2
+            else None;
         view.shown = False;
         if data is not None {
             try {
                 layout = parse_wav_pcm(data);
                 heard = data[layout.offset:layout.offset + layout.length];
                 self.canvas.keep_picture(
-                    "library:preview", 240, 90, waveform(heard, layout.width, layout.channels, 240, 90, tint.r, tint.g, tint.b)
+                    "library:preview",
+                    240,
+                    90,
+                    waveform(heard, layout.width, layout.channels, 240, 90, tint.r, tint.g, tint.b),
                 );
                 view.shown = True;
             } except Exception {
@@ -751,6 +835,11 @@ impl Studio.preview_library(ui: StudioUi) {
     }
     view.shown = len(brushes) > 0;
     if len(brushes) > 0 {
-        self.canvas.keep_picture("library:preview", 240, 180, sketch(sketch_edges(brushes), 240, 180, tint.r, tint.g, tint.b));
+        self.canvas.keep_picture(
+            "library:preview",
+            240,
+            180,
+            sketch(sketch_edges(brushes), 240, 180, tint.r, tint.g, tint.b),
+        );
     }
 }

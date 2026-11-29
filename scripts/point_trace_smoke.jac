@@ -1,9 +1,3 @@
-"""Native point queries against representative installed maps from all three games."""
-import from engine.core.menu { game_directory }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.world { World }
-import from engine.math.vec3 { Vec3 }
-
 with entry {
     for game in ["q1", "q2", "q3"] {
         name = "e1m1" if game == "q1" else ("base1" if game == "q2" else "q3dm1");
@@ -16,7 +10,7 @@ with entry {
             Vec3(y=1.0),
             Vec3(y=-1.0),
             Vec3(z=1.0),
-            Vec3(z=-1.0)
+            Vec3(z=-1.0),
         ] {
             finish = player.pos.add(direction.scale(8192.0));
             hit = level.collision.trace_point(player.pos, finish);
