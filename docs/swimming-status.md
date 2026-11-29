@@ -19,7 +19,7 @@ per-game swim rules live in `MovementProfile` (see
   brush planes; the `SampleLiquid` walker tests a point against them and
   `TraceLiquid` sweeps a box into them. A Q2 `func_water` carries its volumes
   with its brush, so pools fill and drain.
-- `MovePlayer.swim` (`engine/physics/movement.jac`) runs at waist depth or
+- `MovePlayer.swim` (`engine/world/movement.jac`) runs at waist depth or
   deeper: view-relative thrust, sinking at 60 with no input, no gravity, water
   friction, per-game speed (Q1 0.7, Q2 0.5 of max speed, Q3 capped at
   `pm_swimScale`) and acceleration. Q1/Q2 swim with the stair-stepping move,

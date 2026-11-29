@@ -643,7 +643,7 @@ QP_GAME=q3 QP_MAP=q3dm7 ./qp +edit
 - **The districts' materials** (`ed_district`, Window menu): a generated
   (Passion) level is built of six districts, each with five slots: floor,
   wall, ceiling, trim and accent. What fills them is data now: a table
-  in the game (`games/passion/materials.jac`) and, in its place wherever
+  in the game (`editor/assets/districts.jac`) and, in its place wherever
   it speaks, a text file kept beside the studio's other edits
   (`passion/districts.txt`, or `QP_DISTRICTS`). `ed_district` lists the
   table; `ed_district <n> <slot> [material]` gives a slot another of the

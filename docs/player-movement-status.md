@@ -10,7 +10,7 @@ bounded catch-up, and frames draw bodies between ticks (see
 
 ## How it works
 
-- `engine/physics/movement.jac`: `MovementProfile` (one typed object per game,
+- `engine/world/movement.jac`: `MovementProfile` (one typed object per game,
   from `movement_profile(game)`, chosen once per level in
   `engine/world/level.jac`), the `MovePlayer` walker (one fixed step: flight,
   water jump, swimming, ladder or walking) and the `SetStance` walker

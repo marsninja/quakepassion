@@ -1,4 +1,4 @@
-# materials
+# districts
 
 Curated district palettes; source formats retain independent namespaces.
 

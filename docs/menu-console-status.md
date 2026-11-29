@@ -51,7 +51,7 @@ cvar; every key does what its binding says. Each game starts from its own
 
 ## Console
 
-`engine/console/console.jac` (drawing and line editing), `shell.jac` (the
+`engine/core/console.jac` (drawing and line editing), `engine/console/shell.jac` (the
 command graph and buffer), `cvar.jac` (cvars).
 
 - **Opening.** The backquote key (hard-wired, so it cannot be unbound, as in
