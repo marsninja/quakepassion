@@ -44,7 +44,7 @@ const EXTENSIONS = {
 
 export function make_host(canvas, files, env) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, stencil: true });
-    const host = { files, env, args: ["qp"], dirs: new Set(), canvas, gl, wantsCapture: false, title: "" };
+    const host = { files, env, dirs: new Set(), canvas, gl, wantsCapture: false, title: "" };
     const text = new TextDecoder(), bytes = new TextEncoder();
     const extensions = gl ? Object.keys(EXTENSIONS).filter((ours) => gl.getExtension(ours)).map((ours) => EXTENSIONS[ours]) : [];
 
