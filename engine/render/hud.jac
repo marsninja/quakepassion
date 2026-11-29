@@ -2,7 +2,7 @@ import math;
 
 import from vendor.raylib {
     obj HudImage2 {
-        has data: u64,
+        has data: ptr,
             width: i32,
             height: i32,
             mipmaps: i32,

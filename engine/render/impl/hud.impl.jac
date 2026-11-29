@@ -104,7 +104,7 @@ impl HudRenderer.add(name: str, texture: Texture) {
             texture.encoded,
             i32(len(texture.encoded)),
         );
-        if image.data == u64(0) {
+        if image.data.is_null() {
             return;
         }
         gpu = LoadTextureFromImage(image);

@@ -11,3 +11,9 @@ profile = "rc"
 
 [fmt]
 notes = true
+
+[spaces.site.ui]
+plugin = "dom"
+
+[spaces.site.document]
+title = "QuakePassion"

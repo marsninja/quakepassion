@@ -1,7 +1,7 @@
 import from vendor.raylib {
     obj RawAudioStream {
-        has buffer: u64,
-            processor: u64,
+        has buffer: ptr,
+            processor: ptr,
             sampleRate: u32,
             sampleSize: u32,
             channels: u32;

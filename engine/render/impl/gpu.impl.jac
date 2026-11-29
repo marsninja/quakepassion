@@ -84,7 +84,7 @@ impl GpuMesh.unbind {
 
 impl GpuMesh.draw_indices(first: int, count: int) {
     if count > 0 {
-        rlDrawVertexArrayElements(i32(first), i32(count), u64(0));
+        rlDrawVertexArrayElements(i32(first), i32(count), ptr());
     }
 }
 
@@ -115,8 +115,17 @@ impl GpuMesh.close {
     self.instances = 0;
 }
 
+impl shader_text(source: str) -> str {
+    if int(rlGetVersion()) != RL_OPENGL_ES_30 {
+        return source;
+    }
+    return source.replace(
+        "#version 330", "#version 300 es\nprecision highp float;\nprecision highp int;", 1
+    );
+}
+
 impl GpuProgram.load(vertex: str, fragment: str) {
-    self.id = int(rlLoadShaderProgram(vertex, fragment));
+    self.id = int(rlLoadShaderProgram(shader_text(vertex), shader_text(fragment)));
     if self.id == 0 {
         raise RuntimeError("GPU shader failed to compile or link");
     }

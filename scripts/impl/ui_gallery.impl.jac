@@ -31,7 +31,7 @@ impl gallery_shot(path: str) {
     width = GetRenderWidth();
     height = GetRenderHeight();
     pixels = rlReadScreenPixels(width, height);
-    if pixels != u64(0) {
+    if not pixels.is_null() {
         ExportImage(
             GalleryImage(data=pixels, width=width, height=height, mipmaps=i32(1), format=i32(7)),
             path,

@@ -148,3 +148,10 @@ Pack floats as little-endian 32-bit values.
 ## pack_indices
 
 Pack ints as little-endian unsigned 16-bit indices.
+
+## shader_text
+
+A shader's source as the graphics API in use reads it. The engine's shaders are
+written in GLSL 3.30, desktop OpenGL's; under OpenGL ES 3.0, which is what a
+page's WebGL 2 is, the same source is GLSL ES 3.00 once its header says so and
+gives the precisions ES asks every shader to state.

@@ -105,7 +105,7 @@ impl Feedback.open(
         for name in names {
             data = self.read(name);
             wave = LoadWaveFromMemory(".wav", data, i32(len(data)));
-            if wave.data == u64(0) {
+            if wave.data.is_null() {
                 raise ValueError("Cannot decode sound: " + name);
             }
             self.sounds.append(LoadSoundFromWave(wave));
@@ -165,7 +165,7 @@ impl Feedback.play_path(path: str, gain: float = 1.0, pan: float = 0.0) {
         try {
             data = self.read(path);
             wave = LoadWaveFromMemory(".wav", data, i32(len(data)));
-            if wave.data == u64(0) {
+            if wave.data.is_null() {
                 raise ValueError("Cannot decode sound: " + path);
             }
             self.named[path] = LoadSoundFromWave(wave);

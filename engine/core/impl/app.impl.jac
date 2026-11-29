@@ -1,4 +1,14 @@
 impl App.run {
+    self.start();
+    while not self.renderer.should_close() {
+        if not self.frame() {
+            break;
+        }
+    }
+    self.stop();
+}
+
+impl App.start {
     self.configure();
     self.player.god_mode = self.host.god.on();
     if not self.smoke and not self.drawless {
@@ -71,47 +81,51 @@ impl App.run {
         }
         self.opening = "";
     }
-    frame = 0;
-    frames = FrameLog(
+    self.frames_run = 0;
+    self.frames = FrameLog(
         path=os.getenv("QP_FRAME_LOG", ""), limit=float(os.getenv("QP_FRAME_SECONDS", "0") or "0")
     );
-    while not self.renderer.should_close() {
-        if not self.step() {
-            break;
-        }
+}
 
-        if frames.path {
-            r = self.render_times;
-            spent = [
-                self.frame_before,
-                self.frame_sim,
-                r.visible,
-                r.portal,
-                r.world,
-                r.models,
-                r.effects,
-                r.weapon,
-                r.hud,
-                r.present,
-            ];
-            if frames.note(time.time(), self.frame_ticks, self.renderer.frame_time(), spent) {
-                break;
-            }
-        }
-        frame += 1;
-        if not self.smoke and not self.drawless and self.fixed_dt <= 0.0 {
-            self.renderer.pace_frame();
-        }
-        if self.smoke and self.smoke_step(frame) {
-            break;
-        }
-        if self.capture_frame > 0 and frame >= self.capture_frame {
-            self.renderer.screenshot(self.capture_path);
-            break;
+impl App.frame -> bool {
+    if not self.step() {
+        return False;
+    }
+    if self.frames.path {
+        r = self.render_times;
+        spent = [
+            self.frame_before,
+            self.frame_sim,
+            r.visible,
+            r.portal,
+            r.world,
+            r.models,
+            r.effects,
+            r.weapon,
+            r.hud,
+            r.present,
+        ];
+        if self.frames.note(time.time(), self.frame_ticks, self.renderer.frame_time(), spent) {
+            return False;
         }
     }
-    if frames.path {
-        frames.save();
+    self.frames_run += 1;
+    if not self.smoke and not self.drawless and self.fixed_dt <= 0.0 {
+        self.renderer.pace_frame();
+    }
+    if self.smoke and self.smoke_step(self.frames_run) {
+        return False;
+    }
+    if self.capture_frame > 0 and self.frames_run >= self.capture_frame {
+        self.renderer.screenshot(self.capture_path);
+        return False;
+    }
+    return True;
+}
+
+impl App.stop {
+    if self.frames.path {
+        self.frames.save();
     }
     if not self.smoke {
         self.save_preferences();

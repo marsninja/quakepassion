@@ -1,9 +1,90 @@
 graph layers {
-    layer all { *; }
+    layer engine {
+        layer math { engine.math.*; }
+
+        layer physics { engine.physics.*; }
+
+        layer formats { engine.formats.*; }
+
+        layer assets { engine.assets.*; }
+
+        layer console { engine.console.*; }
+
+        layer world { engine.world.*; }
+
+        layer nav { engine.nav.*; }
+
+        layer input { engine.input.*; }
+
+        layer level { engine.level.*; }
+
+        layer render { engine.render.*; }
+
+        layer audio { engine.audio.*; }
+    }
+
+    layer workshop {
+        layer geometry { editor.geometry.*; }
+
+        layer model { editor.model.*; }
+
+        layer mapfiles { editor.formats.*; }
+
+        layer compile { editor.compile.*; }
+
+        layer classes { editor.classes.*; }
+
+        layer document { editor.document.*; }
+
+        layer explorer { editor.assets.*; }
+
+        layer ui { editor.ui.*; }
+
+        layer tools { editor.tools.*; }
+    }
+
+    layer games {
+        layer rosters {
+            games.arena_character
+                | games.arenas
+                | games.botfiles
+                | games.controls
+                | games.deaths
+                | games.enemies
+                | games.fixtures
+                | games.gibs
+                | games.hud_art
+                | games.items
+                | games.opponents
+                | games.q2_layouts
+                | games.viewweapons
+                | games.weapons;
+        }
+
+        layer passion { games.passion.*; }
+
+        layer procgen { games.procgen.*; }
+
+        layer levels { games.levels | games.dev.*; }
+    }
+
+    layer application { engine.core.*; }
+
+    layer studio { editor.camera | editor.project | editor.studio | editor.userland.*; }
+
+    layer programs { launch | main | webmain | site.*; }
+
+    layer checks { tests.* | scripts.* | repros.*; }
 }
 
 graph spaces {
     space qp: native { entry main; }
+
+    space qpweb: wasm { webmain; }
+
+    space site: browser { entry site.web; }
+
+    space assets: native { site.assets; }
 
     space aas_smoke: native { entry scripts.aas_smoke; }
 
@@ -317,6 +398,8 @@ graph spaces {
 
     app qp { run qp; }
 
+    app web { run assets; serve site, qpweb; }
+
     app aas_smoke { run aas_smoke; }
 
     app alias_models_smoke { run alias_models_smoke; }
@@ -629,6 +712,127 @@ graph spaces {
 }
 
 graph import {
+    edge Math: math --> physics
+        | formats
+        | assets
+        | world
+        | nav
+        | input
+        | level
+        | render
+        | audio
+        | geometry
+        | model
+        | mapfiles
+        | compile
+        | document
+        | explorer
+        | tools
+        | rosters
+        | passion
+        | procgen
+        | levels
+        | application
+        | studio
+        | checks;
+    edge Physics: physics --> formats | world | nav | level | render | geometry | passion | checks;
+    edge Formats: formats --> assets
+        | world
+        | nav
+        | level
+        | render
+        | audio
+        | geometry
+        | model
+        | mapfiles
+        | compile
+        | document
+        | explorer
+        | tools
+        | rosters
+        | passion
+        | procgen
+        | levels
+        | application
+        | studio
+        | checks;
+    edge Assets: assets --> world
+        | render
+        | audio
+        | mapfiles
+        | compile
+        | explorer
+        | rosters
+        | passion
+        | procgen
+        | levels
+        | application
+        | studio
+        | programs
+        | checks;
+    edge Console: console --> input
+        | render
+        | audio
+        | ui
+        | application
+        | studio
+        | programs
+        | checks;
+    edge World: world --> nav
+        | level
+        | render
+        | audio
+        | model
+        | compile
+        | document
+        | tools
+        | rosters
+        | passion
+        | levels
+        | application
+        | studio
+        | programs
+        | checks;
+    edge Nav: nav --> level;
+    edge Input: input --> level | document | application | studio | checks;
+    edge Level: level --> tools | rosters | passion | levels | application | studio | checks;
+    edge Render: render --> rosters | procgen | application | studio | programs | checks;
+    edge Audio: audio --> application | checks;
+    edge Geometry: geometry --> mapfiles | compile | document | tools | passion | studio | checks;
+    edge Model: model --> mapfiles | explorer | procgen | studio | checks;
+    edge Mapfiles: mapfiles --> document | explorer | tools | passion | procgen | studio | checks;
+    edge Compile: compile --> explorer | passion | studio | checks;
+    edge Classes: classes --> document | studio | checks;
+    edge Document: document --> compile | tools | passion | studio | checks;
+    edge Explorer: explorer --> tools | passion | studio | checks;
+    edge Ui: ui --> tools | studio | checks;
+    edge Tools: tools --> studio | programs | checks;
+    edge Rosters: rosters --> passion | application | studio | checks;
+    edge Passion: passion --> procgen | levels | application | programs | checks;
+    edge Procgen: procgen --> application | programs | checks;
+    edge Levels: levels --> application | studio | programs | checks;
+    edge Application: application --> studio | programs | checks;
+    edge Studio: studio --> programs | checks;
+    edge Engine: engine --> application | studio | programs | checks | workshop | games;
+    edge Workshop: workshop --> studio | programs | checks | games;
+    edge Games: games --> application | studio | programs | checks;
+
+    editor.assets.districts ++> tests.studio_district_tests {
+        DISTRICTS,
+        SLOTS,
+        SLOT_NAMES,
+        DISTRICT_NAMES,
+        DISTRICT_TEXTURES,
+        district_table,
+        material_word,
+        material_spec,
+        table_text,
+        table_from,
+        districts_path,
+        kept_table,
+        district_names,
+        material,
+    }
     editor.assets.entitylook ++> tests.studio_entitylook_tests {
         EntityLook,
         PreviewLook,
@@ -1442,8 +1646,8 @@ graph import {
         addon_folders,
         addon_label,
     }
-    editor.studio ++> main { attach_studio }
-    editor.tools.install ++> main { studio_tools }
+    editor.studio ++> launch { attach_studio }
+    editor.tools.install ++> launch { studio_tools }
     editor.tools.paths ++> tests.studio_paths_tests { path_of }
     editor.ui.canvas ++> [
         scripts.ui_gallery { ScreenCanvas, Color },
@@ -1547,6 +1751,7 @@ graph import {
         },
     ]
     engine.assets.catalog ++> [
+        editor.assets.districts { AssetCatalog },
         editor.assets.materials { AssetCatalog },
         editor.compile.live { AssetCatalog },
         games.deaths { AssetCatalog },
@@ -1554,7 +1759,6 @@ graph import {
         games.items { AssetCatalog },
         games.levels { AssetCatalog },
         games.opponents { AssetCatalog },
-        games.passion.materials { AssetCatalog },
         games.passion.sky { AssetCatalog },
         scripts.weapon_smoke { AssetCatalog },
     ]
@@ -1563,7 +1767,7 @@ graph import {
         games.passion.blueprint { archive_paths, game_directory },
         games.passion.essence { game_directory },
         games.procgen.bake { playing, pack_path, assets_root, archive_paths },
-        main { play_pack, pack_start_map },
+        launch { play_pack, pack_start_map },
         scripts.generated_bake { shelf, pack_path },
         scripts.generated_coverage { shelf, pack_path },
         scripts.map_sweep { play_pack },
@@ -1571,9 +1775,9 @@ graph import {
         tests.studio_readout_tests { read_folders, folders_text },
     ]
     engine.assets.generated ++> [
-        games.passion.materials { generated_miptex },
+        editor.assets.districts { generated_miptex },
         games.procgen.bake { generated_folder, generated_archive_name, miptex_path },
-        main { set_generated },
+        launch { set_generated },
     ]
     engine.assets.library ++> [
         games.arena_character { AssetLibrary, ModelAsset },
@@ -1652,11 +1856,6 @@ graph import {
         level_music,
         cd_track_names,
     }
-    engine.console.console ++> tests.console_bindings_tests {
-        Console,
-        console_rows,
-        console_visible,
-    }
     engine.console.cvar ++> [
         editor.studio { Cvar },
         tests.console_shell_tests {
@@ -1671,7 +1870,7 @@ graph import {
         editor.studio { Shell, quote_command_word },
         editor.ui.controls { quote_command_word },
         editor.ui.widgets { quote_command_word },
-        main { Shell, command_line_text },
+        launch { Shell, command_line_text },
         tests.console_bindings_tests { Shell },
         tests.console_shell_tests {
             Shell,
@@ -1683,7 +1882,7 @@ graph import {
     ]
     engine.core.app ++> [
         editor.studio { App },
-        main { App, HostCvars },
+        launch { App, HostCvars },
         scripts.arena_ladder_walkthrough { App },
         scripts.arena_screens_smoke { App },
         scripts.berserker_render_smoke { App },
@@ -1730,6 +1929,7 @@ graph import {
         scripts.render_benchmark { App },
         scripts.swimming_smoke { App },
         scripts.traversal_smoke { App },
+        webmain { App },
     ]
     engine.core.campaign ++> [
         scripts.campaign_smoke { Visited, MapState },
@@ -1748,7 +1948,7 @@ graph import {
         tests.cinematic_tests { CinematicPlayer, open_film },
     ]
     engine.core.clock ++> [
-        main { Clock },
+        launch { Clock },
         scripts.arena_ladder_walkthrough { Clock },
         scripts.arena_screens_smoke { Clock },
         scripts.berserker_render_smoke { Clock },
@@ -1797,9 +1997,10 @@ graph import {
         tests.phase1_tests { Clock },
         tests.render_interpolation_tests { Clock },
     ]
+    engine.core.console ++> tests.console_bindings_tests { Console, console_rows, console_visible }
     engine.core.menu ++> [
         editor.studio { game_directory },
-        main { game_directory },
+        launch { game_directory },
         scripts.aas_smoke { game_directory },
         scripts.area_portal_smoke { game_directory },
         scripts.arena_ladder_walkthrough { game_directory },
@@ -1869,7 +2070,7 @@ graph import {
         tests.level_menu_tests { map_names, is_q1_level },
     ]
     engine.core.preferences ++> [
-        main { Preferences },
+        launch { Preferences },
         scripts.menu_smoke { Preferences },
         scripts.persistence_smoke { Preferences },
         tests.console_bindings_tests { Preferences, legacy_settings },
@@ -2140,6 +2341,7 @@ graph import {
         tests.trigger_tests { build_brush_collision },
     ]
     engine.formats.bsp ++> [
+        editor.assets.districts { Texture },
         editor.assets.explorer { Texture },
         editor.assets.materials { Texture },
         editor.assets.models { Texture },
@@ -2157,7 +2359,6 @@ graph import {
         games.levels { Bsp },
         games.opponents { MapEntity },
         games.passion.blueprint { Bsp },
-        games.passion.materials { Texture },
         games.passion.sky { Texture },
         games.procgen.manifest { i32_at },
         scripts.alias_models_smoke { Texture },
@@ -2232,9 +2433,9 @@ graph import {
         games.passion.sky { atof },
     ]
     engine.formats.q1.bsp ++> [
+        editor.assets.districts { parse_bsp },
         editor.assets.materials { parse_bsp },
         games.passion.blueprint { parse_bsp },
-        games.passion.materials { parse_bsp },
         games.procgen.manifest { parse_textures },
         tests.format_compat_tests { bsp29_child },
         tests.phase2_bsp_tests { parse_bsp },
@@ -2272,7 +2473,7 @@ graph import {
         tests.studio_texwrite_tests { wad_lumps },
     ]
     engine.formats.q2.bsp ++> [
-        games.passion.materials { parse_wal },
+        editor.assets.districts { parse_wal },
         games.passion.sky { worldspawn_fields },
         games.procgen.manifest { texture_names },
         tests.phase3_formats_tests { parse_wal, parse_q2 },
@@ -2989,27 +3190,6 @@ graph import {
         tests.view_sway_tests { CollisionMap },
         tests.weapon_tests { CollisionMap },
     ]
-    engine.physics.movement ++> [
-        scripts.enemy_stance_smoke { SetStance, movement_profile },
-        scripts.platform_walk_smoke { MovePlayer },
-        scripts.rocket_jump_probe { MovePlayer, movement_profile },
-        scripts.validate_ladders { MovePlayer, movement_profile },
-        scripts.validate_movement { MovePlayer, movement_profile },
-        scripts.validate_swimming { MovePlayer },
-        tests.collision_tests { slide, step_slide, MovePlayer, movement_profile },
-        tests.crouch_tests { SetStance, movement_profile },
-        tests.enemy_stance_tests { SetStance, movement_profile },
-        tests.gib_tests { MovePlayer },
-        tests.liquid_tests { movement_profile, MovePlayer },
-        tests.monster_gait_tests { MovePlayer },
-        tests.movement_profile_tests { MovePlayer, SetStance, MovementProfile, movement_profile },
-        tests.patch_collision_tests { MovePlayer, MovementProfile, movement_profile },
-        tests.player_death_tests { movement_profile },
-        tests.player_feedback_tests { MovePlayer, movement_profile },
-        tests.powerup_tests { MovePlayer },
-        tests.step_view_tests { MovePlayer, movement_profile },
-        tests.traversal_tests { MovePlayer, movement_profile },
-    ]
     engine.physics.patch_collide ++> [
         editor.geometry.patchpreview { PatchGrid },
         tests.crouch_tests { generate_patch_collide },
@@ -3138,7 +3318,7 @@ graph import {
     ]
     engine.render.renderer ++> [
         editor.studio { Color, Vector3, DrawCubeWires, DrawLine3D },
-        main { Renderer },
+        launch { Renderer },
         scripts.alias_models_smoke { Renderer },
         scripts.arena_ladder_walkthrough { Renderer },
         scripts.arena_screens_smoke { Renderer },
@@ -4403,7 +4583,7 @@ graph import {
         games.passion.essence { load_level },
         games.passion.generate { Level, prepare_level },
         games.passion.sky { Level },
-        main { Level, spawn_player },
+        launch { Level, spawn_player },
         scripts.aas_smoke { load_level },
         scripts.alias_models_smoke { asset },
         scripts.area_portal_smoke { Level, load_level, spawn_player },
@@ -4731,6 +4911,27 @@ graph import {
         },
     ]
     engine.world.motion ++> tests.render_interpolation_tests { CaptureMotion }
+    engine.world.movement ++> [
+        scripts.enemy_stance_smoke { SetStance, movement_profile },
+        scripts.platform_walk_smoke { MovePlayer },
+        scripts.rocket_jump_probe { MovePlayer, movement_profile },
+        scripts.validate_ladders { MovePlayer, movement_profile },
+        scripts.validate_movement { MovePlayer, movement_profile },
+        scripts.validate_swimming { MovePlayer },
+        tests.collision_tests { slide, step_slide, MovePlayer, movement_profile },
+        tests.crouch_tests { SetStance, movement_profile },
+        tests.enemy_stance_tests { SetStance, movement_profile },
+        tests.gib_tests { MovePlayer },
+        tests.liquid_tests { movement_profile, MovePlayer },
+        tests.monster_gait_tests { MovePlayer },
+        tests.movement_profile_tests { MovePlayer, SetStance, MovementProfile, movement_profile },
+        tests.patch_collision_tests { MovePlayer, MovementProfile, movement_profile },
+        tests.player_death_tests { movement_profile },
+        tests.player_feedback_tests { MovePlayer, movement_profile },
+        tests.powerup_tests { MovePlayer },
+        tests.step_view_tests { MovePlayer, movement_profile },
+        tests.traversal_tests { MovePlayer, movement_profile },
+    ]
     engine.world.mover_ramp ++> tests.mover_ramp_tests {
         MoverRamp,
         q2_mover_ramp,
@@ -5328,7 +5529,7 @@ graph import {
         games.passion.run { Player },
         games.q2_layouts { Player },
         games.weapons { Player },
-        main { World },
+        launch { World },
         repros.native_bot_powerup_shells { World, Area, move_to_area },
         scripts.aas_smoke { World },
         scripts.area_portal_smoke { World },
@@ -5627,7 +5828,7 @@ graph import {
         engine.core.app { prepare_death },
         tests.player_death_tests { prepare_death },
     ]
-    games.dev.arena ++> main { build_arena }
+    games.dev.arena ++> launch { build_arena }
     games.enemies ++> [
         editor.studio { enemy_rule },
         scripts.attack_timing_smoke { enemy_rule },
@@ -5723,7 +5924,7 @@ graph import {
     games.levels ++> [
         editor.studio { override_path, override_folder },
         engine.core.app { open_level },
-        main { open_level, saved_entities, override_path },
+        launch { open_level, saved_entities, override_path },
         scripts.arena_navigation_smoke { open_level },
     ]
     games.opponents ++> [
@@ -5788,37 +5989,6 @@ graph import {
     ]
     games.passion.kits ++> tests.passion_sky_tests { ALL_KITS, level_district, kit_of }
     games.passion.massing ++> scripts.passion_forge { CELL }
-    games.passion.materials ++> [
-        editor.assets.materials { Loader },
-        editor.studio {
-            DistrictTable,
-            district_table,
-            kept_table,
-            table_text,
-            districts_path,
-            material_word,
-            material_spec,
-            SLOT_NAMES,
-            load_materials,
-            editor_material_names,
-        },
-        tests.studio_district_tests {
-            DISTRICTS,
-            SLOTS,
-            SLOT_NAMES,
-            DISTRICT_NAMES,
-            DISTRICT_TEXTURES,
-            district_table,
-            material_word,
-            material_spec,
-            table_text,
-            table_from,
-            districts_path,
-            kept_table,
-            district_names,
-            material,
-        },
-    ]
     games.passion.originals ++> [
         scripts.level_proof { originals_of },
         scripts.passion_kits { all_originals },
@@ -5826,7 +5996,7 @@ graph import {
     games.passion.random ++> tests.level_graph_tests { stream_for }
     games.passion.run ++> [
         engine.core.app { Run, run_of_level, run_title, PLAY_BUDGET, WAIT_BUDGET },
-        main { Run, run_of_level },
+        launch { Run, run_of_level },
     ]
     games.passion.space ++> tests.passion_sky_tests { Space }
     games.passion.transform ++> tests.level_graph_tests {
@@ -5837,7 +6007,7 @@ graph import {
     }
     games.procgen.bake ++> [
         engine.core.app { ensure_generated },
-        main { ensure_generated },
+        launch { ensure_generated },
         scripts.generated_bake { fill, BakeContext, atlas_skins },
         scripts.generated_coverage { fill, BakeContext, atlas_skins },
     ]
@@ -5942,6 +6112,10 @@ graph import {
         tests.viewweapon_tests { equip_player },
         tests.weapon_tests { equip_player, weapon_rules },
     ]
+    launch ++> [
+        main { launch_app },
+        webmain { launch_app },
+    ]
     scripts.png_checks ++> tests.validation_images_tests {
         PngImage,
         read_png,
@@ -5952,9 +6126,22 @@ graph import {
     }
     tests.door_support ++> scripts.enemy_mover_smoke { DoorFixture }
     tests.train_tests ++> scripts.train_smoke { train_fixture }
+    webmain ++> site.web { boot, frame }
 }
 
 graph import editor {
+    assets.districts ++> studio {
+        DistrictTable,
+        district_table,
+        kept_table,
+        table_text,
+        districts_path,
+        material_word,
+        material_spec,
+        SLOT_NAMES,
+        load_materials,
+        editor_material_names,
+    }
     assets.entitylook ++> studio {
         EntityLook,
         PreviewLook,
@@ -6461,6 +6648,7 @@ graph import editor {
 }
 
 graph import editor.assets {
+    districts ++> materials { Loader }
     materials ++> [
         explorer { ArchiveMaterials },
         models { ArchiveMaterials },
@@ -6666,10 +6854,10 @@ graph import engine {
         core.cinematic { Feedback },
     ]
     audio.streams ++> core.app { level_music }
-    console.console ++> core.app { Console }
     console.cvar ++> [
         audio.feedback { Cvar, CVAR_ARCHIVE },
         core.app { Cvar, CVAR_ARCHIVE },
+        core.console { Cvar, CVAR_ARCHIVE },
         input.input { Cvar, CVAR_ARCHIVE },
         render.effects { Cvar, CVAR_ARCHIVE },
         render.flares { Cvar, CVAR_ARCHIVE },
@@ -6679,6 +6867,7 @@ graph import engine {
     console.shell ++> [
         audio.feedback { Shell },
         core.app { Shell, ResetCvars },
+        core.console { Shell, ConsoleLog },
         core.workbench { Shell },
         input.input { Shell },
         input.keys { Shell, quote_command_word },
@@ -6703,6 +6892,21 @@ graph import engine {
             AREACONTENTS_MOVER,
             AREACONTENTS_MODELNUMSHIFT,
             AREA_GROUNDED,
+        },
+        level.plan_player {
+            TFL_DEFAULT,
+            TRAVEL_WALK,
+            TRAVEL_JUMP,
+            TRAVEL_BARRIERJUMP,
+            TRAVEL_WALKOFFLEDGE,
+            TRAVEL_ELEVATOR,
+            TRAVEL_TELEPORT,
+            TRAVEL_JUMPPAD,
+            TRAVEL_ROCKETJUMP,
+            TRAVEL_BFGJUMP,
+            TRAVEL_LADDER,
+            TRAVEL_WATERJUMP,
+            TRAVEL_FUNCBOB,
         },
         level.prove { TRAVEL_ELEVATOR },
         level.routes {
@@ -6782,21 +6986,6 @@ graph import engine {
             TRAVEL_JUMPPAD,
             TRAVEL_FUNCBOB,
             PRESENCE_NORMAL,
-        },
-        world.plan_player {
-            TFL_DEFAULT,
-            TRAVEL_WALK,
-            TRAVEL_JUMP,
-            TRAVEL_BARRIERJUMP,
-            TRAVEL_WALKOFFLEDGE,
-            TRAVEL_ELEVATOR,
-            TRAVEL_TELEPORT,
-            TRAVEL_JUMPPAD,
-            TRAVEL_ROCKETJUMP,
-            TRAVEL_BFGJUMP,
-            TRAVEL_LADDER,
-            TRAVEL_WATERJUMP,
-            TRAVEL_FUNCBOB,
         },
     ]
     formats.animated ++> [
@@ -7002,20 +7191,17 @@ graph import engine {
             _release,
         },
         core.menu { IsKeyPressed, IsMouseButtonPressed, GetMouseX, GetMouseY },
-        world.plan_player { Intent },
+        level.plan_player { Intent },
     ]
     input.keys ++> core.app { Keyboard, BoundKeys, key_event_commands }
-    level.guide ++> [
-        core.app { FollowGuide, Guide, HasGuide },
-        world.plan_player { Guide, HasGuide },
-    ]
-    level.routes ++> world.plan_player { graph_aas }
-    level.solve ++> world.plan_player { Solver, Plan, Step, MoveStep, DoStep, Bans }
+    level.guide ++> core.app { FollowGuide, Guide, HasGuide }
+    level.plan_player ++> core.app { PlanPlayer }
     math.aabb ++> [
         formats.bsp { AABB },
         formats.q1.collision { AABB },
         level.extract { AABB },
         level.graph { AABB },
+        level.plan_player { AABB },
         level.routes { AABB },
         nav.compile { AABB },
         physics.collision { AABB },
@@ -7030,7 +7216,6 @@ graph import engine {
         world.monster_move { AABB },
         world.objectives { AABB },
         world.pickups { AABB },
-        world.plan_player { AABB },
         world.pusher { AABB },
         world.rotators { AABB },
         world.trains { AABB },
@@ -7096,11 +7281,11 @@ graph import engine {
         level.extract { Vec3 },
         level.graph { Vec3 },
         level.guide { Vec3 },
+        level.plan_player { Vec3, forward_from, right_from },
         level.routes { Vec3 },
         level.solve { Vec3 },
         nav.compile { Vec3 },
         physics.collision { Vec3 },
-        physics.movement { Vec3, forward_from },
         physics.patch_collide { Vec3 },
         render.arena_screens { Vec3 },
         render.effects { Vec3, forward_from, right_from },
@@ -7151,6 +7336,7 @@ graph import engine {
         world.missile_trails { Vec3 },
         world.models { Vec3 },
         world.monster_move { Vec3 },
+        world.movement { Vec3, forward_from },
         world.navigation { Vec3 },
         world.objectives { Vec3 },
         world.opponent_rule { Vec3 },
@@ -7158,7 +7344,6 @@ graph import engine {
         world.particles { Vec3 },
         world.patrols { Vec3 },
         world.pickups { Vec3 },
-        world.plan_player { Vec3, forward_from, right_from },
         world.player_rig { Vec3 },
         world.podium { Vec3 },
         world.portals { Vec3, forward_from },
@@ -7214,6 +7399,7 @@ graph import engine {
         world.lighting { CollisionMap },
         world.liquids { CollisionMap, Trace },
         world.monster_move { CollisionMap, Trace },
+        world.movement { CollisionMap },
         world.navigation { CollisionMap },
         world.pickups { CollisionMap },
         world.pusher { CollisionMap, Trace, hull_sweep },
@@ -7228,14 +7414,6 @@ graph import engine {
         world.triggers { CollisionMap },
         world.turrets { CollisionMap },
     ]
-    physics.movement ++> [
-        core.app { MovePlayer, SetStance },
-        level.extract { MovePlayer, MovementProfile },
-        world.combat { MovePlayer, MovementProfile, movement_profile, slide },
-        world.demise { MovementProfile, MovePlayer },
-        world.level { MovementProfile, movement_profile, unstick },
-        world.navigation { step_slide },
-    ]
     physics.patch_collide ++> formats.brush_collision { generate_patch_collide }
     render.arena_screens ++> core.app {
         Postgame,
@@ -7248,16 +7426,16 @@ graph import engine {
     render.effects ++> core.app { EffectScene }
     render.flares ++> core.app { FlareRenderer }
     render.hud ++> [
-        console.console { HudRenderer },
         core.app { HudRenderer, HudStatus },
+        core.console { HudRenderer },
     ]
     render.hud_models ++> core.app { HudModels, head_view }
     render.models ++> core.app { ModelScene }
     render.portal ++> core.app { PortalTarget, draw_portal_view }
     render.quake ++> core.app { QuakeRenderer }
     render.renderer ++> [
-        console.console { Color, DrawRectangle, DrawText },
         core.app { Renderer, RenderPass, SMOKE_VIDEO },
+        core.console { Color, DrawRectangle, DrawText },
         core.menu { Color },
     ]
     render.view_feedback ++> core.app { ViewFeedback }
@@ -7295,8 +7473,21 @@ graph import engine {
     world.bot_character ++> core.app { Q3_SKILL_NAMES }
     world.bot_routes ++> [
         level.extract { NavMesh, build_navmesh },
+        level.plan_player {
+            NavMesh,
+            HasNavMesh,
+            BotRoute,
+            Passage,
+            Exits,
+            plan_route,
+            build_navmesh,
+            jump_launch,
+            jump_run_start,
+        },
         level.routes { NavMesh, NavArea, Passage, Exits, Enters, UNREACHED },
     ]
+    world.bot_trace ++> level.plan_player { BotTrace, trace_text, trace_point }
+    world.bot_travel ++> level.plan_player { FollowRoute, TravelResult, set_travel_gravity }
     world.brushes ++> [
         core.app { BrushTick, ShootBrush, BlastBrush },
         core.savegame { BrushObject, HasBrush, show_brush },
@@ -7351,6 +7542,14 @@ graph import engine {
             Projectile,
             HasProjectile,
         },
+        level.plan_player {
+            Opponent,
+            HasOpponent,
+            CombatState,
+            owns_weapon,
+            has_ammo_for,
+            weapon_rule,
+        },
         nav.compile { Opponent, HasOpponent },
         render.effects { Projectile, HasProjectile, Opponent, HasOpponent },
         render.renderer {
@@ -7370,6 +7569,7 @@ graph import engine {
         core.savegame { Door, HasDoor, DoorMember, apply_pose },
         level.extract { door_parts, door_starts_open },
         level.guide { door_parts },
+        level.plan_player { Door },
         nav.compile { Door, door_parts, door_starts_open },
     ]
     world.drops ++> [
@@ -7391,6 +7591,7 @@ graph import engine {
     world.exits ++> [
         core.app { ExitTick, exit_map, exit_spawn, exit_cinematic },
         level.extract { LevelExit, HasExit, exit_map },
+        level.plan_player { LevelExit, HasExit, exit_map },
     ]
     world.falling ++> core.app { FallingTick, HasFallingObject }
     world.finale ++> [
@@ -7425,11 +7626,13 @@ graph import engine {
         core.app { Inventory, quantity, CopyInventory, key_summary, AdjustInventory },
         core.savegame { Inventory, ItemStack, InventorySlot, AdjustInventory },
         level.guide { quantity },
+        level.plan_player { quantity },
     ]
     world.level ++> [
         core.app { Level, spawn_player, Q1_SERVER_START },
         core.savegame { Level },
         level.extract { Level },
+        level.plan_player { Level },
         level.routes { Level },
         nav.compile { Level },
         render.flares { Level },
@@ -7455,6 +7658,10 @@ graph import engine {
     ]
     world.monster_count ++> core.app { monster_total }
     world.motion ++> core.app { CaptureMotion }
+    world.movement ++> [
+        core.app { MovePlayer, SetStance },
+        level.extract { MovePlayer, MovementProfile },
+    ]
     world.mover_ramp ++> core.savegame { ramp_rest }
     world.objectives ++> [
         level.extract {
@@ -7465,6 +7672,7 @@ graph import engine {
             train_objectives,
         },
         level.guide { mover_blocked, objective_mover },
+        level.plan_player { objective_mover, mover_objectives, exit_objectives },
     ]
     world.particle_field ++> [
         level.guide { Particle, particle_field, PARTICLE_GLOW },
@@ -7500,9 +7708,9 @@ graph import engine {
     world.pickups ++> [
         core.app { PickupTick },
         core.savegame { Pickup, HasPickup, remove_pickup },
+        level.plan_player { Pickup, HasPickup },
         nav.compile { Pickup, HasPickup },
     ]
-    world.plan_player ++> core.app { PlanPlayer }
     world.podium ++> core.app { PodiumTick, arena_intermission, raise_podium }
     world.portals ++> [
         render.effects { perpendicular, rotate_about },
@@ -7524,7 +7732,6 @@ graph import engine {
             effect,
         },
         core.savegame { Powerup, Empowered },
-        physics.movement { empowered, speed_scale },
         render.viewweapon { Empowered, Powerup },
     ]
     world.reflection ++> core.app { PlayerBody, HasBody, show_body, follow_body }
@@ -7607,8 +7814,8 @@ graph import engine {
         core.savegame { World, Player, In, move_to_area },
         level.extract { World, Player },
         level.guide { World, Player },
+        level.plan_player { World, Player },
         nav.compile { World },
-        physics.movement { Player },
         render.effects { World, Player },
         render.flares { World },
         render.models { World },
@@ -7644,17 +7851,14 @@ graph import engine.audio {
 }
 
 graph import engine.console {
-    cvar ++> [
-        console { Cvar, CVAR_ARCHIVE },
-        shell { ConsoleName, Cvar, CVAR_ARCHIVE, CVAR_ROM, CVAR_USER_CREATED },
-    ]
-    shell ++> console { Shell, ConsoleLog }
+    cvar ++> shell { ConsoleName, Cvar, CVAR_ARCHIVE, CVAR_ROM, CVAR_USER_CREATED }
 }
 
 graph import engine.core {
     campaign ++> app { Campaign, Remember, Recall, pack_campaign, unpack_campaign }
     cinematic ++> app { CinematicPlayer }
     clock ++> app { Clock }
+    console ++> app { Console }
     framelog ++> app { FrameLog }
     menu ++> app { LevelMenu, game_directory }
     preferences ++> app { Preferences }
@@ -7830,8 +8034,13 @@ graph import engine.level {
         routes { LevelGraph, Place, Move, Holds, graph_places },
         solve { LevelGraph, Place, Move, Opener, graph_places, graph_openers, opener_places },
     ]
+    guide ++> plan_player { Guide, HasGuide }
     prove ++> solve { Search, search_of }
-    solve ++> guide { Solver, SolveJob, Plan, MoveStep, DoStep }
+    routes ++> plan_player { graph_aas }
+    solve ++> [
+        guide { Solver, SolveJob, Plan, MoveStep, DoStep },
+        plan_player { Solver, Plan, Step, MoveStep, DoStep, Bans },
+    ]
 }
 
 graph import engine.math {
@@ -7843,7 +8052,6 @@ graph import engine.math {
 }
 
 graph import engine.physics {
-    collision ++> movement { CollisionMap }
     patch_collide ++> collision { PatchCollide }
 }
 
@@ -7905,7 +8113,7 @@ graph import engine.render {
             depth_equal,
             pack_floats,
         },
-        renderer { Matrix },
+        renderer { Matrix, shader_text },
         world_mesh { MESH_VERTEX_LIMIT },
     ]
     hud ++> [
@@ -8145,17 +8353,6 @@ graph import engine.world {
         bot_obstacles { NavMesh, area_travel_time },
         bot_travel { NavMesh, Passage, BotRoute, AvoidReach, jump_launch },
         combat { NavMesh, HasNavMesh, plan_route },
-        plan_player {
-            NavMesh,
-            HasNavMesh,
-            BotRoute,
-            Passage,
-            Exits,
-            plan_route,
-            build_navmesh,
-            jump_launch,
-            jump_run_start,
-        },
     ]
     bot_tactics ++> bot_ai {
         aim_point,
@@ -8167,13 +8364,11 @@ graph import engine.world {
         act_bot,
         can_step,
     }
-    bot_trace ++> plan_player { BotTrace, trace_text, trace_point }
     bot_travel ++> [
         bot_character { TravelResult },
         bot_tactics { gap_distance, predict_jump },
         combat { FollowRoute, TravelResult, TRAVEL_JUMP_SPEED },
         objectives { BODY_REACH_BELOW, BODY_REACH_ABOVE },
-        plan_player { FollowRoute, TravelResult, set_travel_gravity },
     ]
     bot_weights ++> [
         bot_ai {
@@ -8250,7 +8445,6 @@ graph import engine.world {
         motion { Projectile, HasProjectile },
         objectives { Opponent, HasOpponent },
         patrols { Opponent, HasOpponent },
-        plan_player { Opponent, HasOpponent, CombatState, owns_weapon, has_ammo_for, weapon_rule },
         podium { Opponent },
         pusher { Opponent, HasOpponent, Drops, monster_collision, monster_body_key },
         rotators { Opponent, damage_opponent },
@@ -8315,7 +8509,6 @@ graph import engine.world {
         chthon { Door, HasDoor },
         level { load_doors, connect_targets, pose_doors, flood_doors },
         objectives { Door, HasDoor, DoorMember, door_parts, door_starts_open },
-        plan_player { Door },
         secret_doors { door_direction, mover_voices },
         trains { Door, HasDoor, DoorMember, damage_mover, mover_voices, mover_voice },
         traversal { door_direction },
@@ -8330,7 +8523,6 @@ graph import engine.world {
     exits ++> [
         level { load_exits },
         objectives { LevelExit },
-        plan_player { LevelExit, HasExit, exit_map },
     ]
     falling ++> level { load_falling_objects }
     finale ++> [
@@ -8365,7 +8557,6 @@ graph import engine.world {
         gates { Inventory, quantity },
         objectives { quantity },
         pickups { Inventory, AdjustInventory, InventorySlot, ItemStack, quantity },
-        plan_player { quantity },
         powerups { Inventory, AdjustInventory, quantity },
         signals { Inventory, quantity, AdjustInventory },
         world { Inventory },
@@ -8373,7 +8564,6 @@ graph import engine.world {
     level ++> [
         bot_ai { Level },
         hearing { Level },
-        plan_player { Level },
         podium { Level },
         teardown { Level },
         wading { Level },
@@ -8451,12 +8641,17 @@ graph import engine.world {
         sweep_normal,
         touching_face,
     }
+    movement ++> [
+        combat { MovePlayer, MovementProfile, movement_profile, slide },
+        demise { MovementProfile, MovePlayer },
+        level { MovementProfile, movement_profile, unstick },
+        navigation { step_slide },
+    ]
     mover_ramp ++> doors { MoverRamp, q2_mover_ramp, ramp_step, ramp_rest }
     navigation ++> [
         bot_travel { waypoint_reached },
         combat { RouteSearch, RouteQueue, walk_edge, waypoint_reached },
     ]
-    objectives ++> plan_player { objective_mover, mover_objectives, exit_objectives }
     opponent_rule ++> [
         combat { AttackProfile, Gait, Reaction, FrameEvent, Leaving, rule_profiles },
         monster_move { OpponentRule },
@@ -8524,7 +8719,6 @@ graph import engine.world {
         drops { Pickup, PickupRule, HasPickup },
         level { load_pickup_signals },
         objectives { Pickup, HasPickup },
-        plan_player { Pickup, HasPickup },
         pusher { Pickup, HasPickup, remove_pickup, item_view, item_lift },
         targets { Pickup, HasPickup, PickupTick },
         trains { Pickup },
@@ -8548,6 +8742,7 @@ graph import engine.world {
         environment { empowered },
         light_effects { Empowered, Powerup },
         models { Empowered, Powerup },
+        movement { empowered, speed_scale },
         pickups { GrantPowerup, Powerup, Empowered, effect, stored_kinds },
         shadows { Empowered, Powerup },
         targets { Powerup, Empowered },
@@ -8677,12 +8872,12 @@ graph import engine.world {
         monster_count { World },
         monster_move { Player },
         motion { World, Area, Entity, In, Occupied },
+        movement { Player },
         objectives { World, Player },
         particle_field { World },
         particles { World },
         patrols { World },
         pickups { World, Entity, Player, In },
-        plan_player { World, Player },
         podium { World, Entity, move_to_area },
         portals { World, Entity },
         powerups { Actor },
@@ -10185,6 +10380,11 @@ graph import scripts {
         swimming_smoke { swim_points },
         validate_swimming { swim_points },
     ]
+}
+
+graph import site {
+    assets ++> web { game_files, game_file }
+    host ++> web { run_game }
 }
 
 graph import tests {

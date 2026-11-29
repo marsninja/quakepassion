@@ -28,7 +28,9 @@ impl Renderer.open_window {
     }
     SetWindowMinSize(i32(320), i32(240));
     SetExitKey(i32(0));
-    attributes = LoadShaderFromMemory(BATCH_ATTRIBUTES_VS, BATCH_ATTRIBUTES_FS);
+    attributes = LoadShaderFromMemory(
+        shader_text(BATCH_ATTRIBUTES_VS), shader_text(BATCH_ATTRIBUTES_FS)
+    );
     BeginShaderMode(attributes);
     batch = pin(rlLoadRenderBatch(i32(BATCH_BUFFERS), i32(BATCH_ELEMENTS)));
     EndShaderMode();
@@ -304,7 +306,7 @@ impl Renderer.screenshot(path: str) {
     width = GetRenderWidth();
     height = GetRenderHeight();
     pixels = rlReadScreenPixels(width, height);
-    if pixels == u64(0) {
+    if pixels.is_null() {
         return;
     }
     ExportImage(

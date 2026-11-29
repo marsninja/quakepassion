@@ -131,6 +131,8 @@ obj App {
         smoke: bool = False,
         capture_frame: int = 0,
         capture_path: str = "",
+        frames_run: int = 0,
+        frames: FrameLog = FrameLog(),
         scripted: Intent | None = None,
         autoplay: PlanPlayer | None = None,
         last_think: int = 0,
@@ -272,6 +274,9 @@ obj App {
     def reset_settings;
     def refresh_settings;
     def run;
+    def start;
+    def frame -> bool;
+    def stop;
     def step -> bool;
     def switch_level;
     def passion_forge(name: str) -> Forge;

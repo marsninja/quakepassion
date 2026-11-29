@@ -101,6 +101,33 @@ executable.
 Under WSL, build in Linux and run the Windows executable: a Linux `qp` shown
 through WSLg cannot capture the mouse, and draws with a software renderer.
 
+### In a browser
+
+The app `web` is the same game as a WebAssembly module in a page: the engine
+and raylib compiled for `wasm32-wasi`, drawn on a canvas through WebGL 2.
+
+```bash
+./scripts/stage_raylib_web.sh                  # builds raylib 6.0 for a page into vendor/libraylib.a
+neojac dev web                                 # builds the app, serves it and prints its address
+```
+
+`neojac code` shows the same page in its App card (`Run web`). The app's server
+reads the game's files from `~/quake-assets` (or `QP_ASSETS`) and the page
+fetches them before the game starts. Click the canvas to capture the mouse and
+to let the page sound: a browser allows neither before its user has touched
+the page.
+
+What is the page's is in three places: `web/raylib/` (raylib's platform and
+audio device for a page that hosts it), `site/host.js` (the page's side of
+them: WebGL 2 for OpenGL ES 3.0, input, the audio output, the files) and
+`webmain.jac` (`boot` and `frame`, which the page calls: a page draws when a
+frame returns to it, so the page runs the loop that `main.jac` runs on a
+desktop).
+
+The page plays Quake. Quake II and Quake III read compressed archives and need
+zlib built for WebAssembly, which is not staged yet; light flares never show,
+since WebGL gives no reading of the canvas's depth.
+
 ## Running
 
 ```bash
@@ -160,25 +187,54 @@ More detail: [menu, console and bindings](docs/menu-console-status.md).
 ## Architecture
 
 ```
-archwire.jac    the project's apps, and every import between its modules as a wire
-main.jac        entry: reads QP_*, runs the settings through the shell, opens the level, runs App
+archwire.jac    the project's layers, its apps, and every import between its modules as a wire
+main.jac        the desktop entry; webmain.jac the page's; both start what launch.jac makes
 engine/         the game-agnostic engine
-  core/         App loop, fixed-step clocks, menu, campaign state, saves, preferences, cinematics
-  console/      console, cvars and command shell
-  input/        keys, bindings, move commands
-  assets/       PAK/PK3 archives, asset catalog, materials
+  math/         vectors, boxes, orientation, interpolation
+  physics/      hull and patch collision
   formats/      BSP29/38/46, MDL/MD2/MD3, sprites, WAL/WAD, CIN, WAV, AAS and bot files
-  physics/      hull and patch collision, per-game movement (pmove)
-  world/        the world graph: areas, entities, movers, triggers, combat, monsters, bots
+  assets/       PAK/PK3 archives, asset catalog, materials
+  console/      cvars and the command shell
+  world/        the world graph: areas, entities, movers, triggers, combat, monsters, bots,
+                and per-game movement (pmove)
+  nav/          a level's areas compiled for routing
+  input/        keys, bindings, move commands
+  level/        what a level is as a whole: its graph, routes, a solved plan and the player that follows it
   render/       GPU world meshes, models, particles, HUDs, view weapons, effects
   audio/        positional sounds and music streams
+  core/         the application: App loop, fixed-step clocks, menu, console, campaign state,
+                saves, preferences, cinematics
+editor/         the studio (camera, project, studio) and the workshop it is built from:
+                geometry, models, map files, compilers, the document, the asset explorer,
+                its interface toolkit and its tools
 games/          per-game data and rules: weapons, items, enemies, arenas, bot files, controls
   passion/      the Passion generator
-editor/         the studio: its interface toolkit, document graph and edit mode
+  procgen/      generated art, sound and music
+site/, web/     the page that hosts the game in a browser, and raylib's platform for it
 scripts/        native validation harnesses and audits (validate_*, *_smoke, walkthroughs)
 tests/          test suites (one file per area)
 repros/         minimal programs for compiler defects
 ```
+
+### Layers
+
+`archwire.jac` groups the modules into layers, and the compiler holds the
+project to them: a layer takes only from the layers before it, and every flow
+between two layers is a rule the archwire states. `neojac arch` draws them, and
+`neojac code` shows the same picture to click through.
+
+| Layer | Holds | Takes from |
+| --- | --- | --- |
+| `engine` | `engine/` but `core/`: `math`, `physics`, `formats`, `assets`, `console`, `world`, `nav`, `input`, `level`, `render`, `audio`, each a layer inside it | nothing of the project |
+| `workshop` | the studio's parts, `editor/*/`: `geometry`, `model`, `mapfiles`, `compile`, `classes`, `document`, `explorer`, `ui`, `tools` | `engine` |
+| `games` | `rosters` (each game's weapons, items, enemies, arenas), `passion`, `procgen`, `levels` | `engine`, `workshop` (Passion builds its levels with the studio's parts) |
+| `application` | `engine/core/`: the running game | `engine`, `games` |
+| `studio` | the editor itself | all of the above |
+| `programs` | `launch`, `main`, `webmain`, `site/` | all of the above |
+| `checks` | `tests/`, `scripts/`, `repros/` | all of the above |
+
+A module that needs something from a later layer is in the wrong place, or the
+thing it needs is.
 
 The world is a Jac graph (`engine/world/world.jac`). A level's BSP tree becomes
 `Split` and `BspArea` (leaf) nodes joined by `Front`/`Back` edges, and walkers

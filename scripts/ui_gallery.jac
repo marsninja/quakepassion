@@ -20,16 +20,16 @@ import from vendor.raylib {
     def SetTargetFPS(fps: i32) -> None;
 
     obj GalleryImage {
-        has data: u64,
+        has data: ptr,
             width: i32,
             height: i32,
             mipmaps: i32,
             format: i32;
     }
 
-    def rlReadScreenPixels(width: i32, height: i32) -> u64;
+    def rlReadScreenPixels(width: i32, height: i32) -> ptr;
     def ExportImage(image: GalleryImage, fileName: str) -> bool;
-    def MemFree(ptr: u64) -> None;
+    def MemFree(ptr: ptr) -> None;
 }
 
 glob GALLERY_KEYS: list[tuple[int, str]] = [
