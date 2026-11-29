@@ -286,7 +286,12 @@ export function attach_input(host) {
     });
     on(canvas, "mousedown", (e) => {
         canvas.focus();
-        if (host.wantsCapture && document.pointerLockElement !== canvas) canvas.requestPointerLock();
+        // A browser may refuse the capture (it does for a moment after Escape gave one up): the
+        // next click asks again.
+        if (host.wantsCapture && document.pointerLockElement !== canvas) {
+            const asked = canvas.requestPointerLock();
+            if (asked && asked.catch) asked.catch(() => {});
+        }
         tell("web_mouse_button", BUTTONS[e.button] ?? e.button, 1);
         e.preventDefault();
     });
