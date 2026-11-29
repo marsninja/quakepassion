@@ -1,10 +1,3 @@
-import from engine.core.savegame { snapshot, restore }
-import from engine.world.world { World, Player }
-import from engine.world.level { Level }
-import from engine.world.combat { Opponent, HasOpponent, CombatState }
-import from engine.world.navigation { RouteSearch }
-import from engine.math.vec3 { Vec3 }
-
 test "restore preserves arena armor and cancels obsolete navigation jobs" {
     world = World();
     level = Level();

@@ -1,18 +1,4 @@
-"""Render-side pieces of the lighting and effects work that need no window:
-the rotating Q2 sky, model texture steps, particle records and the
-teleporter pad's sparkle."""
 import struct;
-import from engine.render.quake { sky_turn, sky_matrix, packed_tcmods }
-import from engine.render.world_mesh { sky_box_vertices, triangle_points, SKY_BOX_STRIDE, SKY_BOX_AXES }
-import from engine.render.models { MODEL_PLAIN_STEPS }
-import from engine.render.particles { pack_particle, PARTICLE_STRIDE }
-import from engine.formats.animated { ModelStage, TexMod, ShaderWave }
-import from engine.world.particle_field { Particle, particle_field, PARTICLE_QUAKE2 }
-import from engine.world.missile_trails { EmitTrails }
-import from engine.world.particles { ParticleTick }
-import from engine.world.fixtures { Fixture, HasFixture }
-import from engine.world.world { World }
-import from engine.math.vec3 { Vec3 }
 
 test "a rotating sky turns counter-clockwise about its axis as glRotatef does" {
     turned = sky_turn(Vec3(x=1.0), Vec3(z=4.0), 90.0);
@@ -26,13 +12,11 @@ test "the sky box mesh is six quads laid out as st_to_vec maps them" {
     assert len(packed) == 36 * SKY_BOX_STRIDE and len(SKY_BOX_AXES) == 6;
     for side in range(6) {
         axes = SKY_BOX_AXES[side];
-        # The axis the side stands along, and on which side of the eye.
         out = [k for k in range(3) if abs(axes[k]) == 3][0];
         seen: dict[str, bool] = {};
         for corner in range(6) {
             v = struct.unpack_from("<fffff", packed, (side * 6 + corner) * SKY_BOX_STRIDE);
             assert v[out] == (512.0 if axes[out] > 0 else -512.0);
-            # s runs with the texture's u and t against its v.
             s = v[3] * 2.0 - 1.0;
             t = 1.0 - v[4] * 2.0;
             base = [s * 512.0, t * 512.0, 512.0];
@@ -43,9 +27,12 @@ test "the sky box mesh is six quads laid out as st_to_vec maps them" {
         }
         assert len(seen) == 4;
     }
-    # The first side faces +x with the image's top edge up.
     first = struct.unpack_from("<fffff", packed, 0);
-    assert first[0] == 512.0 and first[1] == 512.0 and first[2] == -512.0 and first[3] == 0.0 and first[4] == 1.0;
+    assert first[0] == 512.0
+        and first[1] == 512.0
+        and first[2] == -512.0
+        and first[3] == 0.0
+        and first[4] == 1.0;
 }
 
 test "the sky box is placed on the eye and turned as sky_turn turns a point" {
@@ -60,7 +47,7 @@ test "the sky box is placed on the eye and turned as sky_turn turns a point" {
     got = Vec3(
         x=float(m.m0) * point.x + float(m.m4) * point.y + float(m.m8) * point.z + float(m.m12),
         y=float(m.m1) * point.x + float(m.m5) * point.y + float(m.m9) * point.z + float(m.m13),
-        z=float(m.m2) * point.x + float(m.m6) * point.y + float(m.m10) * point.z + float(m.m14)
+        z=float(m.m2) * point.x + float(m.m6) * point.y + float(m.m10) * point.z + float(m.m14),
     );
     assert got.sub(want).length() < 0.001;
 }
@@ -76,14 +63,15 @@ test "a streamed surface's triangles are its points in corner order" {
 
 test "model stages without tcMods take one identity texture step" {
     plain = packed_tcmods(ModelStage(), 3.0);
-    assert plain[0] == MODEL_PLAIN_STEPS[0] and plain[1] == MODEL_PLAIN_STEPS[1] and plain[2] == MODEL_PLAIN_STEPS[2];
-    # A turb splits the steps: rotate, then the turb, then what follows.
+    assert plain[0] == MODEL_PLAIN_STEPS[0]
+        and plain[1] == MODEL_PLAIN_STEPS[1]
+        and plain[2] == MODEL_PLAIN_STEPS[2];
     stage = ModelStage(
         mods=[
             TexMod(kind="rotate", a=30.0),
             TexMod(kind="turb", wave=ShaderWave(amplitude=0.2, frequency=1.0)),
-            TexMod(kind="scroll", a=1.0, b=0.1)
-        ]
+            TexMod(kind="scroll", a=1.0, b=0.1),
+        ],
     );
     steps = packed_tcmods(stage, 1.0);
     assert len(steps[0]) == 32 and len(steps[2]) == 32;
@@ -104,7 +92,7 @@ test "particle records pack as the particle shader reads them" {
         kind=PARTICLE_QUAKE2,
         color=224,
         alpha=1.0,
-        fade=-2.0
+        fade=-2.0,
     );
     pack_particle(out, 0, particle);
     values = struct.unpack("<16f", bytes(out));
@@ -120,17 +108,16 @@ test "a teleporter pad sparkles eight green specks a client frame" {
     world +>:HasFixture:+> pad;
     world spawn EmitTrails();
     assert len(field.fresh) == 8;
-    # A frame drawn again at the same effect time is the same client frame.
     world spawn EmitTrails();
     assert len(field.fresh) == 8;
-    # However far the clock moved, one drawn frame is one client frame.
     world spawn ParticleTick(dt=0.1);
     world spawn EmitTrails();
     assert len(field.fresh) == 16;
     for speck in field.fresh {
-        assert speck.color == 219 and speck.velocity.z >= 80.0 and abs(speck.origin.x - 64.0) <= 16.0;
+        assert speck.color == 219
+            and speck.velocity.z >= 80.0
+            and abs(speck.origin.x - 64.0) <= 16.0;
     }
-    # Other fixtures sparkle nothing.
     world +>:HasFixture:+> Fixture(pos=Vec3());
     field.fresh = [];
     world spawn EmitTrails();

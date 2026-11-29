@@ -1,10 +1,3 @@
-"""More than one document of each kind open at once: the models being
-edited, the shader scripts and the textures. The one in hand is where it
-always was (the model in `model_doc`, the script in `shader_file` and the
-rest); the others are parked beside it, each with what is its own, and a
-tab takes one in hand by parking the one that was. Declarations live in
-studio.jac."""
-
 impl Studio.park_model {
     doc = self.model_doc;
     if doc is None {
@@ -47,7 +40,13 @@ impl Studio.park_shader {
         }
     }
     self.shaders_parked.append(
-        ShaderSlot(file=self.shader_file, shaders=self.shader_list, now=self.shader_now, broken=self.shader_broken, dirty=self.shader_dirty)
+        ShaderSlot(
+            file=self.shader_file,
+            shaders=self.shader_list,
+            now=self.shader_now,
+            broken=self.shader_broken,
+            dirty=self.shader_dirty,
+        ),
     );
 }
 
@@ -69,10 +68,18 @@ impl Studio.unpark_shader(index: int) -> bool {
 }
 
 impl Studio.docset_words -> str {
-    return "studio: documents models=" + str(len(self.models_parked) + (1 if self.model_doc is not None else 0)) + " shaders="
-        + str(len(self.shaders_parked) + (1 if self.shader_file else 0)) + " textures=" + str(len(self.textures_open))
-        + " model=" + (self.model_doc.name if self.model_doc is not None else "-") + " shader="
-        + (os.path.basename(self.shader_file) if self.shader_file else "-") + " texture=" + (self.texture_now if self.texture_now else "-");
+    return "studio: documents models="
+        + str(len(self.models_parked) + (1 if self.model_doc is not None else 0))
+        + " shaders="
+        + str(len(self.shaders_parked) + (1 if self.shader_file else 0))
+        + " textures="
+        + str(len(self.textures_open))
+        + " model="
+        + (self.model_doc.name if self.model_doc is not None else "-")
+        + " shader="
+        + (os.path.basename(self.shader_file) if self.shader_file else "-")
+        + " texture="
+        + (self.texture_now or "-");
 }
 
 impl Studio.docset_command(scene: Scene, args: list[str]) -> bool {
@@ -81,13 +88,12 @@ impl Studio.docset_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_texture" {
         key = args[2] if len(args) > 2 else "";
         if how == "open" and ":" in key {
-            # A picture of a game's archives or of the project's own ("own:"), open as a document.
             if key not in self.textures_open {
                 self.textures_open.append(key);
             }
             self.show_texture_doc(key);
         } elif how == "close" {
-            gone = key if key else self.texture_now;
+            gone = key or self.texture_now;
             if gone not in self.textures_open {
                 self.say("ed_texture close [game:file]: no such texture is open");
                 return True;
@@ -101,7 +107,10 @@ impl Studio.docset_command(scene: Scene, args: list[str]) -> bool {
             }
             self.say("Closed " + gone);
         } elif how {
-            self.say("ed_texture open <game:file> | close [game:file]: a picture open as a document of its own, with a tab");
+            self.say(
+                "ed_texture open <game:file> | close [game:file]: a picture open as a document of "
+                "its own, with a tab",
+            );
             return True;
         }
         print(self.docset_words());
@@ -111,10 +120,22 @@ impl Studio.docset_command(scene: Scene, args: list[str]) -> bool {
         return False;
     }
     for (index, slot) in enumerate(self.models_parked) {
-        print("studio: parked model " + str(index) + " " + slot.doc.name + (" *" if slot.doc.dirty else ""));
+        print(
+            "studio: parked model "
+                + str(index)
+                + " "
+                + slot.doc.name
+                + (" *" if slot.doc.dirty else ""),
+        );
     }
     for (index, held) in enumerate(self.shaders_parked) {
-        print("studio: parked shader " + str(index) + " " + os.path.basename(held.file) + (" *" if held.dirty else ""));
+        print(
+            "studio: parked shader "
+                + str(index)
+                + " "
+                + os.path.basename(held.file)
+                + (" *" if held.dirty else ""),
+        );
     }
     for held_key in self.textures_open {
         print("studio: open texture " + held_key);
@@ -125,7 +146,6 @@ impl Studio.docset_command(scene: Scene, args: list[str]) -> bool {
 
 impl Studio.show_texture_doc(key: str) {
     self.texture_now = key;
-    # Shown as the explorer shows a file: its picture and what there is to know of it.
     self.command(["ed_asset", "file:" + key]);
     if not self.assets_shown {
         self.assets_shown = True;

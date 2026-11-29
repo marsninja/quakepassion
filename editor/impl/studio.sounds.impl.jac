@@ -1,7 +1,3 @@
-"""Sounds brought in and converted, a Quake II texture's own facts read and
-changed, and the frames of animated textures. Declarations live in
-studio.jac."""
-
 impl Studio.sound_path(name: str) -> str {
     if name.startswith("/") {
         return name;
@@ -16,7 +12,6 @@ impl Studio.sound_path(name: str) -> str {
 }
 
 impl Studio.wal_bytes(source: str) -> bytes {
-    # A file on disk, or a Quake II material by its name in the archives.
     if os.path.isfile(source) {
         try {
             with open(source, "rb") as file {
@@ -46,7 +41,10 @@ impl Studio.sound_command(scene: Scene, args: list[str]) -> bool {
     how = args[1] if len(args) > 1 else "";
     if name == "ed_sound" {
         if (how != "info" and how != "convert") or len(args) < 3 {
-            self.say("ed_sound info <file> | convert <file> <name> [rate] [bits] [loud]: a WAV made one channel at the games' rates");
+            self.say(
+                "ed_sound info <file> | convert <file> <name> [rate] [bits] [loud]: a WAV made one "
+                "channel at the games' rates",
+            );
             return True;
         }
         data = b"";
@@ -69,7 +67,9 @@ impl Studio.sound_command(scene: Scene, args: list[str]) -> bool {
         }
         rate = int(args[4]) if len(args) > 4 and args[4].isdigit() else 22050;
         bits = 8 if len(args) > 5 and args[5] == "8" else 16;
-        made = converted_sound(data, max(4000, min(48000, rate)), bits, len(args) > 6 and args[6] == "loud");
+        made = converted_sound(
+            data, max(4000, min(48000, rate)), bits, len(args) > 6 and args[6] == "loud"
+        );
         if len(made) == 0 {
             self.say("That is not a WAV of plain samples: " + sound_facts(data));
             return True;
@@ -77,25 +77,32 @@ impl Studio.sound_command(scene: Scene, args: list[str]) -> bool {
         path = self.sound_path(args[3]);
         try {
             os.makedirs(os.path.dirname(path), exist_ok=True);
-            with open(path, "wb") as file {
-                file.write(made);
+            with open(path, "wb") as out_file {
+                out_file.write(made);
             }
         } except OSError {
             self.say("ed_sound: could not write " + path);
             return True;
         }
-        print("studio: sound " + os.path.basename(path) + " " + sound_facts(made) + " from " + sound_facts(data));
+        print(
+            "studio: sound "
+                + os.path.basename(path)
+                + " "
+                + sound_facts(made)
+                + " from "
+                + sound_facts(data),
+        );
         self.say("Wrote " + path + ": " + sound_facts(made));
         return True;
     }
     if name == "ed_frames" {
-        wanted = how if how else self.material;
+        wanted = how or self.material;
         frames = self.material_frames(wanted);
         print("studio: frames " + str(len(frames)) + " " + " ".join(frames));
         self.say(
             wanted + " is one of " + str(len(frames)) + " frames: " + ", ".join(frames)
-            if len(frames) > 1
-            else wanted + " is not animated"
+                if len(frames) > 1
+                else wanted + " is not animated",
         );
         return True;
     }
@@ -103,7 +110,10 @@ impl Studio.sound_command(scene: Scene, args: list[str]) -> bool {
         return False;
     }
     if not how {
-        self.say("ed_wal <file.wal|q2:name> [flag <name> on|off] [flags|contents|value <number>] [next <name>|none]");
+        self.say(
+            "ed_wal <file.wal|q2:name> [flag <name> on|off] [flags|contents|value <number>] [next "
+            "<name>|none]",
+        );
         return True;
     }
     data = self.wal_bytes(how);
@@ -133,20 +143,23 @@ impl Studio.sound_command(scene: Scene, args: list[str]) -> bool {
             facts.next_name = "" if value == "none" else value;
             index += 2;
         } else {
-            self.say("ed_wal ... [flag <name> on|off] [flags|contents|value <number>] [next <name>|none]");
+            self.say(
+                "ed_wal ... [flag <name> on|off] [flags|contents|value <number>] [next <name>|none]"
+            );
             return True;
         }
         changed = True;
     }
     if changed {
-        # Written among the project's own textures, by its own name.
         stock = self.archive;
         folder = stock.files_folder() if stock is not None else os.getcwd() + "/textures";
         path = folder + "/" + facts.name + ".wal";
         try {
             os.makedirs(os.path.dirname(path), exist_ok=True);
-            with open(path, "wb") as file {
-                file.write(wal_with(data, facts.flags, facts.contents, facts.value, facts.next_name));
+            with open(path, "wb") as out_file {
+                out_file.write(
+                    wal_with(data, facts.flags, facts.contents, facts.value, facts.next_name)
+                );
             }
         } except OSError {
             self.say("ed_wal: could not write " + path);
@@ -155,13 +168,36 @@ impl Studio.sound_command(scene: Scene, args: list[str]) -> bool {
         print("studio: wal wrote " + path);
     }
     print(
-        "studio: wal name=" + facts.name + " size=" + str(facts.width) + "x" + str(facts.height) + " flags=" + str(facts.flags)
-            + " names=" + (",".join(flag_names(facts.flags)) if facts.flags else "-") + " contents=" + str(facts.contents)
-            + " value=" + str(facts.value) + " next=" + (facts.next_name if facts.next_name else "-")
+        "studio: wal name="
+            + facts.name
+            + " size="
+            + str(facts.width)
+            + "x"
+            + str(facts.height)
+            + " flags="
+            + str(facts.flags)
+            + " names="
+            + (",".join(flag_names(facts.flags)) if facts.flags else "-")
+            + " contents="
+            + str(facts.contents)
+            + " value="
+            + str(facts.value)
+            + " next="
+            + (facts.next_name or "-"),
     );
     self.say(
-        facts.name + ": " + str(facts.width) + " by " + str(facts.height) + ", flags " + (", ".join(flag_names(facts.flags)) if facts.flags else "none")
-            + ", contents " + str(facts.contents) + ", value " + str(facts.value) + (", then " + facts.next_name if facts.next_name else "")
+        facts.name
+            + ": "
+            + str(facts.width)
+            + " by "
+            + str(facts.height)
+            + ", flags "
+            + (", ".join(flag_names(facts.flags)) if facts.flags else "none")
+            + ", contents "
+            + str(facts.contents)
+            + ", value "
+            + str(facts.value)
+            + (", then " + facts.next_name if facts.next_name else ""),
     );
     return True;
 }
@@ -173,7 +209,6 @@ impl Studio.material_frames(wanted: str) -> list[str] {
         group = "q1:" + wanted[3:].split("/")[0];
         frames = quake_frames(stock.names(group), wanted);
     } elif wanted.startswith("q2:") {
-        # Each names the one shown after it, until the chain comes round.
         frames = [];
         at = wanted;
         while at and at not in frames and len(frames) < 32 {
@@ -193,7 +228,6 @@ impl Studio.material_frames(wanted: str) -> list[str] {
 
 impl Studio.material_warps(name: str) -> bool {
     if name.startswith("q2:") {
-        # Quake II says it of the surface: the texture's own flags are what a face starts with.
         facts = wal_facts(self.wal_bytes(name));
         return facts is not None and (facts.flags & 8) != 0;
     }

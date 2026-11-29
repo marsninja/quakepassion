@@ -1,4 +1,3 @@
-"""Path.read_bytes works in Jac's host runtime but is missing from native pathlib."""
 import from pathlib { Path }
 
 with entry {

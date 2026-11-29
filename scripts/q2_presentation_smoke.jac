@@ -1,31 +1,8 @@
-"""Quake II's 2D presentation through the real game loop, with screenshots in
-.jac/screenshots/q2hud/: the help computer (help.pcx layout), the blinking
-help icon, Tab's inventory screen, the power armor status bar with its damage
-flash, the ch1 crosshair and the end of a unit."""
 import os;
-import from engine.core.app { App }
-import from engine.core.clock { Clock }
-import from engine.render.renderer { Renderer }
-import from engine.world.world { World, Player }
-import from engine.world.targets { help_for }
-import from engine.world.inventory { AdjustInventory }
-import from engine.world.powerups { Powerup, Empowered }
-import from engine.world.damage { Damage }
-import from engine.input.input { Intent }
 
-def shoot(app: App, name: str) {
-    for i in range(3) {
-        app.render_frame();
-    }
-    app.renderer.screenshot(".jac/screenshots/q2hud/" + name);
-    print("Q2HUD SHOT", name);
-}
+def shoot(app: App, name: str);
 
-def tick(app: App) {
-    app.physics_clock.accumulator = app.physics_clock.tick_rate;
-    app.skip_time = True;
-    assert app.step();
-}
+def tick(app: App);
 
 with entry {
     os.makedirs(".jac/screenshots/q2hud", exist_ok=True);
@@ -36,7 +13,7 @@ with entry {
         player=Player(),
         renderer=renderer,
         clock=Clock(),
-        save_path=".jac/q2-presentation-save.txt"
+        save_path=".jac/q2-presentation-save.txt",
     );
     app.load_destination("q2", "base1");
     assert app.hud.ready and app.hud.has_pic("help") and app.hud.has_pic("ch1");
@@ -45,19 +22,16 @@ with entry {
     computer.primary = "Establish communication\nlink to command ship.";
     computer.secondary = "Locate base installation\nelevator.";
     computer.unread = 2;
-    # level.framenum & 8: the icon shows for frames 8-15 of every 16.
     app.simulation_time = 0.85;
     status = app.hud_status();
     assert status.help_unread;
     shoot(app, "q2_help_icon.png");
-    # F1 opens the computer and reads the news.
     app.scripted = Intent(help=True);
     tick(app);
     app.scripted = None;
     assert app.help_open and computer.unread == 0;
     assert not app.hud_status().help_unread;
     shoot(app, "q2_help_computer.png");
-    # Tab swaps the help for the inventory.
     for (kind, amount, capacity) in [
         ("weapon_shotgun", 1, 1),
         ("weapon_machinegun", 1, 1),
@@ -69,7 +43,7 @@ with entry {
         ("grenades", 5, 50),
         ("power_shield", 1, 1),
         ("powerup_quad", 1, 2),
-        ("key_data_cd", 1, 1)
+        ("key_data_cd", 1, 1),
     ] {
         app.player.inventory spawn AdjustInventory(kind=kind, amount=amount, capacity=capacity);
     }
@@ -84,8 +58,6 @@ with entry {
     tick(app);
     app.scripted = None;
     assert not app.inventory_open;
-    # Power armor: the cells and i_powershield take turns with the worn
-    # armor, and a hit flashes the field behind the number.
     app.player +>:Empowered:+> Powerup(kind="power_shield", remaining=-1.0);
     app.simulation_time = 0.85;
     status = app.hud_status();
@@ -98,8 +70,6 @@ with entry {
     app.render_frame();
     assert app.view.status_flashes() & 2;
     shoot(app, "q2_power_armor.png");
-    # The end of a unit: the intermission view under the status bar, and the
-    # help computer over it when asked for.
     app.combat.kills = 12;
     app.begin_stats("bunk1", "start", True, "");
     assert app.stats_wait == 5.0;

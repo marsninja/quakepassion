@@ -1,23 +1,4 @@
-"""Native acceptance for owned weapon assets and every base-game weapon path."""
 import os;
-import from games.weapons { equip_player, weapon_rules }
-import from games.items { pickup_rule }
-import from engine.assets.catalog { AssetCatalog }
-import from engine.world.world { World, Player }
-import from engine.world.combat {
-    CombatState,
-    Opponent,
-    HasOpponent,
-    HasProjectile,
-    ProjectileTick,
-    fire_weapon,
-    weapon_input,
-    select_weapon
-}
-import from engine.world.inventory { AdjustInventory }
-import from engine.world.level { Level }
-import from engine.core.savegame { snapshot, restore }
-import from engine.math.vec3 { Vec3 }
 
 with entry {
     for pair in [("q1", "id1"), ("q2", "baseq2"), ("q3", "baseq3")] {
@@ -59,14 +40,10 @@ with entry {
             enemy = Opponent(pos=Vec3(x=24.0), health=2000, max_health=2000);
             world +>:HasOpponent:+> enemy;
             if rule.hand_thrown {
-                assert not weapon_input(
-                    world, player, level.collision, state, True, 0.01
-                );
+                assert not weapon_input(world, player, level.collision, state, True, 0.01);
                 shots = 0;
                 for frame in range(140) {
-                    if weapon_input(
-                        world, player, level.collision, state, False, 1.0 / 120.0
-                    ) {
+                    if weapon_input(world, player, level.collision, state, False, 1.0 / 120.0) {
                         shots += 1;
                     }
                 }
@@ -87,7 +64,7 @@ with entry {
                         player=player, collision=level.collision, state=state, dt=0.5
                     );
                 }
-                assert not [world->:HasProjectile:->];
+                assert not [world ->:HasProjectile:->];
             }
             assert enemy.health < 2000;
         }
@@ -96,13 +73,6 @@ with entry {
             assert len(model.model.surfaces) > 0;
         }
         catalog.close();
-        print(
-            "WEAPONS PASS",
-            game,
-            len(weapon_rules(game)),
-            "weapons",
-            len(assets),
-            "assets"
-        );
+        print("WEAPONS PASS", game, len(weapon_rules(game)), "weapons", len(assets), "assets");
     }
 }

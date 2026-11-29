@@ -1,0 +1,420 @@
+impl shutter(build: Raising, prefab: Prefab, port: Port) -> Cue {
+    low = port.along - float(port.wide) * 0.5;
+    high = low + float(port.wide);
+    split = port.along;
+    z0 = float(port.floor);
+    z1 = float(port.floor + port.high);
+    items: list[dict[str, str]] = [];
+    for half in [[low, split], [split, high]] {
+        fields = {"wait": "-1"};
+        if port.face == 0 {
+            build.rising_door(
+                float(prefab.long - 1), half[0], z0, float(prefab.long), half[1], z1, fields
+            );
+        } elif port.face == 2 {
+            build.rising_door(0.0, half[0], z0, 1.0, half[1], z1, fields);
+        } elif port.face == 1 {
+            build.rising_door(
+                half[0], float(prefab.wide - 1), z0, half[1], float(prefab.wide), z1, fields
+            );
+        } else {
+            build.rising_door(half[0], 0.0, z0, half[1], 1.0, z1, fields);
+        }
+        items.append(fields);
+    }
+    return build.cue(items, "door");
+}
+
+impl inside_port(prefab: Prefab, port: Port) -> list[float] {
+    low = port.along - float(port.wide) * 0.5;
+    high = low + float(port.wide);
+    if port.face == 0 {
+        return [float(prefab.long - 4), low, float(prefab.long - 2), high];
+    }
+    if port.face == 2 {
+        return [2.0, low, 4.0, high];
+    }
+    if port.face == 1 {
+        return [low, float(prefab.wide - 4), high, float(prefab.wide - 2)];
+    }
+    return [low, 2.0, high, 4.0];
+}
+
+impl outside_port(prefab: Prefab, port: Port) -> list[float] {
+    low = port.along - float(port.wide) * 0.5;
+    high = low + float(port.wide);
+    if port.face == 0 {
+        return [float(prefab.long), low, float(prefab.long + 2), high];
+    }
+    if port.face == 2 {
+        return [-2.0, low, 0.0, high];
+    }
+    if port.face == 1 {
+        return [low, float(prefab.wide), high, float(prefab.wide + 2)];
+    }
+    return [low, -2.0, high, 0.0];
+}
+
+impl auto_shutters(build: Raising, dice: Stream, prefab: Prefab, ports: list[Port], chance: float) {
+    for port in ports {
+        if not dice.chance(chance) {
+            continue;
+        }
+        box = inside_port(prefab, port);
+        near = build.touch(
+            box[0], box[1], float(port.floor), box[2], box[3], float(port.floor + 6), False
+        );
+        doors = shutter(build, prefab, port);
+        near +>:Fires:+> doors;
+        beyond = outside_port(prefab, port);
+        build.touch(
+            beyond[0],
+            beyond[1],
+            float(port.floor),
+            beyond[2],
+            beyond[3],
+            float(port.floor + 6),
+            False,
+        ) +>:Fires:+> doors;
+    }
+}
+
+impl key_cue(build: Raising, key: str, x: float, y: float, z: int) -> Cue {
+    fields = {"classname": key_item(key), "asset_game": "q1"};
+    build.put_at(fields, x, y, z);
+    return build.cue([fields], "key");
+}
+
+impl belt_crates(
+    build: Raising,
+    dice: Stream,
+    x0: int,
+    x1: int,
+    y: int,
+    z: int,
+    count: int,
+    along_x: bool = True,
+    high: int = 2,
+) -> list[Cue] {
+    found: list[Cue] = [];
+    length = max(4, (x1 - x0) // max(1, count));
+    for index in range(count) {
+        a = x0 + index * length;
+        b = min(x1, a + length) - 2;
+        if b <= a {
+            continue;
+        }
+        if along_x {
+            stops = [[float(a), float(y), float(z)], [float(b), float(y), float(z)]];
+        } else {
+            stops = [[float(y), float(a), float(z)], [float(y), float(b), float(z)]];
+        }
+        if index % 2 == 1 {
+            stops = [stops[1], stops[0]];
+        }
+        found.append(
+            build.train(
+                [2.0, 2.0, float(high)],
+                stops,
+                float(dice.between(50, 80)),
+                float(dice.between(1, 3)),
+            ),
+        );
+    }
+    return found;
+}
+
+impl sparking(build: Raising, x: float, y: float, z: float, direction: int, every: float) {
+    build.timer(every) +>:Fires:+> build.sparks(x, y, z, direction);
+}
+
+impl guards(
+    build: Raising, cue: Cue, spots: list[list[float]], z: int, kinds: list[str], angle: float
+) -> Cue {
+    waiting = build.waiting();
+    cue +>:Fires:+> waiting;
+    for (index, spot) in enumerate(spots) {
+        build.foe(spot[0], spot[1], z, kinds[index % len(kinds)], angle, waits=waiting);
+    }
+    return waiting;
+}
+
+impl charges(build: Raising, cue: Cue, spots: list[list[float]], gap: float) {
+    for (index, spot) in enumerate(spots) {
+        late = build.delay(0.1 + gap * float(index));
+        cue +>:Fires:+> late;
+        late +>:Fires:+> build.explosion(spot[0], spot[1], spot[2]);
+    }
+}
+
+impl stash(
+    build: Raising, x0: int, y0: int, x1: int, y1: int, z: int, face: int, item: str, game: str
+) {
+    build.room(x0, y0, z, x1, y1, z + 4);
+    if face == 0 {
+        build.breakable(float(x1), float(y0), float(z), float(x1 + 1), float(y1), float(z + 4), 20);
+    } elif face == 2 {
+        build.breakable(float(x0 - 1), float(y0), float(z), float(x0), float(y1), float(z + 4), 20);
+    } elif face == 1 {
+        build.breakable(float(x0), float(y1), float(z), float(x1), float(y1 + 1), float(z + 4), 20);
+    } else {
+        build.breakable(float(x0), float(y0 - 1), float(z), float(x1), float(y0), float(z + 4), 20);
+    }
+    build.secret(float(x0), float(y0), float(z), float(x1), float(y1), float(z + 3));
+    build.supply(float(x0 + x1) * 0.5, float(y0 + y1) * 0.5, z, item, game);
+}
+
+impl keep_row(build: Raising, space: Space, x: int, y: int, z: int, direction: int, width: int) {
+    for across in range(width) {
+        if direction % 2 == 0 {
+            build.keep(space, x, y + across, z);
+        } else {
+            build.keep(space, x + across, y, z);
+        }
+    }
+}
+
+impl port_near(ports: list[Port], face: int, floor: int, along: float, reach: float) -> bool {
+    for port in ports {
+        if port.face == face and port.floor == floor and abs(port.along - along) <= reach {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl called_lift(build: Raising, x0: int, y0: int, x1: int, y1: int, bottom: int, top: int) -> Cue {
+    fields = {"classname": "func_plat", "height": str((top - bottom) * 16), "speed": "200"};
+    build.put_box(
+        fields,
+        float(x0),
+        float(y0),
+        float(top) - 0.5,
+        float(x1),
+        float(y1),
+        float(top),
+        kit_of(build.district).step,
+    );
+    return build.cue([fields], "plat");
+}
+
+impl closets(
+    build: Raising,
+    cue: Cue,
+    xs: list[int],
+    line: int,
+    out: int,
+    z: int,
+    kinds: list[str],
+    angle: float,
+) {
+    for (index, x) in enumerate(xs) {
+        if out > 0 {
+            build.room(x, line + 1, z, x + 3, line + 4, z + 7);
+            door = build.opened(
+                float(x), float(line), float(z), float(x + 3), float(line + 1), float(z + 6)
+            );
+            build.foe(float(x) + 1.5, float(line) + 2.5, z, kinds[index % len(kinds)], angle);
+        } else {
+            build.room(x, line - 3, z, x + 3, line, z + 7);
+            door = build.opened(
+                float(x), float(line), float(z), float(x + 3), float(line + 1), float(z + 6)
+            );
+            build.foe(float(x) + 1.5, float(line) - 1.5, z, kinds[index % len(kinds)], angle);
+        }
+        cue +>:Fires:+> door;
+    }
+}
+
+impl gate_pair(
+    build: Raising,
+    dice: Stream,
+    enter: Port,
+    long: int,
+    wide: int,
+    wall: int,
+    low: int,
+    tall: int,
+    key: str,
+    panels: int = 2,
+) -> Space {
+    middle = wide // 2;
+    hall = build.room(1, 1, 0, wall, wide - 1, 10, variant=dice.below(3));
+    room = build.room(wall + 1, 1, low, long - 1, wide - 1, tall, variant=dice.below(3));
+    if low < 0 {
+        build.level(room, 0);
+    }
+    build.doorway(hall, enter);
+    half = panels;
+    build.widen(room, wall, middle - half, 0, wall + 1, middle + half, 8);
+    if key {
+        for panel in range(panels) {
+            y = middle - half + panel * 2;
+            build.rising_door(
+                float(wall),
+                float(y),
+                0.0,
+                float(wall + 1),
+                float(y + 2),
+                8.0,
+                {"key": key, "wait": "-1"},
+            );
+        }
+    }
+    return room;
+}
+
+impl post_button(
+    build: Raising, x: int, y: int, z: int, direction: int, shot: bool = False
+) -> Cue {
+    build.solid(x, y, z, x + 1, y + 1, z + 3);
+    if direction == 0 {
+        return build.push(float(x + 1), float(y) + 0.5, float(z) + 1.0, 0, shot);
+    }
+    if direction == 2 {
+        return build.push(float(x), float(y) + 0.5, float(z) + 1.0, 2, shot);
+    }
+    if direction == 1 {
+        return build.push(float(x) + 0.5, float(y + 1), float(z) + 1.0, 1, shot);
+    }
+    return build.push(float(x) + 0.5, float(y), float(z) + 1.0, 3, shot);
+}
+
+impl crane(build: Raising, x: int, a: int, b: int, z: int, along_x: bool = False) -> Cue {
+    if along_x {
+        stops = [[float(a), float(x), float(z)], [float(b), float(x), float(z)]];
+    } else {
+        stops = [[float(x), float(a), float(z)], [float(x), float(b), float(z)]];
+    }
+    return build.train([2.0, 2.0, 2.0], stops, 50.0, 3.0);
+}
+
+impl laser(
+    build: Raising, x: float, y: float, z: float, direction: int, on: bool = True, damage: int = 4
+) -> Cue {
+    fields = {
+        "classname": "target_laser",
+        "angle": str(build.facing(direction)),
+        "spawnflags": "3" if on else "2",
+        "dmg": str(damage),
+        "targetname": build.name("beam" + str(len(build.casting.items))),
+    };
+    build.put_point(fields, x, y, z, "q2");
+    return build.cue([fields], "laser");
+}
+
+impl laser_grid(
+    build: Raising, xs: list[float], y: float, z: int, heights: list[float], back: bool = False
+) -> list[Cue] {
+    found: list[Cue] = [];
+    for x in xs {
+        for height in heights {
+            found.append(laser(build, x, y, float(z) + height, 3 if back else 1));
+        }
+    }
+    return found;
+}
+
+impl bars(build: Raising, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> Cue {
+    fields = {"classname": "func_wall", "spawnflags": "6", "asset_game": "q2"};
+    build.put_box(fields, x0, y0, z0, x1, y1, z1, kit_of(build.district).door);
+    return build.cue([fields], "bars");
+}
+
+impl drip(build: Raising, x: float, y: float, z: float, every: float) {
+    fields = {"classname": "target_splash", "angle": "-2", "count": "6", "sounds": "2"};
+    build.put_point(fields, x, y, z, "q2");
+    build.timer(every) +>:Fires:+> build.cue([fields], "drip");
+}
+
+impl hurt(
+    build: Raising,
+    x0: float,
+    y0: float,
+    z0: float,
+    x1: float,
+    y1: float,
+    z1: float,
+    damage: int,
+    on: bool = True,
+) -> Cue {
+    fields = {
+        "classname": "trigger_hurt",
+        "dmg": str(damage),
+        "spawnflags": "18" if on else "19",
+        "asset_game": "q2",
+        "targetname": build.name("hurt" + str(len(build.casting.items))),
+    };
+    build.put_box(fields, x0, y0, z0, x1, y1, z1, "trigger");
+    return build.cue([fields], "hurt");
+}
+
+impl merlons(build: Raising, line: int, start: int, finish: int, z: int) {
+    for x in range(start, finish, 2) {
+        build.solid(x, line, z, x + 1, line + 1, z + 2);
+    }
+}
+
+impl sweeper(
+    build: Raising,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    z: float,
+    lx: float,
+    ly: float,
+    lz: float,
+    speed: float,
+) -> Cue {
+    mark = build.name("sweep" + str(len(build.casting.items)));
+    names = [mark + "_a", mark + "_b"];
+    for (index, stop) in enumerate([[x0, y0], [x1, y1]]) {
+        low = build.units(stop[0], stop[1], z);
+        build.casting.put({
+            "classname": "path_corner",
+            "targetname": names[index],
+            "target": names[1 - index],
+            "origin": origin_text(low.x, low.y, low.z),
+        });
+    }
+    build.put_box(
+        {
+            "classname": "func_train",
+            "targetname": mark,
+            "target": names[0],
+            "speed": str(speed),
+            "dmg": "0",
+            "spawnflags": "1",
+            "asset_game": "q2",
+        },
+        x0,
+        y0,
+        z,
+        x0 + 0.5,
+        y0 + 0.5,
+        z + 0.5,
+        kit_of(build.district).step,
+    );
+    fields = {
+        "classname": "target_laser",
+        "target": mark,
+        "spawnflags": "3",
+        "dmg": "4",
+        "targetname": mark + "_beam",
+    };
+    build.put_point(fields, lx, ly, lz, "q2");
+    return build.cue([fields], "laser");
+}
+
+impl pulse_wave(build: Raising, beams: list[Cue], period: float, step: float) {
+    clock = build.timer(period);
+    for (index, beam) in enumerate(beams) {
+        off = build.delay(step * float(index + 1));
+        back = build.delay(step * float(index + 3));
+        clock +>:Fires:+> off;
+        clock +>:Fires:+> back;
+        off +>:Fires:+> beam;
+        back +>:Fires:+> beam;
+    }
+}

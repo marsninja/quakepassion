@@ -1,7 +1,3 @@
-"""The studio's look at the level as a skill or mode would spawn it, the
-skill options in an entity's form, and values replaced across entities.
-Declarations live in studio.jac."""
-
 impl Studio.fill_skill(scene: Scene, ui: StudioUi, chosen: list[Item]) {
     for item in chosen {
         if item.classname() == "worldspawn" or item.classname() == "func_group" {
@@ -9,7 +5,6 @@ impl Studio.fill_skill(scene: Scene, ui: StudioUi, chosen: list[Item]) {
         }
     }
     if scene.game == "q3" {
-        # Quake III says this in fields of its own (notsingle, notfree, notteam).
         return;
     }
     form = ui.form;
@@ -21,7 +16,10 @@ impl Studio.fill_skill(scene: Scene, ui: StudioUi, chosen: list[Item]) {
     form.adopt(first);
     form.adopt(second);
     for (bit, words, row) in [
-        (8, "on easy", first), (9, "on normal", first), (10, "on hard", second), (11, "in deathmatch", second)
+        (8, "on easy", first),
+        (9, "on normal", first),
+        (10, "on hard", second),
+        (11, "in deathmatch", second),
     ] {
         row.adopt(
             Check(
@@ -29,14 +27,12 @@ impl Studio.fill_skill(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                 on_now=flag_set(value, bit),
                 command="ed_flag " + str(bit),
                 grow=1,
-                hint="Does not spawn " + words + " (spawnflags " + str(1 << bit) + ")"
-            )
+                hint="Does not spawn " + words + " (spawnflags " + str(1 << bit) + ")",
+            ),
         );
     }
 }
 
-"""The class each game has for a piece of logic, and the fields that make
-it that piece: (kind, game, classname, fields as "key=value" words)."""
 glob LOGIC_PIECES: list[tuple[str, str, str, str]] = [
     ("relay", "q1", "trigger_relay", ""),
     ("relay", "q2", "trigger_relay", ""),
@@ -60,11 +56,9 @@ glob LOGIC_PIECES: list[tuple[str, str, str, str]] = [
     ("changelevel", "q1", "trigger_changelevel", "map=start"),
     ("changelevel", "q2", "target_changelevel", "map=base1"),
     ("speaker", "q2", "target_speaker", "noise=world/drip1.wav"),
-    ("speaker", "q3", "target_speaker", "noise=sound/world/drip1.wav")
+    ("speaker", "q3", "target_speaker", "noise=sound/world/drip1.wav"),
 ];
 
-"""The game whose rules a scene's logic runs under: its own, or Quake's for
-a scene that names none."""
 def:priv logic_game(scene: Scene) -> str {
     return scene.game if scene.game in ["q1", "q2", "q3"] else "q1";
 }
@@ -82,7 +76,6 @@ impl Studio.mark_handles(scene: Scene) -> list[tuple[int, Vec3]] {
     middle = boxed.center();
     facing = chosen[0].fields.get("angle", "");
     if facing.replace(".", "", 1).isdigit() and abs(self.camera.forward().z) > 0.2 {
-        # Seen from the side the arrow cannot be swung, so no handle there.
         turn = math.radians(float(facing));
         found.append((940, middle.add(Vec3(x=math.cos(turn), y=math.sin(turn)).scale(48.0))));
     }
@@ -95,7 +88,6 @@ impl Studio.mark_handles(scene: Scene) -> list[tuple[int, Vec3]] {
         found.append((941, middle.add(self.camera.right().scale(max(64.0, reach * 2.0)))));
         beam = self.spot_of(chosen[0]);
         if beam is not None {
-            # On the edge of its cone, a little way along it.
             found.append((942, self.cone_knob(middle, beam, beam.half)));
         }
     }
@@ -127,20 +119,19 @@ impl Studio.drag_mark(scene: Scene, x: int, y: int, free: bool) {
         if beam is None {
             return;
         }
-        # As wide as a cone whose edge passes where the pointer is, in the plane facing the view.
         pointed = self.on_view_plane(x, y, middle.add(beam.aim.scale(96.0)));
         notch = 1.0 if free else 5.0;
-        self.turn_by = max(1.0, min(85.0, float(round(cone_through(middle, beam.aim, pointed) / notch)) * notch));
+        self.turn_by = max(
+            1.0, min(85.0, float(round(cone_through(middle, beam.aim, pointed) / notch)) * notch)
+        );
         return;
     }
     if self.resize_side == 941 {
-        # As far from the light as the pointer is, in the plane facing the view.
         far = self.on_view_plane(x, y, middle).sub(middle).length();
         notch = 1.0 if free else 10.0;
         self.turn_by = max(10.0, float(round(far * 0.5 / notch)) * notch);
         return;
     }
-    # Where the line of sight meets the level plane through its middle.
     line = self.camera.sight(self.view_area(), x, y);
     if abs(line[1].z) < 0.0001 {
         return;
@@ -167,7 +158,6 @@ impl Studio.draw_mark_handles(scene: Scene, area: Rect) {
         shown_at = spot;
         words = "";
         if held == index and self.turn_by < 0.0 {
-            # Taken hold of, not yet dragged.
             words = "";
         } elif held == index and index == 940 {
             turn = math.radians(self.turn_by);
@@ -187,7 +177,9 @@ impl Studio.draw_mark_handles(scene: Scene, area: Rect) {
         if at is None {
             continue;
         }
-        tone = ink(0x4cc38a) if index == 940 else (ink(0xff9d3d) if index == 942 else ink(0xf5d90a));
+        tone = ink(0x4cc38a)
+            if index == 940
+            else (ink(0xff9d3d) if index == 942 else ink(0xf5d90a));
         knob = Rect(x=at[0] - 4, y=at[1] - 4, w=9, h=9);
         canvas.fill(knob, canvas.theme.accent if held == index else tone);
         canvas.outline(knob, canvas.theme.header);
@@ -201,7 +193,6 @@ impl Studio.draw_mark_handles(scene: Scene, area: Rect) {
 }
 
 impl Studio.draw_paths {
-    # Each corner of a path to the corner it sends its train on to.
     tone = ink(0x5b8def, 170);
     for shape in self.shapes {
         aim = shape.item.fields.get("target", "");
@@ -221,7 +212,11 @@ impl Studio.entity_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_fav" {
         wanted = args[1].strip() if len(args) > 1 else "";
         if not wanted {
-            self.say("Favourites: " + ", ".join(self.favourites) if self.favourites else "ed_fav <classname> keeps a class as a favourite");
+            self.say(
+                "Favourites: " + ", ".join(self.favourites)
+                    if self.favourites
+                    else "ed_fav <classname> keeps a class as a favourite",
+            );
             return True;
         }
         if wanted in self.favourites {
@@ -244,12 +239,16 @@ impl Studio.entity_command(scene: Scene, args: list[str]) -> bool {
         wanted = args[1] if len(args) > 1 else "";
         stage = self.stage;
         if wanted not in kinds {
-            # The pieces this game has, each a line to add one.
             for kind in kinds {
                 print("studio: logic kind " + kind);
             }
             if stage is not None and not wanted {
-                popup = MenuPopup(items=[MenuItem(text="Add a " + kind, command="ed_logic " + kind) for kind in kinds]);
+                popup = MenuPopup(
+                    items=[
+                        MenuItem(text="Add a " + kind, command="ed_logic " + kind)
+                        for kind in kinds
+                    ],
+                );
                 popup.open_at(stage, 300, 80);
             } else {
                 self.say("ed_logic <" + "|".join(kinds) + ">");
@@ -268,7 +267,13 @@ impl Studio.entity_command(scene: Scene, args: list[str]) -> bool {
                 }
             }
             scene.set_fields(fresh, "Logic " + wanted);
-            self.say("Added a " + wanted + " (" + piece[2] + "): drag from a box to it in the logic graph to wire it");
+            self.say(
+                "Added a "
+                    + wanted
+                    + " ("
+                    + piece[2]
+                    + "): drag from a box to it in the logic graph to wire it",
+            );
             break;
         }
         return True;
@@ -283,8 +288,10 @@ impl Studio.entity_command(scene: Scene, args: list[str]) -> bool {
         self.spawn_mode = mode;
         self.say(
             "Everything that spawns is shown"
-            if mode == "all"
-            else str(len(self.spawn_hidden)) + " entities do not spawn " + ("in deathmatch" if mode == "deathmatch" else "on " + mode)
+                if mode == "all"
+                else str(len(self.spawn_hidden))
+                    + " entities do not spawn "
+                    + ("in deathmatch" if mode == "deathmatch" else "on " + mode),
         );
         return True;
     }
@@ -296,8 +303,13 @@ impl Studio.entity_command(scene: Scene, args: list[str]) -> bool {
         count = scene.replace_values(args[1], args[2], args[3], len(args) > 4 and args[4] == "all");
         self.say(
             "Changed " + args[1] + " on " + str(count) + " entities"
-            if count
-            else "No " + ("entity" if len(args) > 4 else "selected entity") + " has " + args[2] + " in " + args[1]
+                if count
+                else "No "
+                    + ("entity" if len(args) > 4 else "selected entity")
+                    + " has "
+                    + args[2]
+                    + " in "
+                    + args[1],
         );
         return True;
     }
@@ -321,8 +333,9 @@ impl Studio.fill_controls(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                 z=at.z,
                 step=self.grid,
                 command="ed_set origin",
-                hint="Where it is: drag across a number to move it by grid steps (Shift: ten at a time)"
-            )
+                hint="Where it is: drag across a number to move it by grid steps (Shift: ten at a "
+                    "time)",
+            ),
         );
     }
     facing = first.fields.get("angle", "");
@@ -335,8 +348,8 @@ impl Studio.fill_controls(scene: Scene, ui: StudioUi, chosen: list[Item]) {
                 low=0.0,
                 high=345.0,
                 command="ed_set angle",
-                hint="The way it faces: drag across to turn it by the angle step"
-            )
+                hint="The way it faces: drag across to turn it by the angle step",
+            ),
         );
     }
     if not first.classname().startswith("light") {
@@ -350,8 +363,8 @@ impl Studio.fill_controls(scene: Scene, ui: StudioUi, chosen: list[Item]) {
             value=float(strength) if strength.replace(".", "", 1).isdigit() else 300.0,
             step=10.0,
             command="ed_set light",
-            hint="How far the light reaches"
-        )
+            hint="How far the light reaches",
+        ),
     );
     shares = [1.0, 1.0, 1.0];
     parts = first.fields.get("_color", "").split();
@@ -368,7 +381,7 @@ impl Studio.fill_controls(scene: Scene, ui: StudioUi, chosen: list[Item]) {
             green=max(0.0, min(1.0, shares[1])),
             blue=max(0.0, min(1.0, shares[2])),
             command="ed_set _color",
-            hint="The light's colour: drag along the red, green and blue bars"
-        )
+            hint="The light's colour: drag along the red, green and blue bars",
+        ),
     );
 }

@@ -1,6 +1,4 @@
 import math;
-import from engine.math.vec3 { Vec3 }
-import from engine.math.orientation { model_basis }
 
 test "model frames preserve lengths handedness and inverse across pitch and roll" {
     value = Vec3(x=7.0, y=-3.0, z=11.0);
@@ -12,8 +10,7 @@ test "model frames preserve lengths handedness and inverse across pitch and roll
                 assert abs(result.length() - value.length()) < 0.000001;
                 assert basis.inverse(result).sub(value).length() < 0.000001;
                 assert abs(basis.forward.dot(basis.left)) < 0.000001;
-                assert basis.forward.cross(basis.left).sub(basis.up).length()
-                    < 0.000001;
+                assert basis.forward.cross(basis.left).sub(basis.up).length() < 0.000001;
             }
         }
     }

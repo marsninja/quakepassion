@@ -1,4 +1,3 @@
-"""str.splitlines must not invent an empty line after a final line break."""
 with entry {
     text = "QUAKEPASSION SETTINGS 1\n85.0 0.0022 0.0 240.0 0.0 1.0 1.0 0.4\n";
     lines = text.splitlines();

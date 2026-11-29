@@ -1,41 +1,3 @@
-import from games.arenas {
-    parse_arenas,
-    parse_bots,
-    ladder,
-    next_arena,
-    find_arena,
-    find_bot,
-    postgame_medals
-}
-import from engine.render.arena_screens { Postgame, prop_width, postgame_score_line }
-import from engine.world.arena {
-    ArenaMatch,
-    HasMatch,
-    Competes,
-    SpawnPoint,
-    HasSpawn,
-    MatchTick,
-    ChooseSpawn,
-    join_match,
-    standings,
-    score_rows,
-    place_string,
-    ordinal
-}
-import from engine.world.combat {
-    CombatState,
-    CombatTick,
-    Opponent,
-    HasOpponent,
-    strike
-}
-import from engine.world.damage { Damage }
-import from engine.world.world { World, Player }
-import from engine.world.level { Level }
-import from engine.core.savegame { snapshot, restore }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
-
 glob ARENAS: str = """
 {
 map         "q3dm0"
@@ -86,14 +48,7 @@ arenaLord   1
 }
 """;
 
-def contest_with(names: list[str], fraglimit: int = 3) -> ArenaMatch {
-    contest = ArenaMatch(fraglimit=fraglimit);
-    for name in names {
-        actor = Opponent(arena=True, health=100);
-        contest +>:Competes:name=name:+> actor;
-    }
-    return contest;
-}
+def contest_with(names: list[str], fraglimit: int = 3) -> ArenaMatch;
 
 test "arena and bot scripts follow the original ladder order and model paths" {
     arenas = parse_arenas(ARENAS);
@@ -116,7 +71,7 @@ test "frags follow killers, world deaths cost a frag and the limit ends the matc
     contest = contest_with(["Ranger", "Phobos"]);
     player = Player(health=125);
     contest +>:Competes:name="You", human=True:+> player;
-    actors = [contest->:Competes:->];
+    actors = [contest ->:Competes:->];
     ranger = actors[0];
     phobos = actors[1];
     ranger.health = 0;
@@ -153,7 +108,7 @@ test "frags follow killers, world deaths cost a frag and the limit ends the matc
 
 test "frags-left cues play once each and bot wins use their own announcement" {
     contest = contest_with(["Ranger", "Sarge"], 4);
-    actors = [contest->:Competes:->];
+    actors = [contest ->:Competes:->];
     cues: list[str] = [];
     for i in range(4) {
         actors[1].health = 0;
@@ -170,7 +125,7 @@ test "frags-left cues play once each and bot wins use their own announcement" {
 test "the warmup counts down to fight before any scoring" {
     contest = contest_with(["Ranger"]);
     contest.warmup = 4.0;
-    actors = [contest->:Competes:->];
+    actors = [contest ->:Competes:->];
     actors[0].health = 0;
     cues: list[str] = [];
     for i in range(45) {
@@ -181,7 +136,7 @@ test "the warmup counts down to fight before any scoring" {
         "sound/feedback/three.wav",
         "sound/feedback/two.wav",
         "sound/feedback/one.wav",
-        "sound/feedback/fight.wav"
+        "sound/feedback/fight.wav",
     ];
     assert contest.warmup == 0.0 and standings(contest)[0].deaths == 1;
 }
@@ -220,19 +175,13 @@ test "arena bots pick the nearest visible competitor over a distant player" {
     world +>:HasOpponent:+> bot;
     world +>:HasOpponent:+> rival;
     player = Player(health=100, pos=Vec3(x=1200.0, z=22.0));
-    world spawn CombatTick(
-        player=player, collision=CollisionMap(), state=CombatState(), dt=0.2
-    );
+    world spawn CombatTick(player=player, collision=CollisionMap(), state=CombatState(), dt=0.2);
     assert bot.foe is rival and rival.foe is bot;
     assert bot.last_seen.x == 200.0;
     player.health = 0;
     rival.health = 0;
     world spawn CombatTick(
-        player=player,
-        collision=CollisionMap(),
-        state=CombatState(),
-        dt=0.2,
-        arena_live=True
+        player=player, collision=CollisionMap(), state=CombatState(), dt=0.2, arena_live=True
     );
     assert bot.foe is None;
 }
@@ -247,8 +196,8 @@ test "players join once with spawn health and match state survives saves" {
     player = Player();
     join_match(world, player);
     join_match(world, player);
-    assert player.health == 125 and len([contest->:Competes:->]) == 2;
-    scores = [edge contest->:Competes:->];
+    assert player.health == 125 and len([contest ->:Competes:->]) == 2;
+    scores = [edge contest ->:Competes:->];
     scores[0].frags = 4;
     scores[1].deaths = 2;
     level = Level();
@@ -267,7 +216,7 @@ test "quick frags, gauntlet frags and flawless wins earn the original awards" {
     contest.fraglimit = 3;
     player = Player(health=125);
     contest +>:Competes:name="You", human=True:+> player;
-    actors = [contest->:Competes:->];
+    actors = [contest ->:Competes:->];
     ranger = actors[0];
     phobos = actors[1];
     ranger.health = 0;
@@ -280,7 +229,7 @@ test "quick frags, gauntlet frags and flawless wins earn the original awards" {
     second = contest spawn MatchTick(dt=0.5);
     assert "sound/feedback/excellent.wav" in second.cues;
     assert "sound/feedback/humiliation.wav" in second.cues;
-    rows = [edge contest->:Competes:->];
+    rows = [edge contest ->:Competes:->];
     assert rows[2].excellent == 1 and rows[2].humiliation == 1;
     ranger.health = 100;
     contest spawn MatchTick(dt=5.0);
@@ -288,7 +237,6 @@ test "quick frags, gauntlet frags and flawless wins earn the original awards" {
     ranger.killer = player;
     ranger.death_means = "";
     last = contest spawn MatchTick(dt=0.5);
-    # Three frags and no deaths: the match is won Perfect, but not Excellent.
     assert last.ended and "sound/player/announce/youwin.wav" in last.cues;
     assert "sound/feedback/perfect.wav" in last.cues;
     assert "sound/feedback/excellent.wav" not in last.cues;
@@ -298,7 +246,7 @@ test "the scoreboard ranks by score and marks shared places" {
     contest = contest_with(["Ranger", "Phobos", "Visor"]);
     player = Player(health=125);
     contest +>:Competes:name="You", human=True:+> player;
-    scores = [edge contest->:Competes:->];
+    scores = [edge contest ->:Competes:->];
     scores[0].frags = 4;
     scores[1].frags = 7;
     scores[2].frags = 4;
@@ -317,20 +265,33 @@ test "the postgame awards accuracy, counts, career frags and perfect" {
     none = postgame_medals(49, 0, 0, 0, 12, False, 10);
     assert not none;
     medals = postgame_medals(67, 2, 1, 3, 20, True, 185);
-    assert [medal.kind for medal in medals] == ["accuracy", "impressive", "excellent", "gauntlet", "frags", "perfect"];
+    assert [medal.kind for medal in medals] == [
+        "accuracy",
+        "impressive",
+        "excellent",
+        "gauntlet",
+        "frags",
+        "perfect",
+    ];
     assert [medal.amount for medal in medals] == [67, 2, 1, 3, 200, 1];
-    # Frags are awarded as the career total passes each hundred.
-    assert not [medal for medal in postgame_medals(0, 0, 0, 0, 14, False, 185) if medal.kind == "frags"];
+    assert not [
+        medal
+        for medal in postgame_medals(0, 0, 0, 0, 14, False, 185)
+        if medal.kind == "frags"
+    ];
 }
 
 test "the postgame shows the podium, presents each award, then the buttons" {
-    board = Postgame(ignore_until=1.5, medals=["accuracy", "excellent"], amounts=[60, 2], winner_sound="sound/player/announce/youwin.wav");
-    # Keys are ignored for the first moment and a half.
+    board = Postgame(
+        ignore_until=1.5,
+        medals=["accuracy", "excellent"],
+        amounts=[60, 2],
+        winner_sound="sound/player/announce/youwin.wav",
+    );
     assert board.key(1.0, "enter") == "" and board.phase == 1;
     assert board.update(1.2) == ["sound/player/announce/youwin.wav"];
     assert board.update(5.0) == ["sound/feedback/accuracy.wav"] and board.phase == 2;
     assert board.update(7.1) == ["sound/feedback/excellent_a.wav"];
-    # At least five seconds on the awards, then the buttons.
     board.update(9.5);
     assert board.phase == 2;
     board.update(10.1);
@@ -342,7 +303,6 @@ test "the postgame shows the podium, presents each award, then the buttons" {
     board.key(10.8, "left");
     board.key(10.9, "left");
     assert board.key(11.0, "enter") == "menu";
-    # A key skips the podium, then the awards.
     skipped = Postgame(medals=["frags"], amounts=[100]);
     skipped.key(0.5, "any");
     assert skipped.phase == 2;
@@ -355,38 +315,33 @@ test "the time limit ends the match for the leader, and a tied score plays on in
     contest = contest_with(["Ranger", "Phobos"], 20);
     player = Player(health=125);
     contest +>:Competes:name="You", human=True:+> player;
-    actors = [contest->:Competes:->];
+    actors = [contest ->:Competes:->];
     ranger = actors[0];
     contest.timelimit = 6;
-    # Five minutes and one minute left, each called once.
     contest.elapsed = 59.9;
     assert "sound/feedback/5_minute.wav" not in (contest spawn MatchTick(dt=0.05)).cues;
     assert "sound/feedback/5_minute.wav" in (contest spawn MatchTick(dt=0.1)).cues;
     assert not (contest spawn MatchTick(dt=0.1)).cues;
     contest.elapsed = 300.0;
     assert (contest spawn MatchTick(dt=0.1)).cues == ["sound/feedback/1_minute.wav"];
-    # At the limit with everyone on 0: ScoreIsTied, so the match goes on,
-    # with the sudden death call two seconds in.
     contest.elapsed = 359.95;
     tied = contest spawn MatchTick(dt=0.1);
     assert not tied.ended and not contest.finished and not tied.prints;
     contest.elapsed = 362.0;
     assert (contest spawn MatchTick(dt=0.1)).cues == ["sound/feedback/sudden_death.wav"];
     assert not contest.finished;
-    # The first frag breaks the tie and the time limit is hit.
     player.health = 0;
     player.killer = ranger;
     over = contest spawn MatchTick(dt=0.1);
     assert over.ended and contest.finished and contest.winner == "Ranger";
-    assert over.prints == ["Timelimit hit."] and "sound/player/announce/ranger_wins.wav" in over.cues;
-    # No limit: the clock never ends a match (timelimit 0, the ladder's).
+    assert over.prints == ["Timelimit hit."]
+        and "sound/player/announce/ranger_wins.wav" in over.cues;
     endless = contest_with(["Ranger", "Phobos"], 20);
     endless.elapsed = 100000.0;
-    entries = [edge endless->:Competes:->];
+    entries = [edge endless ->:Competes:->];
     entries[0].frags = 3;
     idle = endless spawn MatchTick(dt=0.1);
     assert not idle.ended and not idle.cues;
-    # The frag limit waits for a lead too, and names who hit it.
     entries[0].frags = 20;
     entries[1].frags = 20;
     assert not (endless spawn MatchTick(dt=0.1)).ended;

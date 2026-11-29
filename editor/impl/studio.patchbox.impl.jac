@@ -1,9 +1,3 @@
-"""The patch's material box: the selected patch's material, with the places
-its control points lie at on it drawn over it to be dragged, and fields to
-set one point, slide a row, a column or the whole by numbers. Declarations
-live in studio.jac."""
-
-"""A number of texels as the command takes it: whole when it is."""
 def:priv place_word(value: float) -> str {
     near = round(value, 3);
     return str(int(near)) if near == float(int(near)) else str(near);
@@ -37,14 +31,27 @@ impl Studio.keep_patch_box {
         return;
     }
     if len(places) == 0 {
-        form.adopt(Label(text="Its control points have not been told where they lie.", tone="dim", small=True));
+        form.adopt(
+            Label(
+                text="Its control points have not been told where they lie.", tone="dim", small=True
+            ),
+        );
         row = Box(across=True, gap=4);
         form.adopt(row);
-        row.adopt(PushButton(text="Fit once", command="ed_patch uv fit", hint="Spread the material over it once"));
-        row.adopt(PushButton(text="As the tagged face", command="ed_patch uv project", hint="Lay it as the tagged face has it"));
+        row.adopt(
+            PushButton(
+                text="Fit once", command="ed_patch uv fit", hint="Spread the material over it once"
+            ),
+        );
+        row.adopt(
+            PushButton(
+                text="As the tagged face",
+                command="ed_patch uv project",
+                hint="Lay it as the tagged face has it",
+            ),
+        );
         return;
     }
-    # The material's own picture, kept under a name of its own.
     owned = scene.solids_of(bent);
     material = owned[0].sides[0].material if len(owned) > 0 else "";
     image = self.materials.texture(material) if material else None;
@@ -60,22 +67,36 @@ impl Studio.keep_patch_box {
     pane = SkinPane(key="", size=220);
     form.adopt(pane);
     self.patch_pane = pane;
-    form.adopt(Label(text="Drag a point's place; the numbers below are in texels.", tone="faint", small=True));
+    form.adopt(
+        Label(
+            text="Drag a point's place; the numbers below are in texels.", tone="faint", small=True
+        ),
+    );
     for (called, order, ghost) in [
         ("point", "ed_patch uv point", "column row s t"),
         ("row", "ed_patch uv row", "row ds dt"),
         ("column", "ed_patch uv col", "column ds dt"),
-        ("all", "ed_patch uv all", "ds dt")
+        ("all", "ed_patch uv all", "ds dt"),
     ] {
         row = Box(across=True, gap=4);
         form.adopt(row);
         row.adopt(Label(text=called, tone="dim", size=56));
-        row.adopt(TextField(ghost=ghost, command=order, grow=1, hint=order + " <" + ghost + ">: Enter sets it"));
+        row.adopt(
+            TextField(
+                ghost=ghost, command=order, grow=1, hint=order + " <" + ghost + ">: Enter sets it"
+            ),
+        );
     }
     row = Box(across=True, gap=4);
     form.adopt(row);
-    row.adopt(PushButton(text="Fit once", command="ed_patch uv fit", hint="Spread the material over it once"));
-    row.adopt(PushButton(text="Forget", command="ed_patch uv clear", hint="Forget where the points lie"));
+    row.adopt(
+        PushButton(
+            text="Fit once", command="ed_patch uv fit", hint="Spread the material over it once"
+        ),
+    );
+    row.adopt(
+        PushButton(text="Forget", command="ed_patch uv clear", hint="Forget where the points lie")
+    );
 }
 
 impl Studio.patch_box_events {
@@ -102,9 +123,9 @@ impl Studio.patch_box_events {
             self.patch_drag = [0.0, 0.0];
             self.patch_press = [x, y];
         } elif event.kind == "drag" and self.patch_held >= 0 {
-            # Whole texels, as the numbers say them.
             self.patch_drag = [
-                float(round(float(x - self.patch_press[0]) / fit[2])), float(round(float(y - self.patch_press[1]) / fit[2]))
+                float(round(float(x - self.patch_press[0]) / fit[2])),
+                float(round(float(y - self.patch_press[1]) / fit[2])),
             ];
         } elif event.kind == "release" and event.button == 0 and self.patch_held >= 0 {
             held = self.patch_held;
@@ -113,12 +134,15 @@ impl Studio.patch_box_events {
             self.patch_drag = [0.0, 0.0];
             if abs(moved[0]) + abs(moved[1]) > 0.0 and held * 2 + 1 < len(places) {
                 across = int(lay[0]);
-                self.command(
-                    [
-                        "ed_patch", "uv", "point", str(held % across), str(held // across),
-                        place_word(places[held * 2] + moved[0]), place_word(places[held * 2 + 1] + moved[1])
-                    ]
-                );
+                self.command([
+                    "ed_patch",
+                    "uv",
+                    "point",
+                    str(held % across),
+                    str(held // across),
+                    place_word(places[held * 2] + moved[0]),
+                    place_word(places[held * 2 + 1] + moved[1]),
+                ]);
                 self.patch_box_for = "";
             }
         }
@@ -143,10 +167,12 @@ impl Studio.draw_patch_box {
     fit = frame_fit(texel_span, whole.w - 8, whole.h - 8);
     left = whole.x + 4;
     top = whole.y + 4;
-    # The picture where its texels lie, once.
     corner = place_pixel(texel_span, fit, 0.0, 0.0);
     far = place_pixel(texel_span, fit, self.patch_box_size[0], self.patch_box_size[1]);
-    canvas.picture("patchmat", Rect(x=left + corner[0], y=top + corner[1], w=far[0] - corner[0], h=far[1] - corner[1]));
+    canvas.picture(
+        "patchmat",
+        Rect(x=left + corner[0], y=top + corner[1], w=far[0] - corner[0], h=far[1] - corner[1]),
+    );
     across = int(lay[0]);
     count = len(places) // 2;
     spots: list[list[int]] = [];
@@ -157,12 +183,23 @@ impl Studio.draw_patch_box {
         spots.append([left + at[0], top + at[1]]);
     }
     for index in range(count) {
-        # To the next along its row, and to the one below it.
         if index % across + 1 < across and index + 1 < count {
-            canvas.line(spots[index][0], spots[index][1], spots[index + 1][0], spots[index + 1][1], canvas.theme.dim);
+            canvas.line(
+                spots[index][0],
+                spots[index][1],
+                spots[index + 1][0],
+                spots[index + 1][1],
+                canvas.theme.dim,
+            );
         }
         if index + across < count {
-            canvas.line(spots[index][0], spots[index][1], spots[index + across][0], spots[index + across][1], canvas.theme.dim);
+            canvas.line(
+                spots[index][0],
+                spots[index][1],
+                spots[index + across][0],
+                spots[index + across][1],
+                canvas.theme.dim,
+            );
         }
     }
     for (index, spot) in enumerate(spots) {
@@ -188,7 +225,9 @@ impl Studio.patch_box_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if casing is None and stage is not None {
-        casing = Floater(title="Patch material", command="ed_patchbox close", least_wide=260, least_tall=200);
+        casing = Floater(
+            title="Patch material", command="ed_patchbox close", least_wide=260, least_tall=200
+        );
         casing.area = Rect(x=max(8, stage.width - 300), y=110, w=280, h=420);
         casing.settle(stage);
         stage.open(casing);

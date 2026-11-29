@@ -1,6 +1,3 @@
-"""The document's faces that meet, its sides that make no face, and where a
-kept set stands. Declarations live in scene.jac."""
-
 impl Scene.set_mark(name: str, axis: int, how: str = "low") -> float | None {
     lows: list[float] = [];
     highs: list[float] = [];
@@ -27,12 +24,12 @@ impl Scene.set_mark(name: str, axis: int, how: str = "low") -> float | None {
     if len(lows) == 0 {
         return None;
     }
-    return min(lows) if how == "low" else (max(highs) if how == "high" else (min(lows) + max(highs)) * 0.5);
+    return min(lows)
+        if how == "low"
+        else (max(highs) if how == "high" else (min(lows) + max(highs)) * 0.5);
 }
 
 impl Scene.adjoin_faces -> int {
-    # The faces picked now, each with its plane and its outline; those found are added to the end
-    # and looked from in their turn.
     reached: list[tuple[Plane3, list[Vec3]]] = [];
     for face in self.faces() {
         outlines = face.solid.outlines();
@@ -43,7 +40,6 @@ impl Scene.adjoin_faces -> int {
     if len(reached) == 0 {
         return 0;
     }
-    # Every other face that lies in one of those planes: only these can adjoin.
     waiting: list[tuple[Solid, int, Plane3, list[Vec3]]] = [];
     for solid in self.solids() {
         if solid.hidden {
@@ -70,7 +66,10 @@ impl Scene.adjoin_faces -> int {
         looked += 1;
         left: list[tuple[Solid, int, Plane3, list[Vec3]]] = [];
         for (solid, index, mine, shape) in waiting {
-            if mine.normal.dot(plane.normal) > 0.9999 and abs(mine.dist - plane.dist) < 0.05 and outlines_adjoin(outline, shape) {
+            if mine.normal.dot(plane.normal) > 0.9999
+                and abs(mine.dist - plane.dist) < 0.05
+                and outlines_adjoin(outline, shape)
+            {
                 self +>:Faced(side=index):+> solid;
                 reached.append((mine, shape));
                 count += 1;
@@ -129,12 +128,11 @@ impl Scene.prune_sides(everywhere: bool = False) -> list[int] {
             }
         }
         if tied {
-            # Its links go by the places of its sides, which this would shift.
             spared += 1;
             continue;
         }
         for index in self.face_sides(solid) {
-            self del->:Faced:side == index:-> solid;
+            self del ->:Faced:side == index:-> solid;
         }
         if len(used) < 4 {
             change = SolidHold(solid=solid, held=False);
@@ -144,7 +142,9 @@ impl Scene.prune_sides(everywhere: bool = False) -> list[int] {
             continue;
         }
         dropped += len(solid.sides) - len(used);
-        kept = SidesChange(solid=solid, before=solid.sides, after=[solid.sides[index] for index in used]);
+        kept = SidesChange(
+            solid=solid, before=solid.sides, after=[solid.sides[index] for index in used]
+        );
         kept.redo();
         step.changes.append(kept);
     }
@@ -161,7 +161,6 @@ impl Scene.wrap_round(solid: Solid, side: int) -> int {
     outlines = solid.outlines();
     wanted = [index for index in self.face_sides(solid) if index != side];
     source = solid.sides[side];
-    # How the material lies on each face reached so far, the given one first.
     lies: dict[int, Mapping] = {side: source.mapping};
     waiting = [side];
     while len(waiting) > 0 {
@@ -170,7 +169,9 @@ impl Scene.wrap_round(solid: Solid, side: int) -> int {
             if other not in wanted or other in lies {
                 continue;
             }
-            carried = mapping_wrapped(lies[current], solid.sides[current].plane, solid.sides[other].plane);
+            carried = mapping_wrapped(
+                lies[current], solid.sides[current].plane, solid.sides[other].plane
+            );
             if carried is None {
                 continue;
             }
@@ -181,8 +182,10 @@ impl Scene.wrap_round(solid: Solid, side: int) -> int {
     after: list[Side] = [];
     count = 0;
     for (index, each) in enumerate(solid.sides) {
-        if index != side and index in lies
-            and (each.material != source.material or not mapping_same(each.mapping, lies[index])) {
+        if index != side
+            and index in lies
+            and (each.material != source.material or not mapping_same(each.mapping, lies[index]))
+        {
             after.append(side_like(each, source.material, lies[index]));
             count += 1;
         } else {

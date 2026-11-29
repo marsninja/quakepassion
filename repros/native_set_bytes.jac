@@ -1,4 +1,3 @@
-"""Bytes are iterable integers; native set construction should deduplicate them."""
 with entry {
     samples = b"\x01\x02\x01";
     values = set(samples);

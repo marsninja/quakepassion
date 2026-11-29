@@ -1,6 +1,3 @@
-"""The studio's scene tree said in words: every row it shows now, for a
-script or a person at the console to read. Declarations live in studio.jac."""
-
 impl Studio.rows_command(scene: Scene, args: list[str]) -> bool {
     if args[0] != "ed_tree" {
         return False;
@@ -18,11 +15,19 @@ impl Studio.rows_command(scene: Scene, args: list[str]) -> bool {
         told += 1;
         if told <= 200 {
             print(
-                "studio: row " + str(row.depth) + " " + row.key + " " + row.text.strip() + (" [" + row.note + "]" if row.note else "")
-                    + (" *" if row.picked else "")
+                "studio: row "
+                    + str(row.depth)
+                    + " "
+                    + row.key
+                    + " "
+                    + row.text.strip()
+                    + (" [" + row.note + "]" if row.note else "")
+                    + (" *" if row.picked else ""),
             );
         }
     }
-    self.say(str(told) + " rows of the scene tree" + (" hold \"" + wanted + "\"" if wanted else ""));
+    self.say(
+        str(told) + " rows of the scene tree" + (" hold \"" + wanted + "\"" if wanted else "")
+    );
     return True;
 }

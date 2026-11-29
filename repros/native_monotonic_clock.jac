@@ -1,5 +1,5 @@
-"""All monotonic clocks must advance while the process sleeps."""
 import time;
+
 with entry {
     mono = time.monotonic();
     perf = time.perf_counter();

@@ -1,13 +1,9 @@
-"""Implementations for the world module: walker abilities and the graph
-query/rewire helpers. Declarations live in world.jac."""
-
 impl ThinkPass.start with World entry {
     visit [here ->:Occupied:->];
 }
 
 impl ThinkPass.at_area with Area entry {
     inside = [here <-:In:<-];
-    # Entities removed without move_to_area leave a stale count; fix it.
     here.occupants = len(inside);
     if not inside {
         index_occupancy(here);
@@ -18,7 +14,6 @@ impl ThinkPass.at_area with Area entry {
 impl ThinkPass.at_entity with Entity entry {
     self.entities_visited += 1;
 }
-
 
 impl VisPass.flood with Area entry {
     if here in self.seen {
@@ -35,7 +30,6 @@ impl VisPass.flood with Area entry {
     }
 }
 
-
 impl portal_visible(eye: Vec3, facing: Vec3, rect: AABB) -> bool {
     to_portal = rect.center().sub(eye);
     if to_portal.length() < 24.0 {
@@ -45,7 +39,7 @@ impl portal_visible(eye: Vec3, facing: Vec3, rect: AABB) -> bool {
 }
 
 impl area_containing(world: World, p: Vec3) -> Area | None {
-    for a in [world -->[?:Area]] {
+    for a in [world --> [?:Area]] {
         if a.bounds.contains(p) {
             return a;
         }
@@ -54,7 +48,7 @@ impl area_containing(world: World, p: Vec3) -> Area | None {
 }
 
 impl area_of(ent: Entity) -> Area | None {
-    areas = [ent ->:In:->[?:Area]];
+    areas = [ent ->:In:-> [?:Area]];
     if areas {
         return areas[0];
     }
@@ -62,7 +56,7 @@ impl area_of(ent: Entity) -> Area | None {
 }
 
 impl move_to_area(ent: Entity, new_area: Area) {
-    for old in [ent ->:In:->[?:Area]] {
+    for old in [ent ->:In:-> [?:Area]] {
         old.occupants = max(0, old.occupants - 1);
         if old.occupants == 0 {
             index_occupancy(old);
@@ -72,7 +66,7 @@ impl move_to_area(ent: Entity, new_area: Area) {
     for e in olds {
         del e;
     }
-    ent +>: In :+> new_area;
+    ent +>:In:+> new_area;
     new_area.occupants += 1;
     if new_area.occupants == 1 {
         index_occupancy(new_area);
@@ -90,4 +84,10 @@ impl index_occupancy(area: Area) {
             world +>:Occupied:+> area;
         }
     }
+}
+
+impl Player.immerse(immersed: Immersion) {
+    self.water_depth = immersed.depth;
+    self.liquid_kind = immersed.kind;
+    self.water_current = immersed.current;
 }

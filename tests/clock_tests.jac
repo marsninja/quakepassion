@@ -1,17 +1,10 @@
-import from engine.world.clocks { Clock, HasClock, Readout, Glyph, Spells, Shows, ClockTick, clock_text, glyph_frame }
-import from engine.world.world { World }
-import from engine.world.signals { Signal, Targets }
-import from engine.formats.bsp { Bsp, Face }
-import from engine.world.flyers { Flyer, HasFlyer, Bomb, HasBomb, FlyerTick }
-import from engine.world.trains { TrackPoint, TrackNext, HasTrack }
-import from engine.world.world { Player }
-import from engine.world.combat { CombatState }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
-
 test "Q2 clocks count down into their readout glyphs and fire when they run out" {
-    assert clock_text(0, 5) == " 5" and clock_text(1, 65) == " 1:05" and clock_text(2, 3725) == " 1:02:05";
-    assert glyph_frame(" 1:05", 3) == 11 and glyph_frame(" 1:05", 5) == 5 and glyph_frame(" 1:05", 1) == 12;
+    assert clock_text(0, 5) == " 5"
+        and clock_text(1, 65) == " 1:05"
+        and clock_text(2, 3725) == " 1:02:05";
+    assert glyph_frame(" 1:05", 3) == 11
+        and glyph_frame(" 1:05", 5) == 5
+        and glyph_frame(" 1:05", 1) == 12;
     world = World();
     bsp = Bsp(game="q2");
     bsp.faces = [Face(), Face(), Face()];
@@ -21,7 +14,15 @@ test "Q2 clocks count down into their readout glyphs and fire when they run out"
     readout +>:Spells:+> tens;
     readout +>:Spells:+> ones;
     alarm = Signal();
-    clock = Clock(counting_down=True, count=12, value=12, limit=0, running=True, clock=1.0, activation=Signal(entities=[1]));
+    clock = Clock(
+        counting_down=True,
+        count=12,
+        value=12,
+        limit=0,
+        running=True,
+        clock=1.0,
+        activation=Signal(entities=[1]),
+    );
     clock.activation +>:Targets:+> alarm;
     clock +>:Shows:+> readout;
     world +>:HasClock:+> clock;
@@ -37,7 +38,9 @@ test "Q2 clocks count down into their readout glyphs and fire when they run out"
 test "fly-bys appear when used, fly their corners, and their bombs burst on impact" {
     world = World();
     collision = CollisionMap();
-    collision.add_box(Vec3(x=-2000.0, y=-2000.0, z=-64.0), Vec3(x=2000.0, y=2000.0, z=0.0), Vec3(), Vec3(), Vec3());
+    collision.add_box(
+        Vec3(x=-2000.0, y=-2000.0, z=-64.0), Vec3(x=2000.0, y=2000.0, z=0.0), Vec3(), Vec3(), Vec3()
+    );
     collision.reindex();
     start = TrackPoint(entity=1, name="a", origin=Vec3(z=400.0));
     finish = TrackPoint(entity=2, name="b", origin=Vec3(x=600.0, z=400.0));

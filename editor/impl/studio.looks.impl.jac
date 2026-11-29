@@ -1,7 +1,3 @@
-"""The studio's colours, its bars shown, hidden and moved, the floating
-windows kept between sessions, and the shape dialog. Declarations live in
-studio.jac."""
-
 impl Studio.place_bars {
     ui = self.ui;
     stage = self.stage;
@@ -33,16 +29,32 @@ impl Studio.float_settings -> list[str] {
         if casing is None {
             continue;
         }
-        # Opened again in this order they take these numbers.
         lines.append("ed_window new" + (" outlines" if port.wire else ""));
         lines.append(
-            "ed_window " + str(number) + " at " + str(casing.area.x) + " " + str(casing.area.y) + " " + str(casing.area.w) + " "
-                + str(casing.area.h)
+            "ed_window "
+                + str(number)
+                + " at "
+                + str(casing.area.x)
+                + " "
+                + str(casing.area.y)
+                + " "
+                + str(casing.area.w)
+                + " "
+                + str(casing.area.h),
         );
         lines.append(
-            "ed_window " + str(number) + " cam " + str(int(round(port.camera.eye.x))) + " " + str(int(round(port.camera.eye.y))) + " "
-                + str(int(round(port.camera.eye.z))) + " " + str(int(round(math.degrees(port.camera.yaw)))) + " "
-                + str(int(round(math.degrees(port.camera.pitch))))
+            "ed_window "
+                + str(number)
+                + " cam "
+                + str(int(round(port.camera.eye.x)))
+                + " "
+                + str(int(round(port.camera.eye.y)))
+                + " "
+                + str(int(round(port.camera.eye.z)))
+                + " "
+                + str(int(round(math.degrees(port.camera.yaw))))
+                + " "
+                + str(int(round(math.degrees(port.camera.pitch)))),
         );
         number += 1;
     }
@@ -58,12 +70,15 @@ impl Studio.keep_floats {
     if casing is not None {
         self.shape_at = [casing.area.x, casing.area.y];
     }
-    words = "|".join(self.float_settings()) + "|" + str(self.shape_at[0]) + "," + str(self.shape_at[1]);
+    words = "|".join(self.float_settings())
+        + "|"
+        + str(self.shape_at[0])
+        + ","
+        + str(self.shape_at[1]);
     if words != self.floats_kept {
         had = self.floats_kept;
         self.floats_kept = words;
         if had {
-            # Moved, sized or flown since the settings were kept.
             self.keep_settings();
         }
     }
@@ -77,7 +92,9 @@ impl Studio.show_shape_box {
     }
     casing = self.shape_box;
     if casing is None {
-        casing = Floater(title="Shape", command="ed_shapebox close", least_wide=250, least_tall=228);
+        casing = Floater(
+            title="Shape", command="ed_shapebox close", least_wide=250, least_tall=228
+        );
         casing.area = Rect(x=self.shape_at[0], y=self.shape_at[1], w=250, h=228);
         casing.settle(stage);
         stage.open(casing);
@@ -91,12 +108,15 @@ impl Studio.show_shape_box {
             text=self.shape_kind,
             labels=SHAPE_KINDS,
             commands=["ed_shapebox kind " + kind for kind in SHAPE_KINDS],
-            hint="The kind of shape to build"
-        )
+            hint="The kind of shape to build",
+        ),
     );
     for (held_key, label, ghost) in [
-        ("w", "wide", "128"), ("d", "deep", "128"), ("h", "tall", "96"), ("count", "count", "as it comes"),
-        ("thick", "thickness", "16")
+        ("w", "wide", "128"),
+        ("d", "deep", "128"),
+        ("h", "tall", "96"),
+        ("count", "count", "as it comes"),
+        ("thick", "thickness", "16"),
     ] {
         row = Box(across=True, gap=4);
         form.adopt(row);
@@ -107,13 +127,18 @@ impl Studio.show_shape_box {
                 ghost=ghost,
                 command="ed_shapebox set " + held_key,
                 grow=1,
-                hint="Enter keeps it; Tab goes to the next"
-            )
+                hint="Enter keeps it; Tab goes to the next",
+            ),
         );
     }
     form.adopt(Spacer(size=4));
     form.adopt(
-        PushButton(text="Build it where the camera looks", command="ed_shapebox build", bold=True, hint="Build the shape (ed_shape)")
+        PushButton(
+            text="Build it where the camera looks",
+            command="ed_shapebox build",
+            bold=True,
+            hint="Build the shape (ed_shape)",
+        ),
     );
 }
 
@@ -122,7 +147,9 @@ impl Studio.looks_command(scene: Scene, args: list[str]) -> bool {
     stage = self.stage;
     how = args[1] if len(args) > 1 else "";
     if name == "ed_theme" {
-        wanted = how if how in ["dark", "light"] else ("light" if self.theme_name == "dark" else "dark");
+        wanted = how
+            if how in ["dark", "light"]
+            else ("light" if self.theme_name == "dark" else "dark");
         if how and how not in ["dark", "light"] {
             self.say("ed_theme [dark|light]");
             return True;
@@ -152,8 +179,14 @@ impl Studio.looks_command(scene: Scene, args: list[str]) -> bool {
             self.place_bars();
             self.keep_settings();
             self.say(
-                "The tools are " + ("hidden" if not self.tools_shown else ("under the views" if self.tools_below else "over the views"))
-                    + "; the status bar is " + ("shown" if self.status_shown else "hidden")
+                "The tools are "
+                    + (
+                        "hidden"
+                            if not self.tools_shown
+                            else ("under the views" if self.tools_below else "over the views")
+                    )
+                    + "; the status bar is "
+                    + ("shown" if self.status_shown else "hidden"),
             );
         }
         return True;
@@ -171,11 +204,17 @@ impl Studio.looks_command(scene: Scene, args: list[str]) -> bool {
         self.keep_settings();
         return True;
     }
-    if how == "at" and len(args) > 3 and args[2].lstrip("-").isdigit() and args[3].lstrip("-").isdigit() {
+    if how == "at"
+        and len(args) > 3
+        and args[2].lstrip("-").isdigit()
+        and args[3].lstrip("-").isdigit()
+    {
         self.shape_at = [int(args[2]), int(args[3])];
         casing = self.shape_box;
         if casing is not None and stage is not None {
-            casing.area = Rect(x=self.shape_at[0], y=self.shape_at[1], w=casing.area.w, h=casing.area.h);
+            casing.area = Rect(
+                x=self.shape_at[0], y=self.shape_at[1], w=casing.area.w, h=casing.area.h
+            );
             casing.settle(stage);
         }
         return True;
@@ -213,12 +252,13 @@ impl Studio.looks_command(scene: Scene, args: list[str]) -> bool {
     }
     if how == "build" {
         if stage is not None {
-            # A field still being typed in is kept first.
             stage.focus_on(None);
         }
         words = ["ed_shape", self.shape_kind];
         for held_key in ["w", "d", "h"] {
-            words.append(self.shape_sizes.get(held_key, "") or {"w": "128", "d": "128", "h": "96"}[held_key]);
+            words.append(
+                self.shape_sizes.get(held_key, "") or {"w": "128", "d": "128", "h": "96"}[held_key]
+            );
         }
         if self.shape_sizes.get("count", "") or self.shape_sizes.get("thick", "") {
             words.append(self.shape_sizes.get("count", "") or "0");
@@ -239,6 +279,8 @@ impl Studio.looks_command(scene: Scene, args: list[str]) -> bool {
         }
         return True;
     }
-    self.say("ed_shapebox [open|close|kind <kind>|set <w|d|h|count|thick> <value>|build|at <x> <y>]");
+    self.say(
+        "ed_shapebox [open|close|kind <kind>|set <w|d|h|count|thick> <value>|build|at <x> <y>]"
+    );
     return True;
 }

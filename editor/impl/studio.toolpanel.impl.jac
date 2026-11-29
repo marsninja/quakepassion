@@ -1,7 +1,3 @@
-"""Boxes that tools show floating over the studio: words to edit with
-their lines numbered, what the tool says of them, and buttons. Declarations
-live in studio.jac."""
-
 impl Studio.tool_panel_set(key: str, spec: PanelSpec) {
     self.tool_specs[key] = spec;
     if key not in self.tool_stale {
@@ -32,7 +28,6 @@ impl Studio.tool_panel_close(key: str) {
 impl Studio.keep_tool_panels {
     stage = self.stage;
     if stage is None or len(self.tool_stale) == 0 or stage.input.down[0] {
-        # A button of a box may be held: it is filled once the button is up.
         return;
     }
     stale = list(self.tool_stale);
@@ -43,7 +38,12 @@ impl Studio.keep_tool_panels {
         }
         spec = self.tool_specs[key];
         if key not in self.tool_boxes {
-            casing = Floater(title=spec.title, command="ed_toolpanel close " + quote_command_word(key), least_wide=300 if spec.wide > 0 else 460, least_tall=200);
+            casing = Floater(
+                title=spec.title,
+                command="ed_toolpanel close " + quote_command_word(key),
+                least_wide=300 if spec.wide > 0 else 460,
+                least_tall=200,
+            );
             wide = min(spec.wide if spec.wide > 0 else 800, max(300, stage.width - 16));
             tall = spec.tall if spec.tall > 0 else 430;
             left = stage.width - wide - 8 if spec.right else (stage.width - wide) // 2;
@@ -65,12 +65,12 @@ impl Studio.keep_tool_panels {
                 indents=True,
                 rows=12,
                 grow=1,
-                hint="Enter begins a line; Ctrl+Enter or a click elsewhere hands the words over; Escape cancels"
+                hint="Enter begins a line; Ctrl+Enter or a click elsewhere hands the words over; "
+                    "Escape cancels",
             );
             self.tool_areas[key] = area;
             form.adopt(area);
         }
-        # What the tool says and the bars it offers scroll when they are many.
         side = Box(gap=2);
         if spec.order {
             window = Scroll(size=300);
@@ -88,7 +88,17 @@ impl Studio.keep_tool_panels {
             line = Box(across=True, gap=6);
             side.adopt(line);
             line.adopt(Label(text=bar[0], tone="dim", size=170, small=True, hint=bar[0]));
-            line.adopt(Slider(low=0.0, high=1.0, value=max(0.0, min(1.0, bar[1])), step=0.05, command=bar[2], grow=1, hint=bar[2] + " <0..1>"));
+            line.adopt(
+                Slider(
+                    low=0.0,
+                    high=1.0,
+                    value=max(0.0, min(1.0, bar[1])),
+                    step=0.05,
+                    command=bar[2],
+                    grow=1,
+                    hint=bar[2] + " <0..1>",
+                ),
+            );
         }
         side.adopt(Spacer(grow=1));
         row: Box | None = None;

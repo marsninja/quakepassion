@@ -1,0 +1,1451 @@
+impl AssembleDoors.collect with Door entry {
+    if here.model in self.ids {
+        return;
+    }
+    self.ids.append(here.model);
+    self.members.append(here);
+    visit [here ->:DoorLink:->];
+}
+
+impl mover_voices(game: str, kind: str, fields: dict[str, str]) -> list[str] {
+    style = int(atof(fields.get("sounds", "0")));
+    if game == "q1" {
+        if kind == "func_door" {
+            pairs = [
+                ["", ""],
+                ["doors/doormv1.wav", "doors/drclos4.wav"],
+                ["doors/hydro1.wav", "doors/hydro2.wav"],
+                ["doors/stndr1.wav", "doors/stndr2.wav"],
+                ["doors/ddoor1.wav", "doors/ddoor2.wav"],
+            ];
+            pair = pairs[style] if 0 <= style and style < len(pairs) else ["", ""];
+            return ["", pair[0], pair[1]];
+        }
+        if kind == "func_plat" {
+            if style == 1 {
+                return ["", "plats/plat1.wav", "plats/plat2.wav"];
+            }
+            return ["", "plats/medplat1.wav", "plats/medplat2.wav"];
+        }
+        if kind == "func_button" {
+            presses = [
+                "buttons/airbut1.wav",
+                "buttons/switch21.wav",
+                "buttons/switch02.wav",
+                "buttons/switch04.wav",
+            ];
+            return [presses[style] if 0 <= style and style < len(presses) else "", "", ""];
+        }
+        if kind == "func_train" {
+            return ["", "plats/train1.wav", "plats/train2.wav"] if style == 1 else ["", "", ""];
+        }
+        if kind == "func_door_secret" {
+            if style == 1 {
+                return ["doors/latch2.wav", "doors/winch2.wav", "doors/drclos4.wav"];
+            }
+            if style == 2 {
+                return ["doors/airdoor2.wav", "doors/airdoor1.wav", "doors/airdoor2.wav"];
+            }
+            return ["doors/basesec2.wav", "doors/basesec1.wav", "doors/basesec2.wav"];
+        }
+        return ["", "", ""];
+    }
+    if game == "q2" {
+        if kind in ["func_door", "func_door_rotating"] and style != 1 {
+            return ["doors/dr1_strt.wav", "doors/dr1_mid.wav", "doors/dr1_end.wav"];
+        }
+        if kind == "func_plat" {
+            return ["plats/pt1_strt.wav", "plats/pt1_mid.wav", "plats/pt1_end.wav"];
+        }
+        if kind == "func_button" and style != 1 {
+            return ["switches/butn2.wav", "", ""];
+        }
+        if kind == "func_water" and style in [1, 2] {
+            return ["world/mov_watr.wav", "", "world/stp_watr.wav"];
+        }
+        if kind == "func_train" and fields.get("noise", "") {
+            noise = fields["noise"];
+            return ["", noise if noise.endswith(".wav") else noise + ".wav", ""];
+        }
+    }
+    if game == "q3" {
+        if kind == "func_door" {
+            return ["movers/doors/dr1_strt.wav", "", "movers/doors/dr1_end.wav"];
+        }
+        if kind == "func_plat" {
+            return ["movers/plats/pt1_strt.wav", "", "movers/plats/pt1_end.wav"];
+        }
+        if kind == "func_button" {
+            return ["movers/switches/butn2.wav", "", ""];
+        }
+    }
+    return ["", "", ""];
+}
+
+impl mover_voice(world: World, game: str, path: str, looping: bool, origin: Vec3) -> Speaker
+    | None {
+    if not path {
+        return None;
+    }
+    voice = Speaker(
+        path="sound/" + path,
+        origin=origin,
+        looping=looping,
+        attenuation=3.0 if game == "q2" else 1.0,
+        no_phs=game == "q2" and not looping,
+    );
+    world +>:HasSpeaker:+> voice;
+    return voice;
+}
+
+impl key_text(game: str, key: str, worldtype: int) -> str {
+    if game == "q1" {
+        metal = "gold" if key == "key_gold" else "silver";
+        noun = "key" if worldtype == 0 else ("runekey" if worldtype == 1 else "keycard");
+        return "You need the " + metal + " " + noun;
+    }
+    return "Need " + key.replace("key_", "").replace("_", " ");
+}
+
+impl touches_mover(leader: Door, origin: Vec3) -> bool {
+    members = [leader];
+    members.extend([leader ->:DoorMember:->][?:Door]);
+    for part in members {
+        shift = part.rest.add(part.travel.scale(leader.position));
+        lo = part.bounds.mins.add(shift);
+        hi = part.bounds.maxs.add(shift);
+        if origin.x + 17.0 >= lo.x
+            and origin.x - 17.0 <= hi.x
+            and origin.y + 17.0 >= lo.y
+            and origin.y - 17.0 <= hi.y
+            and origin.z + 33.0 >= lo.z
+            and origin.z - 25.0 <= hi.z
+        {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl door_span(door: Door) -> float {
+    if door.rotation.length() > 0.0 {
+        return door.rotation.length();
+    }
+    return door.travel.length();
+}
+
+impl door_turn(part: Door, position: float) -> Basis | None {
+    if part.rotation.length() == 0.0 and part.rest_angles.length() == 0.0 {
+        return None;
+    }
+    return quake_basis(part.rest_angles.add(part.rotation.scale(position)));
+}
+
+impl flood_doors(world: World, liquids: LiquidSpace) {
+    volumes = [liquids ->:HasLiquid:->][?:LiquidVolume];
+    for door in [world ->:HasDoor:->][?:Door] {
+        if not door.flooding {
+            continue;
+        }
+        for volume in volumes {
+            if volume.model == door.model {
+                door +>:Floods:+> volume;
+            }
+        }
+    }
+}
+
+impl apply_pose(part: Door, position: float, bsp: Bsp, collision: CollisionMap) {
+    motion = part.rest.add(part.travel.scale(position));
+    turn = door_turn(part, position);
+    for volume in [part ->:Floods:->][?:LiquidVolume] {
+        volume.offset = motion;
+    }
+    for face in part.faces {
+        bsp.faces[face].motion = motion;
+        bsp.faces[face].turn = turn;
+        bsp.faces[face].pivot = part.pivot;
+    }
+    for j in range(len(part.hulls)) {
+        collision.set_offset(part.hulls[j], part.origins[j].add(motion));
+        if turn is not None {
+            collision.set_turn(part.hulls[j], turn);
+        }
+    }
+}
+
+impl DoorTick.pushables -> list[Pushable] {
+    world = self.world;
+    if not self.gathered and world is not None {
+        self.gathered = True;
+        found = world spawn GatherPushables(
+            collision=self.collision, game=self.bsp.game, player=self.player
+        );
+        self.bodies = found.bodies;
+    }
+    return self.bodies;
+}
+
+impl DoorTick.obstruct(mover: Door, obstacle: Pushable) {
+    victim = obstacle.entity;
+    if isinstance(victim, Pickup) {
+        world = self.world;
+        if world is not None {
+            clear_item(world, victim, self.bsp.game);
+        }
+        return;
+    }
+    if isinstance(victim, Player) {
+        self.crush(mover, victim);
+    }
+    self.blocked(mover);
+}
+
+impl DoorTick.voice(mover: Door) {
+    moving = mover.state in ["opening", "closing"];
+    was = mover.voiced_state in ["opening", "closing"];
+    turned = moving and was and mover.voiced_state != mover.state;
+    mover.voiced_state = mover.state;
+    if not moving and not was {
+        return;
+    }
+    centre = mover.bounds.center().add(mover.rest).add(mover.travel.scale(mover.position));
+    for speaker in [mover.start_voice, mover.move_voice, mover.stop_voice] {
+        if speaker is not None {
+            speaker.origin = centre;
+        }
+    }
+    if (moving and not was) or turned {
+        start = mover.start_voice;
+        if start is not None and (not mover.voice_on_open or mover.state == "opening") {
+            start.requests += 1;
+        }
+        loop = mover.move_voice;
+        if loop is not None {
+            loop.playing = True;
+        }
+    } elif was and not moving {
+        loop = mover.move_voice;
+        if loop is not None {
+            loop.playing = False;
+        }
+        stop = mover.stop_voice;
+        if stop is not None {
+            stop.requests += 1;
+        }
+    }
+}
+
+impl DoorTick.crush(mover: Door, victim: Player) {
+    if mover.damage <= 0 or victim.health <= 0 or mover.crush_wait > 0.0 {
+        return;
+    }
+    mover.crush_wait = 0.1;
+    if isinstance(victim, Opponent) {
+        damage_opponent(victim, mover.damage, means="crush");
+    } else {
+        victim spawn Damage(amount=mover.damage, means="crush");
+    }
+}
+
+impl DoorTick.blocked(mover: Door) {
+    if mover.crusher or (mover.kind == "door" and mover.hold_time < 0.0) {
+        return;
+    }
+    if mover.state == "opening" {
+        mover.state = "closing";
+    } elif mover.state == "closing" {
+        mover.state = "opening";
+    }
+}
+
+impl DoorTick.start with World entry {
+    self.world = here;
+    if self.dt > 0.0 {
+        self.actors = [
+            actor
+            for actor in [here ->:HasOpponent:->][?:Opponent]
+            if actor.health > 0 and not actor.dormant and not actor.rule.inert
+        ];
+        self.origins = [actor.pos.sub(Vec3(z=actor.eye_height)) for actor in self.actors];
+        visit [here ->:HasDoor:->];
+    }
+}
+
+impl DoorTick.advance with Door entry {
+    if self.dt <= 0.0 or not here.enabled {
+        return;
+    }
+    if here.activation.killed {
+        here.enabled = False;
+        members = [here];
+        members.extend([here ->:DoorMember:->][?:Door]);
+        for part in members {
+            for face in part.faces {
+                self.bsp.faces[face].hidden = True;
+            }
+            for index in part.hulls {
+                self.collision.set_disabled(index, True);
+            }
+        }
+        return;
+    }
+    here.crush_wait = max(0.0, here.crush_wait - self.dt);
+    here.message_wait = max(0.0, here.message_wait - self.dt);
+    self.voice(here);
+    origin = self.player_origin;
+    if self.player is not None {
+        origin = self.player.pos.sub(Vec3(z=self.collision.eye_height));
+    }
+    if here.touch_message
+        and here.message_wait <= 0.0
+        and self.touching
+        and self.player is not None
+        and self.player.health > 0
+        and here.state == "closed"
+        and touches_mover(here, origin)
+    {
+        self.message = here.touch_message;
+        if here.talk {
+            self.cues.append(here.talk);
+        }
+        here.message_wait = 2.0 if here.talk == "sound/misc/talk.wav" else 5.0;
+    }
+    rider = False;
+    riders: list[Opponent] = [];
+    if here.kind == "platform" and here.state == "open" {
+        for body in riders_of(here.hulls, self.pushables()) {
+            standing = body.entity;
+            if standing is self.player {
+                rider = True;
+            } elif isinstance(standing, Opponent)
+                and standing.health > 0
+                and self.bsp.game == "q3"
+            {
+                riders.append(standing);
+            }
+        }
+    }
+    monster_contact = False;
+    if here.automatic and here.monster_touch and (not here.keys or here.unlocked) {
+        if here.kind in ["door", "platform"] {
+            for actor_origin in self.origins {
+                if here.trigger.contains(actor_origin) {
+                    monster_contact = True;
+                    break;
+                }
+            }
+        }
+    }
+    contact = self.touching and here.automatic and here.trigger.contains(origin);
+    if here.kind == "platform" {
+        contact = (self.touching and (contact or (rider and here.state == "open")))
+            or monster_contact
+            or (bool(riders) and here.state == "open");
+        if here.state == "closing" {
+            contact = False;
+        }
+    } elif here.kind == "door" {
+        contact = contact or monster_contact;
+    }
+    if here.kind == "button" {
+        contact = False;
+        if self.touching and here.automatic {
+            for index in here.hulls {
+                if self.collision.passes(index) or not self.collision.reaches(index, origin, 1.0) {
+                    continue;
+                }
+                for delta in [
+                    Vec3(x=0.125),
+                    Vec3(x=-0.125),
+                    Vec3(y=0.125),
+                    Vec3(y=-0.125),
+                    Vec3(z=0.125),
+                    Vec3(z=-0.125),
+                ] {
+                    local = origin.sub(self.collision.offsets[index]);
+                    probe = self.collision.hulls[index] spawn Sweep(
+                        top_drop=self.collision.top_drop, start=local, finish=local.add(delta)
+                    );
+                    if probe.result.start_solid or probe.result.fraction < 1.0 {
+                        contact = True;
+                    }
+                }
+            }
+        }
+    }
+    if here.kind == "button" and not contact and here.automatic and self.bsp.game == "q3" {
+        for i in range(len(self.actors)) {
+            if self.actors[i].arena and touches_mover(here, self.origins[i]) {
+                contact = True;
+                break;
+            }
+        }
+    }
+    here.contact_remaining = max(0.0, here.contact_remaining - self.dt);
+    if here.toggle and contact {
+        if here.contact_remaining > 0.0 {
+            contact = False;
+        } else {
+            here.contact_remaining = 1.0;
+        }
+    }
+    near = here.requested or here.activation.pending > 0 or contact;
+    if here.keys and not here.unlocked {
+        here.requested = False;
+        here.activation.pending = 0;
+        if not near or not self.touching or self.player is None or self.player.health <= 0 {
+            return;
+        }
+        for key in here.keys {
+            if quantity(self.player.inventory, key) <= 0 {
+                if here.message_wait <= 0.0 {
+                    self.message = here.key_message
+                        or "Need " + key.replace("key_", "").replace("_", " ");
+                    if here.key_try {
+                        self.cues.append(here.key_try);
+                    }
+                    here.message_wait = 2.0;
+                }
+                return;
+            }
+        }
+        for key in here.keys {
+            self.player.inventory spawn AdjustInventory(kind=key, amount=-1);
+        }
+        here.unlocked = True;
+        here.touch_message = "";
+        if here.key_use {
+            self.cues.append(here.key_use);
+        } else {
+            self.message = "Door unlocked";
+        }
+        here.hold_time = -1.0;
+    }
+    here.requested = False;
+    here.activation.pending = 0;
+    if here.state == "locked" {
+        if not near {
+            return;
+        }
+        here.state = "closing";
+        here.automatic = True;
+        near = False;
+    }
+    if here.kind == "button" and here.state == "open" {
+        near = False;
+    }
+    if near and here.toggle and here.state in ["opening", "open"] {
+        here.state = "closing";
+        here.health = here.max_health;
+        for part in [here ->:DoorMember:->][?:Door] {
+            part.health = part.max_health;
+        }
+        near = False;
+    }
+    if near {
+        here.touch_message = "";
+        if here.state == "closed" or here.state == "closing" {
+            here.state = "opening";
+            if here.fire_on_start {
+                fired = here.activation spawn Fire(
+                    inventory=self.player.inventory if self.player is not None else None
+                );
+                if fired.message {
+                    self.message = fired.message;
+                }
+            }
+        }
+        here.remaining = here.hold_time;
+    }
+    if here.kind == "button" {
+        pressed = 1 if here.state in ["opening", "open"] else 0;
+        for face in here.faces {
+            self.bsp.faces[face].frame = pressed;
+        }
+    }
+    if here.state == "open" {
+        if not near and not here.toggle and here.hold_time >= 0.0 {
+            here.remaining -= self.dt;
+            if here.remaining <= 0.0 {
+                here.state = "closing";
+                here.health = here.max_health;
+                for part in [here ->:DoorMember:->][?:Door] {
+                    part.health = part.max_health;
+                }
+            }
+        }
+        return;
+    }
+    if here.state == "closed" {
+        return;
+    }
+    direction = 1.0 if here.state == "opening" else -1.0;
+    left = door_span(here) * (1.0 - here.position if direction > 0.0 else here.position);
+    travel = here.speed * self.dt;
+    ramp = here.ramp;
+    if ramp is not None {
+        travel = ramp_step(ramp, 1 if direction > 0.0 else -1, left, here.speed, self.dt);
+    }
+    next_position = max(0.0, min(1.0, here.position + direction * travel / door_span(here)));
+    if left - travel <= 0.000001 {
+        next_position = 1.0 if direction > 0.0 else 0.0;
+    }
+    members = [here];
+    members.extend([here ->:DoorMember:->][?:Door]);
+    steps: list[HullStep] = [];
+    for part in members {
+        before = part.rest.add(part.travel.scale(here.position));
+        after = part.rest.add(part.travel.scale(next_position));
+        turn_from = door_turn(part, here.position);
+        turn_to = door_turn(part, next_position);
+        for j in range(len(part.hulls)) {
+            steps.append(
+                HullStep(
+                    index=part.hulls[j],
+                    offset_from=part.origins[j].add(before),
+                    offset_to=part.origins[j].add(after),
+                    turn_from=turn_from,
+                    turn_to=turn_to,
+                    yaw=part.rotation.y * (next_position - here.position),
+                ),
+            );
+        }
+    }
+    obstacle = push_move(self.collision, steps, self.pushables(), self.bsp.game);
+    if obstacle is not None {
+        self.obstruct(here, obstacle);
+        return;
+    }
+    for part in members {
+        part.position = next_position;
+        apply_pose(part, next_position, self.bsp, self.collision);
+    }
+    arrived = (next_position == 1.0 and direction > 0.0)
+        or (next_position == 0.0 and direction < 0.0);
+    if ramp is not None and arrived {
+        ramp_rest(ramp);
+    }
+    if next_position == 1.0 and direction > 0.0 {
+        here.state = "open";
+        here.remaining = here.hold_time;
+        if not here.fire_on_start {
+            fired = here.activation spawn Fire(
+                inventory=self.player.inventory if self.player is not None else None
+            );
+            if fired.message {
+                self.message = fired.message;
+            }
+        }
+    } elif next_position == 0.0 and direction < 0.0 {
+        here.state = "closed";
+    }
+}
+
+impl overlaps(a: AABB, b: AABB) -> bool {
+    return a.mins.x <= b.maxs.x
+        and a.maxs.x >= b.mins.x
+        and a.mins.y <= b.maxs.y
+        and a.maxs.y >= b.mins.y
+        and a.mins.z <= b.maxs.z
+        and a.maxs.z >= b.mins.z;
+}
+
+impl door_start_bounds(game: str, part: Door) -> AABB {
+    if game not in ["q2", "q3"] {
+        return part.bounds;
+    }
+    pad = Vec3(x=1.0, y=1.0, z=1.0);
+    if part.rest_angles.length() > 0.0 {
+        low = part.bounds.mins.sub(part.pivot);
+        high = part.bounds.maxs.sub(part.pivot);
+        reach = 0.0;
+        for extent in [low.x, low.y, low.z, high.x, high.y, high.z] {
+            reach = max(reach, abs(extent));
+        }
+        sweep = Vec3(x=reach, y=reach, z=reach).add(pad);
+        return AABB(mins=part.pivot.sub(sweep), maxs=part.pivot.add(sweep));
+    }
+    return AABB(
+        mins=part.bounds.mins.add(part.rest).sub(pad), maxs=part.bounds.maxs.add(part.rest).add(pad)
+    );
+}
+
+impl door_field(game: str, team: AABB) -> AABB {
+    grow = Vec3(x=60.0, y=60.0, z=8.0);
+    if game == "q2" {
+        grow = Vec3(x=60.0, y=60.0);
+    } elif game == "q3" {
+        size = team.size();
+        grow = Vec3(x=120.0);
+        thinnest = size.x;
+        if size.y < thinnest {
+            grow = Vec3(y=120.0);
+            thinnest = size.y;
+        }
+        if size.z < thinnest {
+            grow = Vec3(z=120.0);
+        }
+    }
+    return AABB(mins=team.mins.sub(grow), maxs=team.maxs.add(grow));
+}
+
+impl field_reach(game: str, field: AABB) -> AABB {
+    side = 15.0 if game == "q3" else 18.0;
+    slack = 0.0 if game == "q3" else 2.0;
+    return AABB(
+        mins=field.mins.sub(Vec3(x=side, y=side, z=32.0 + slack)),
+        maxs=field.maxs.add(Vec3(x=side, y=side, z=24.0 + slack)),
+    );
+}
+
+impl door_direction(entity: MapEntity) -> Vec3 {
+    yaw = atof(entity.fields.get("angle", "0"));
+    pitch = 0.0;
+    if entity.fields.get("angles", "") {
+        angles = entity.fields["angles"].split();
+        if len(angles) != 3 {
+            raise ValueError("Invalid door angles");
+        }
+        pitch = float(angles[0]);
+        yaw = float(angles[1]);
+    }
+    if yaw == -1.0 {
+        return Vec3(z=1.0);
+    }
+    if yaw == -2.0 {
+        return Vec3(z=-1.0);
+    }
+    yaw *= math.pi / 180.0;
+    pitch *= math.pi / 180.0;
+    return Vec3(
+        x=math.cos(pitch) * math.cos(yaw), y=math.cos(pitch) * math.sin(yaw), z=-math.sin(pitch)
+    );
+}
+
+impl load_doors(world: World, bsp: Bsp, collision: CollisionMap, connect: bool = True) {
+    candidates: list[Door] = [];
+    for index in range(len(bsp.entities)) {
+        entity = bsp.entities[index];
+        fields = entity.fields;
+        kind = fields.get("classname", "");
+        rotating = kind == "func_door_rotating" and bsp.game == "q2";
+        water = kind == "func_water" and bsp.game == "q2";
+        if kind not in ["func_door", "func_button", "func_plat"] and not rotating and not water {
+            continue;
+        }
+        flags = atoi(fields.get("spawnflags", "0"));
+        allowed = 3840 if bsp.game == "q1" else (7936 if bsp.game == "q2" else 0);
+        if kind == "func_door" {
+            allowed |= 1;
+            if bsp.game in ["q1", "q2"] {
+                allowed |= 32;
+            }
+            if bsp.game == "q2" {
+                allowed |= 8;
+            }
+            if bsp.game == "q1" {
+                allowed |= 28;
+            }
+        }
+        if kind == "func_plat" and bsp.game != "q3" {
+            allowed |= 1;
+        }
+        if kind == "func_button" and bsp.game == "q1" {
+            allowed |= 1;
+        }
+        if kind == "func_door" and bsp.game == "q2" {
+            allowed |= 2;
+        }
+        if kind == "func_door" and bsp.game in ["q2", "q3"] {
+            allowed |= 5;
+        }
+        if kind == "func_door" and bsp.game == "q2" {
+            allowed |= 16 | 64;
+        }
+        if rotating {
+            allowed |= 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128;
+        }
+        if water {
+            allowed |= 1;
+        }
+        health = max(0, int(atof(fields.get("health", "0"))));
+        reason = "";
+        if flags & ~allowed {
+            reason = "spawnflags " + str(flags & ~allowed);
+        } elif health > 0
+            and kind != "func_button"
+            and not (kind in ["func_door", "func_door_rotating"] and bsp.game in ["q1", "q2", "q3"])
+        {
+            reason = "shootable " + kind;
+        }
+        name = fields.get("model", "");
+        if not name.startswith("*") {
+            continue;
+        }
+        model = int(name[1:]);
+        if model <= 0 or model >= len(bsp.models) {
+            raise ValueError("Invalid door model");
+        }
+        bounds = model_bounds(bsp, model, mover_origin(fields));
+        direction = door_direction(entity);
+        size = bounds.size();
+        lip = atof(fields.get("lip", "4" if kind == "func_button" else "8"));
+        if lip == 0.0 and bsp.game != "q3" {
+            lip = 4.0 if kind == "func_button" else 8.0;
+        }
+        if water {
+            lip = atof(fields.get("lip", "0"));
+        }
+        distance = abs(direction.x) * size.x
+            + abs(direction.y) * size.y
+            + abs(direction.z) * size.z
+            - lip;
+        if kind == "func_plat" {
+            direction = Vec3(z=1.0);
+            distance = atof(fields.get("height", "0"));
+            if distance == 0.0 {
+                distance = size.z - lip;
+            }
+        }
+        speed = atof(fields.get("speed", "0"));
+        hold_time = atof(fields.get("wait", "0"));
+        if speed == 0.0 {
+            speed = 40.0 if kind == "func_button" else (400.0 if bsp.game == "q3" else 100.0);
+        }
+        if hold_time == 0.0 {
+            hold_time = (3.0 if bsp.game == "q2" else 1.0)
+                if kind == "func_button"
+                else (2.0 if bsp.game == "q3" else 3.0);
+        }
+        if kind == "func_plat" {
+            if atof(fields.get("speed", "0")) == 0.0 {
+                speed = 150.0 if bsp.game == "q1" else 200.0;
+            }
+            hold_time = 1.0 if bsp.game == "q3" else 3.0;
+        }
+        if water {
+            speed = atof(fields.get("speed", "0")) or 25.0;
+            hold_time = atof(fields.get("wait", "0")) or -1.0;
+        }
+        if rotating {
+            distance = atof(fields.get("distance", "0"));
+            if distance == 0.0 {
+                distance = 90.0;
+            }
+        }
+        if abs(distance) < 0.01 {
+            distance = 0.01;
+        }
+        if speed <= 0.0 and not reason {
+            reason = "no speed";
+        }
+        enabled = not reason;
+        width = 15.0 if bsp.game == "q3" else 16.0;
+        margin = Vec3(x=width + 0.125, y=width + 0.125, z=0.125);
+        door = Door(
+            model=model,
+            kind="platform"
+                if kind == "func_plat"
+                else ("button" if kind == "func_button" else "door"),
+            rest=Vec3(z=-distance) if kind == "func_plat" else Vec3(),
+            keys=(["key_gold"] if flags & 8 else []) + (["key_silver"] if flags & 16 else [])
+                if bsp.game == "q1" and kind == "func_door"
+                else (
+                    fields["key"].split() if bsp.game == "passion" and fields.get("key", "") else []
+                ),
+            enabled=enabled,
+            health=health,
+            max_health=health,
+            shared_health=bsp.game == "q1",
+            monster_touch=not (bsp.game == "q2" and flags & 8 != 0),
+            fire_on_start=kind in ["func_door", "func_door_rotating"] and bsp.game in ["q1", "q2"],
+            toggle=(
+                kind in ["func_door", "func_door_rotating"]
+                and bsp.game in ["q1", "q2"]
+                and flags & 32 != 0
+            )
+                or (water and hold_time < 0.0),
+            automatic=(health == 0 and (bsp.game != "q2" or not fields.get("targetname", "")))
+                if kind == "func_button"
+                else health == 0 and not bool(fields.get("targetname", "")) and not water,
+            names=[fields["targetname"]] if fields.get("targetname", "") else [],
+            team=fields.get("team", ""),
+            linkable=flags & 4 == 0,
+            bounds=bounds,
+            travel=direction.scale(distance),
+            speed=speed,
+            hold_time=hold_time,
+            ramp=q2_mover_ramp(kind, fields, speed) if bsp.game == "q2" and not rotating else None,
+            trigger=AABB(
+                mins=bounds.mins.sub(margin).sub(Vec3(z=32.0)),
+                maxs=bounds.maxs.add(margin).add(Vec3(z=24.0)),
+            ),
+        );
+        if bsp.game == "q3" and kind in ["func_door", "func_button"] {
+            shot = health > 0 or (kind == "func_door" and not fields.get("targetname", ""));
+            door.health = 1 if shot else 0;
+            door.max_health = door.health;
+            door.shot_at_rest = True;
+        }
+        message = fields.get("message", "");
+        if kind == "func_button" and message and bsp.game in ["q1", "q2"] {
+            door.activation.message = message;
+            door.activation.cue = "sound/misc/talk.wav"
+                if bsp.game == "q1"
+                else "sound/misc/talk1.wav";
+        }
+        if kind in ["func_door", "func_door_rotating"]
+            and message
+            and (
+                bsp.game == "q1"
+                or (bsp.game == "q2" and fields.get("targetname", "") and health == 0)
+            )
+        {
+            door.touch_message = message;
+            door.talk = "sound/misc/talk.wav" if bsp.game == "q1" else "sound/misc/talk1.wav";
+        }
+        if door.keys and bsp.game == "q1" {
+            worldtype = int(float(bsp.entities[0].fields.get("worldtype", "0")))
+                if bsp.entities
+                else 0;
+            door.key_message = key_text("q1", door.keys[0], worldtype);
+            noises = ["med", "rune", "base"];
+            noise = noises[worldtype] if 0 <= worldtype and worldtype < 3 else "med";
+            door.key_try = "sound/doors/" + noise + "try.wav";
+            door.key_use = "sound/doors/" + noise + "use.wav";
+        }
+        door.voices = mover_voices(bsp.game, kind, fields);
+        door.voice_on_open = kind == "func_button";
+        door.damage = int(atof(fields.get("dmg", "0")));
+        if door.damage == 0 and kind != "func_button" {
+            door.damage = 1 if kind == "func_plat" and bsp.game == "q1" else 2;
+        }
+        door.crusher = bsp.game in ["q2", "q3"]
+            and kind in ["func_door", "func_door_rotating"]
+            and flags & 4 != 0;
+        if rotating {
+            axis = Vec3(y=1.0);
+            if flags & 64 {
+                axis = Vec3(z=1.0);
+            } elif flags & 128 {
+                axis = Vec3(x=1.0);
+            }
+            if flags & 2 {
+                axis = axis.scale(-1.0);
+            }
+            door.travel = Vec3();
+            door.rotation = axis.scale(distance);
+            coords = fields.get("origin", "0 0 0").split();
+            if len(coords) != 3 {
+                raise ValueError("Invalid rotating door origin");
+            }
+            door.pivot = Vec3(x=float(coords[0]), y=float(coords[1]), z=float(coords[2]));
+            if flags & 1 {
+                door.rest_angles = door.rotation;
+                door.rotation = door.rotation.scale(-1.0);
+            }
+        } elif (kind == "func_door" or water) and flags & 1 {
+            door.rest = door.travel;
+            door.travel = door.travel.scale(-1.0);
+        }
+        if water {
+            door.monster_touch = False;
+            door.flooding = True;
+        }
+        if kind == "func_plat" {
+            door.monster_touch = bsp.game == "q3";
+            inset = 33.0 if bsp.game == "q3" else 25.0;
+            lo = bounds.mins.add(Vec3(x=inset, y=inset));
+            hi = bounds.maxs.sub(Vec3(x=inset, y=inset));
+            if lo.x >= hi.x {
+                lo.x = bounds.center().x;
+                hi.x = lo.x + 1.0;
+            }
+            if lo.y >= hi.y {
+                lo.y = bounds.center().y;
+                hi.y = lo.y + 1.0;
+            }
+            lo.z = bounds.maxs.z - distance;
+            hi.z = bounds.maxs.z + 8.0;
+            if bsp.game == "q3" {
+                lo.z = bounds.mins.z - distance;
+                hi.z -= distance;
+            }
+            if flags & 1 {
+                hi.z = lo.z + 8.0;
+            }
+            width = 15.0 if bsp.game == "q3" else 16.0;
+            door.trigger = AABB(
+                mins=lo.sub(Vec3(x=width, y=width, z=32.0)),
+                maxs=hi.add(Vec3(x=width, y=width, z=24.0)),
+            );
+            if not door.automatic and bsp.game != "q3" {
+                door.position = 1.0;
+                door.state = "locked";
+            }
+        }
+        record = bsp.models[model];
+        door.faces = list(range(record.first_face, record.first_face + record.face_count));
+        for i in range(len(collision.models)) {
+            if collision.models[i] != model {
+                continue;
+            }
+            door.hulls.append(i);
+            door.origins.append(collision.offsets[i]);
+        }
+        if door.enabled and not door.hulls and not door.faces and not door.flooding {
+            reason = "no collision hull";
+            door.enabled = False;
+        }
+        door.entity = index;
+        door.reason = reason;
+        candidates.append(door);
+    }
+    for i in range(len(candidates)) {
+        first = candidates[i];
+        for j in range(i + 1, len(candidates)) {
+            second = candidates[j];
+            linked = first.kind == "door"
+                and second.kind == "door"
+                and (first.linkable and second.linkable and overlaps(first.bounds, second.bounds))
+                if bsp.game == "q1"
+                else (
+                    first.kind == "door"
+                    and second.kind == "door"
+                    and bool(first.team)
+                    and first.team == second.team
+                );
+            if linked {
+                first +>:DoorLink:+> second;
+                second +>:DoorLink:+> first;
+            }
+        }
+    }
+    grouped: list[int] = [];
+    for leader in candidates {
+        if leader.model in grouped {
+            continue;
+        }
+        assembly = leader spawn AssembleDoors();
+        grouped.extend(assembly.ids);
+        enabled = True;
+        duration = 0.0;
+        team = door_start_bounds(bsp.game, leader);
+        why = "";
+        for part in assembly.members {
+            if not part.enabled {
+                enabled = False;
+                why = why or part.reason;
+            }
+            if part.speed > 0.0 {
+                duration = max(duration, door_span(part) / part.speed);
+            }
+            team = union_bounds(team, door_start_bounds(bsp.game, part));
+            if part.team and bsp.game != "q1" {
+                for ent in bsp.entities {
+                    if ent.fields.get("team", "") == part.team
+                        and ent.fields.get("classname", "") not in [
+                            "func_door",
+                            "func_door_rotating",
+                        ]
+                    {
+                        enabled = False;
+                        why = why or "team with " + ent.fields.get("classname", "");
+                    }
+                }
+            }
+        }
+        if not enabled or duration <= 0.0 {
+            for part in assembly.members {
+                note_chain(
+                    world, part.entity, "static mover: " + (part.reason or why or "no travel time")
+                );
+            }
+            continue;
+        }
+        for part in assembly.members {
+            for key in part.keys {
+                if key not in leader.keys {
+                    leader.keys.append(key);
+                }
+            }
+            if part.touch_message and not leader.touch_message {
+                leader.touch_message = part.touch_message;
+                leader.talk = part.talk;
+            }
+            if part.key_message and not leader.key_message {
+                leader.key_message = part.key_message;
+                leader.key_try = part.key_try;
+                leader.key_use = part.key_use;
+            }
+            if leader.shared_health and part.max_health > 0 {
+                leader.health = part.health;
+                leader.max_health = part.max_health;
+            }
+            leader.automatic = leader.automatic and part.automatic;
+            leader.monster_touch = leader.monster_touch and part.monster_touch;
+            for name in part.names {
+                if name not in leader.names {
+                    leader.names.append(name);
+                }
+            }
+        }
+        if leader.kind == "door" {
+            leader.trigger = field_reach(bsp.game, door_field(bsp.game, team));
+        }
+        leader.speed = door_span(leader) / duration;
+        for part in assembly.members {
+            for index in part.hulls {
+                if part.rotation.length() > 0.0 {
+                    collision.allow_rotation(index);
+                } elif len(collision.bounds) == len(collision.hulls) {
+                    b = collision.bounds[index];
+                    delta = part.travel;
+                    collision.bounds[index] = AABB(
+                        mins=b.mins.add(
+                            Vec3(
+                                x=min(part.rest.x, part.rest.x + delta.x),
+                                y=min(part.rest.y, part.rest.y + delta.y),
+                                z=min(part.rest.z, part.rest.z + delta.z),
+                            ),
+                        ),
+                        maxs=b.maxs.add(
+                            Vec3(
+                                x=max(part.rest.x, part.rest.x + delta.x),
+                                y=max(part.rest.y, part.rest.y + delta.y),
+                                z=max(part.rest.z, part.rest.z + delta.z),
+                            ),
+                        ),
+                    );
+                }
+            }
+            if part.model != leader.model {
+                leader +>:DoorMember:+> part;
+            }
+        }
+        if len(leader.voices) == 3 {
+            centre = leader.bounds.center().add(leader.rest).add(
+                leader.travel.scale(leader.position)
+            );
+            leader.start_voice = mover_voice(world, bsp.game, leader.voices[0], False, centre);
+            leader.move_voice = mover_voice(world, bsp.game, leader.voices[1], True, centre);
+            leader.stop_voice = mover_voice(world, bsp.game, leader.voices[2], False, centre);
+        }
+        leader.voiced_state = leader.state;
+        world +>:HasDoor:+> leader;
+    }
+    collision.reindex();
+    if connect {
+        connect_targets(world, bsp);
+        pose_doors(world, bsp, collision);
+    }
+}
+
+impl pose_doors(world: World, bsp: Bsp, collision: CollisionMap) {
+    for mover in [world ->:HasDoor:->][?:Door] {
+        if mover.enabled {
+            members = [mover];
+            members.extend([mover ->:DoorMember:->][?:Door]);
+            for part in members {
+                apply_pose(part, mover.position, bsp, collision);
+            }
+        }
+    }
+}
+
+impl union_bounds(a: AABB, b: AABB) -> AABB {
+    return AABB(
+        mins=Vec3(x=min(a.mins.x, b.mins.x), y=min(a.mins.y, b.mins.y), z=min(a.mins.z, b.mins.z)),
+        maxs=Vec3(x=max(a.maxs.x, b.maxs.x), y=max(a.maxs.y, b.maxs.y), z=max(a.maxs.z, b.maxs.z)),
+    );
+}
+
+impl connect_targets(world: World, bsp: Bsp) {
+    signals: list[Signal] = [world ->:HasSignal:->][?:Signal];
+    leaders = [world ->:HasDoor:->][?:Door];
+    for leader in leaders {
+        members = [leader];
+        members.extend([leader ->:DoorMember:->][?:Door]);
+        for part in members {
+            part.activation = leader.activation;
+            for index in range(len(bsp.entities)) {
+                fields = bsp.entities[index].fields;
+                if fields.get("model", "") == "*" + str(part.model) {
+                    leader.activation.entities.append(index);
+                }
+            }
+        }
+        signals.append(leader.activation);
+    }
+    for index in range(len(bsp.entities)) {
+        fields = bsp.entities[index].fields;
+        kind = fields.get("classname", "");
+        if (kind == "trigger_secret" and bsp.game in ["q1", "passion"])
+            or (kind in ["target_secret", "target_goal"] and bsp.game == "q2")
+        {
+            progress = progress_for(world);
+            secret = kind != "target_goal";
+            if secret {
+                progress.total_secrets += 1;
+            } else {
+                progress.total_goals += 1;
+            }
+            signals.append(
+                Signal(
+                    entities=[index],
+                    relay=True,
+                    once=True,
+                    progress=progress,
+                    objective="secret" if secret else "goal",
+                    message=fields.get(
+                        "message", "You found a secret area!" if bsp.game == "q1" else ""
+                    ),
+                    cue=authored_cue(bsp.game, kind, fields),
+                ),
+            );
+        }
+        if kind in ["trigger_once", "trigger_multiple", "trigger_onlyregistered"] {
+            flags = atoi(fields.get("spawnflags", "0"));
+            signals.append(
+                Signal(
+                    entities=[index],
+                    relay=True,
+                    once=kind == "trigger_once" or atof(fields.get("wait", "0")) < 0.0,
+                    message=fields.get("message", ""),
+                    cue=authored_cue(bsp.game, kind, fields),
+                    armable=bsp.game == "q2" and flags & 4 != 0,
+                    armed=not (bsp.game == "q2" and flags & 4 != 0),
+                ),
+            );
+        }
+        if kind == "func_timer"
+            and (
+                bsp.game in ["q2", "q3"]
+                or (bsp.game == "passion" and fields.get("asset_game", "") in ["q2", "q3"])
+            )
+        {
+            interval = atof(fields.get("wait", "1"));
+            if interval <= 0.0 {
+                interval = 1.0;
+            }
+            timer = Signal(
+                entities=[index],
+                interval=interval,
+                random_state=index + 1,
+                variance=max(
+                    0.0,
+                    min(
+                        atof(fields.get("random", "1" if bsp.game == "q3" else "0")), interval - 0.1
+                    ),
+                ),
+                timer_running=atoi(fields.get("spawnflags", "0")) & 1 != 0,
+            );
+            if timer.timer_running {
+                timer.timer_remaining = 0.1
+                    if bsp.game == "q3"
+                    else max(
+                        0.0,
+                        1.0
+                            + atof(fields.get("pausetime", "0"))
+                            + atof(fields.get("delay", "0"))
+                            + timer.sample(interval),
+                    );
+            }
+            signals.append(timer);
+        }
+        if kind == "target_crosslevel_trigger" and bsp.game == "q2" {
+            signals.append(
+                Signal(
+                    entities=[index],
+                    relay=True,
+                    grant_flags=atoi(fields.get("spawnflags", "0")) & 255,
+                ),
+            );
+        }
+        if kind == "target_crosslevel_target" and bsp.game == "q2" {
+            signals.append(
+                Signal(
+                    entities=[index],
+                    require_flags=atoi(fields.get("spawnflags", "0")) & 255,
+                    queued=[DelayedUse(remaining=atof(fields.get("delay", "0")) or 1.0)],
+                ),
+            );
+        }
+        if kind == "trigger_always" and bsp.game in ["q2", "q3"] {
+            startup = 0.3 if bsp.game == "q3" else max(0.2, atof(fields.get("delay", "0")));
+            signals.append(Signal(entities=[index], queued=[DelayedUse(remaining=startup)]));
+        }
+        if kind in ["trigger_key", "trigger_counter"] and bsp.game in ["q1", "q2", "passion"] {
+            key = fields.get("item", "") if kind == "trigger_key" else "";
+            if kind == "trigger_counter" or (bsp.game == "q2" and key.startswith("key_")) {
+                signals.append(
+                    Signal(
+                        relay=True,
+                        entities=[index],
+                        key=key,
+                        once=True,
+                        remaining=max(1, atoi(fields.get("count", "2")))
+                            if kind == "trigger_counter"
+                            else 0,
+                        counter_style="silent"
+                            if atoi(fields.get("spawnflags", "0")) & 1
+                            else bsp.game,
+                        message=fields.get("message", ""),
+                    ),
+                );
+            }
+        }
+        if kind in ["trigger_relay", "target_relay", "target_delay"]
+            and atoi(fields.get("spawnflags", "0")) == 0
+        {
+            signal = Signal(
+                relay=True,
+                entities=[index],
+                message=fields.get("message", ""),
+                cue=authored_cue(bsp.game, kind, fields),
+            );
+            if kind == "target_delay" and bsp.game == "q3" {
+                signal.delay = atof(fields.get("delay", fields.get("wait", "1")));
+                if signal.delay <= 0.0 {
+                    signal.delay = 1.0;
+                }
+                signal.variance = max(0.0, atof(fields.get("random", "0")));
+                signal.replace_pending = True;
+                signal.random_state = index + 1;
+            }
+            signals.append(signal);
+        }
+    }
+    covered: set[int] = set();
+    for signal in signals {
+        for index in signal.entities {
+            covered.add(index);
+        }
+    }
+    passive = [
+        "func_areaportal",
+        "info_null",
+        "info_notnull",
+        "target_position",
+        "point_combat",
+        "path_corner",
+        "info_teleport_destination",
+        "misc_teleporter_dest",
+        "misc_portal_camera",
+        "target_string",
+        "target_character",
+        "worldspawn",
+        "misc_explobox",
+        "trigger_monsterjump",
+    ];
+    for index in range(len(bsp.entities)) {
+        if index not in covered and bsp.entities[index].fields.get("classname", "") in passive {
+            signals.append(Signal(entities=[index]));
+        }
+    }
+    registered = [world ->:HasSignal:->][?:Signal];
+    for signal in signals {
+        if signal not in registered {
+            world +>:HasSignal:+> signal;
+        }
+    }
+    unused: list[int] = [];
+    for signal in signals {
+        for index in signal.entities {
+            fields = bsp.entities[index].fields;
+            kind = fields.get("classname", "");
+            if bsp.game in ["q1", "q2"] {
+                signal.delay = max(signal.delay, atof(fields.get("delay", "0")));
+            }
+            if kind == "func_train" or kind == "target_changelevel" {
+                continue;
+            }
+            passes = kind in ["path_corner", "point_combat", "func_clock"] and bsp.game != "q3";
+            target = fields.get("pathtarget", "") if passes else fields.get("target", "");
+            if not passes and bsp.game == "q2" and fields.get("pathtarget", "") {
+                signal.pathtarget = fields["pathtarget"];
+            }
+            if kind.startswith("monster_") and bsp.game == "q2" {
+                target = fields.get("deathtarget", target);
+            }
+            if not target {
+                continue;
+            }
+            for recipient in range(len(bsp.entities)) {
+                if bsp.entities[recipient].fields.get("targetname", "") != target {
+                    continue;
+                }
+                if kind == "path_corner"
+                    and bsp.game == "q3"
+                    and bsp.entities[recipient].fields.get("classname", "") == "path_corner"
+                {
+                    continue;
+                }
+                resolved = False;
+                for destination in signals {
+                    if recipient in destination.entities {
+                        signal +>:Targets:+> destination;
+                        resolved = True;
+                        break;
+                    }
+                }
+                if not resolved and recipient not in unused {
+                    unused.append(recipient);
+                    note_chain(
+                        world,
+                        recipient,
+                        "no use for " + bsp.entities[recipient].fields.get("classname", ""),
+                    );
+                }
+            }
+        }
+    }
+    for signal in signals {
+        for index in signal.entities {
+            victim = bsp.entities[index].fields.get("killtarget", "");
+            if not victim {
+                continue;
+            }
+            for recipient in range(len(bsp.entities)) {
+                if bsp.entities[recipient].fields.get("targetname", "") != victim {
+                    continue;
+                }
+                for destination in signals {
+                    if recipient in destination.entities and destination is not signal {
+                        signal +>:Kills:+> destination;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    for signal in signals {
+        if not signal.enabled {
+            signal.queued = [];
+            signal.timer_running = False;
+        }
+    }
+    for leader in leaders {
+        leader.enabled = leader.enabled and leader.activation.enabled;
+    }
+}
+
+impl authored_cue(game: str, kind: str, fields: dict[str, str]) -> str {
+    style = atoi(fields.get("sounds", "0"));
+    if (
+        game in ["q1", "passion"] and kind == "trigger_secret"
+        or game == "q2" and kind in ["target_secret", "target_goal"]
+    )
+        and style == 0
+        and not fields.get("noise", "")
+    {
+        style = 1;
+    }
+    if style == 1 {
+        return "sound/misc/secret.wav";
+    }
+    if style == 2 {
+        return "sound/misc/talk.wav";
+    }
+    if style == 3 {
+        return "sound/misc/trigger1.wav";
+    }
+    if game == "q1" and fields.get("message", "") and style == 0 {
+        return "sound/misc/talk.wav";
+    }
+    if game == "q2" and fields.get("message", "") {
+        noise = fields.get("noise", "");
+        if noise {
+            return ("sound/" + noise if not noise.startswith("sound/") else noise)
+                + ("" if noise.endswith(".wav") else ".wav");
+        }
+        return "sound/misc/talk1.wav";
+    }
+    return "";
+}
+
+impl resolve_targets(world: World, bsp: Bsp, target: str) -> list[Signal] {
+    result: list[Signal] = [];
+    signals = [world ->:HasSignal:->][?:Signal];
+    for index in range(len(bsp.entities)) {
+        if bsp.entities[index].fields.get("targetname", "") != target {
+            continue;
+        }
+        for signal in signals {
+            if signal.enabled and index in signal.entities {
+                result.append(signal);
+                break;
+            }
+        }
+    }
+    return result;
+}
+
+impl damage_button(button: Door, amount: int) -> bool {
+    if amount <= 0
+        or not button.enabled
+        or button.kind != "button"
+        or button.max_health <= 0
+        or button.activation.pending > 0
+        or button.state not in ["closed", "closing"]
+        or (button.shot_at_rest and button.state != "closed")
+    {
+        return False;
+    }
+    button.health = max(0, button.health - amount);
+    if button.health == 0 {
+        button.health = button.max_health;
+        button.activation.pending += 1;
+        return True;
+    }
+    return False;
+}
+
+impl damage_mover(leader: Door, part: Door, amount: int) -> bool {
+    if leader.kind == "button" {
+        return damage_button(leader, amount);
+    }
+    if amount <= 0
+        or not leader.enabled
+        or leader.kind != "door"
+        or leader.activation.pending > 0
+        or leader.state not in ["closed", "closing"]
+        or (leader.shot_at_rest and leader.state != "closed")
+    {
+        return False;
+    }
+    target = leader if leader.shared_health else part;
+    if target.max_health <= 0 {
+        return False;
+    }
+    target.health = max(0, target.health - amount);
+    if target.health > 0 {
+        return False;
+    }
+    leader.health = leader.max_health;
+    for member in [leader ->:DoorMember:->][?:Door] {
+        member.health = member.max_health;
+    }
+    leader.activation.pending += 1;
+    return True;
+}
+
+impl door_parts(world: World) -> list[Door] {
+    found: list[Door] = [];
+    for leader in [world ->:HasDoor:->][?:Door] {
+        found.append(leader);
+        for part in [leader ->:DoorMember:->][?:Door] {
+            if part not in found {
+                found.append(part);
+            }
+        }
+    }
+    return found;
+}
+
+impl door_starts_open(door: Door) -> bool {
+    return door.kind == "door"
+        and door.rest.length() > 0.5
+        and door.rest.add(door.travel).length() < 0.5;
+}

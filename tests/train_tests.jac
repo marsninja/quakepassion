@@ -1,20 +1,7 @@
-import from tests.door_support { DoorFixture }
-import from engine.world.trains { Train, HasTrain, load_trains, TrainTick }
-import from engine.world.doors { connect_targets }
-import from engine.world.world { Player }
-import from engine.world.signals { Signal, Targets }
-import from engine.formats.bsp { MapEntity }
-import from engine.math.vec3 { Vec3 }
-import from engine.world.level { Level }
-import from engine.world.combat { CombatState }
-import from engine.core.savegame { snapshot, restore }
-
-import from tests.train_support { train_fixture }
-
 test "all train formats carry riders and synchronize render and collision transforms" {
     for game in ["q1", "q2", "q3"] {
         f = train_fixture(game);
-        train = [f.world->:HasTrain:->][?:Train][0];
+        train = [f.world ->:HasTrain:->][?:Train][0];
         player = Player(pos=Vec3(z=120.03125 + f.collision.eye_height));
         for i in range(120) {
             f.world spawn TrainTick(
@@ -22,8 +9,7 @@ test "all train formats carry riders and synchronize render and collision transf
             );
         }
         assert train.motion.z > 55.0 and train.motion.z <= 64.0;
-        assert abs(player.pos.z - 120.03125 - f.collision.eye_height - train.motion.z)
-            < 0.0001;
+        assert abs(player.pos.z - 120.03125 - f.collision.eye_height - train.motion.z) < 0.0001;
         assert f.bsp.faces[0].motion.z == train.motion.z
             and f.collision.offsets[0].z == train.motion.z;
     }
@@ -31,7 +17,7 @@ test "all train formats carry riders and synchronize render and collision transf
 
 test "named trains wait for activation and toggle trains resume mid segment" {
     f = train_fixture("q2", 2, True);
-    train = [f.world->:HasTrain:->][?:Train][0];
+    train = [f.world ->:HasTrain:->][?:Train][0];
     f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=1.0);
     assert train.motion.z == 0.0;
     train.activation.pending = 1;
@@ -47,7 +33,7 @@ test "named trains wait for activation and toggle trains resume mid segment" {
 
 test "train snapshots restore mid segment state and transforms" {
     f = train_fixture();
-    train = [f.world->:HasTrain:->][?:Train][0];
+    train = [f.world ->:HasTrain:->][?:Train][0];
     train.remaining = 0.0;
     f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=0.5);
     level = Level(bsp=f.bsp, collision=f.collision, name="test");
@@ -61,23 +47,19 @@ test "train snapshots restore mid segment state and transforms" {
 test "blocked trains roll back riders and transforms while damage respects god mode" {
     for protected in [False, True] {
         f = train_fixture();
-        train = [f.world->:HasTrain:->][?:Train][0];
+        train = [f.world ->:HasTrain:->][?:Train][0];
         f.collision.add_box(
             Vec3(x=-100.0, y=-100.0, z=160.0),
             Vec3(x=100.0, y=100.0, z=180.0),
             Vec3(),
             Vec3(x=-16.0, y=-16.0, z=-24.0),
-            Vec3(x=16.0, y=16.0, z=32.0)
+            Vec3(x=16.0, y=16.0, z=32.0),
         );
         f.collision.models.append(0);
         f.collision.reindex();
-        player = Player(
-            pos=Vec3(z=120.03125 + f.collision.eye_height), god_mode=protected
-        );
+        player = Player(pos=Vec3(z=120.03125 + f.collision.eye_height), god_mode=protected);
         train.remaining = 0.0;
-        f.world spawn TrainTick(
-            bsp=f.bsp, collision=f.collision, dt=0.5, player=player
-        );
+        f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=0.5, player=player);
         assert train.motion.z == 0.0 and f.bsp.faces[0].motion.z == 0.0;
         assert f.collision.offsets[0].z == 0.0;
         assert player.pos.z == 120.03125 + f.collision.eye_height;
@@ -87,7 +69,7 @@ test "blocked trains roll back riders and transforms while damage respects god m
 
 test "Q2 negative corner waits stop until activated and Q1 activation does not stop motion" {
     f = train_fixture();
-    train = [f.world->:HasTrain:->][?:Train][0];
+    train = [f.world ->:HasTrain:->][?:Train][0];
     train.remaining = 0.0;
     f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=0.5);
     if train.destination is not None {
@@ -99,7 +81,7 @@ test "Q2 negative corner waits stop until activated and Q1 activation does not s
     f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=0.5);
     assert train.motion.z == 32.0 and train.running;
     f = train_fixture("q1", 2, True);
-    train = [f.world->:HasTrain:->][?:Train][0];
+    train = [f.world ->:HasTrain:->][?:Train][0];
     train.activation.pending = 1;
     f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=0.5);
     train.activation.pending = 1;
@@ -109,7 +91,7 @@ test "Q2 negative corner waits stop until activated and Q1 activation does not s
 
 test "train route bounds retain collision after leaving the authored starting brush" {
     f = train_fixture();
-    train = [f.world->:HasTrain:->][?:Train][0];
+    train = [f.world ->:HasTrain:->][?:Train][0];
     train.remaining = 0.0;
     f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=1.0);
     ground = f.collision.trace(Vec3(z=184.1), Vec3(z=183.0));
@@ -118,7 +100,7 @@ test "train route bounds retain collision after leaving the authored starting br
 
 test "Q3 corner events fire on arrival before waits and do not repeat while waiting" {
     f = train_fixture("q3");
-    train = [f.world->:HasTrain:->][?:Train][0];
+    train = [f.world ->:HasTrain:->][?:Train][0];
     receiver = Signal();
     train.current.activation +>:Targets:+> receiver;
     train.current.hold_time = 1.0;
@@ -138,7 +120,7 @@ test "Q3 corner events fire on arrival before waits and do not repeat while wait
 
 test "Q2 teleport corners reposition without sweeping through intervening actors" {
     f = train_fixture();
-    train = [f.world->:HasTrain:->][?:Train][0];
+    train = [f.world ->:HasTrain:->][?:Train][0];
     train.remaining = 0.0;
     f.world spawn TrainTick(bsp=f.bsp, collision=f.collision, dt=0.25);
     if train.destination is not None {

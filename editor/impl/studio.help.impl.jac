@@ -1,6 +1,3 @@
-"""Help for the control under the pointer, hints that fly beside it, and a
-name typed over a row of the scene list. Declarations live in studio.jac."""
-
 impl Studio.help_lines(asked: str) -> list[str] {
     lines: list[str] = [];
     word = asked.split()[0] if asked.split() else "";
@@ -34,17 +31,23 @@ impl Studio.help_command(scene: Scene, args: list[str]) -> bool {
                 stage.flyovers = wanted;
             }
             self.keep_settings();
-            self.say("A control's hint is shown beside the pointer when it rests there" if wanted else "Hints are shown in the bar at the foot only");
+            self.say(
+                "A control's hint is shown beside the pointer when it rests there"
+                    if wanted
+                    else "Hints are shown in the bar at the foot only",
+            );
         }
         return True;
     }
     if name == "ed_help" {
         asked = " ".join(args[1:]);
         if asked == "doc" {
-            # The studio's own book, in whatever program is kept for such files.
             book = "docs/studio-status.md";
             if not os.path.isfile(book) {
-                self.say("The studio's book is docs/studio-status.md in QuakePassion's folder; it is not beside where this was started");
+                self.say(
+                    "The studio's book is docs/studio-status.md in QuakePassion's folder; it is "
+                    "not beside where this was started",
+                );
                 return True;
             }
             return self.outside_command(scene, ["ed_openwith", book]);
@@ -52,7 +55,6 @@ impl Studio.help_command(scene: Scene, args: list[str]) -> bool {
         said: list[str] = [];
         under = stage.hover if stage is not None else None;
         if not asked and under is not None and stage is not None {
-            # What the pointer is on: its hint, and the command it asks for.
             if stage.hint() {
                 said.append(stage.hint());
             }
@@ -73,12 +75,19 @@ impl Studio.help_command(scene: Scene, args: list[str]) -> bool {
         }
         if len(said) == 0 {
             self.say(
-                "No command is called " + word + " (Ctrl+P lists them all)" if word
-                else "Point at a control and press F1, or ed_help <command>; ed_help doc opens the studio's book"
+                "No command is called " + word + " (Ctrl+P lists them all)"
+                    if word
+                    else "Point at a control and press F1, or ed_help <command>; ed_help doc opens "
+                        "the studio's book",
             );
             return True;
         }
-        print("studio: help " + (word if word and len(about) > 0 else "hint") + " lines=" + str(len(said)));
+        print(
+            "studio: help "
+                + (word if word and len(about) > 0 else "hint")
+                + " lines="
+                + str(len(said)),
+        );
         for line in said {
             print("studio: help: " + line);
         }
@@ -96,7 +105,6 @@ impl Studio.help_command(scene: Scene, args: list[str]) -> bool {
         return False;
     }
     picked_now = scene.selection();
-    # A group picked with the groups it holds is the one to name.
     chosen = scene.tops(picked_now);
     if len(chosen) != 1 {
         self.say("Select the one entity to name");
@@ -105,7 +113,6 @@ impl Studio.help_command(scene: Scene, args: list[str]) -> bool {
     item = chosen[0];
     key = "_group_name" if item.classname() == "func_group" else "targetname";
     if len(args) > 1 {
-        # The name itself: typed over the row, or said outright.
         wanted_name = " ".join(args[1:]).strip();
         typed = self.rename_field;
         if typed is not None and stage is not None {
@@ -132,7 +139,6 @@ impl Studio.help_command(scene: Scene, args: list[str]) -> bool {
     if stage is None or ui is None {
         return True;
     }
-    # A field over the entity's row of the scene list, with its name to type over.
     tree = ui.tree;
     place = -1;
     for (index, row) in enumerate(tree.rows) {
@@ -148,7 +154,10 @@ impl Studio.help_command(scene: Scene, args: list[str]) -> bool {
     typed_now = TextField(value=item.fields.get(key, ""), command="ed_rename", ghost="name");
     typed_now.transient = True;
     typed_now.area = Rect(
-        x=tree.area.x + 24, y=tree.area.y + place * tree.row_height - tree.offset, w=max(60, tree.area.w - 60), h=tree.row_height
+        x=tree.area.x + 24,
+        y=tree.area.y + place * tree.row_height - tree.offset,
+        w=max(60, tree.area.w - 60),
+        h=tree.row_height,
     );
     stage.dismiss();
     stage.open(typed_now);

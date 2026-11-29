@@ -1,11 +1,3 @@
-import from engine.world.arena_navigation { ArenaContactIndex, ArenaNavigationTick }
-import from engine.world.world { World }
-import from engine.world.combat { Opponent, HasOpponent }
-import from engine.world.pickups { Pickup, PickupRule, HasPickup }
-import from engine.world.traversal { Traversal, Destination, ArrivesAt, HasTraversal }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
-
 test "arena contacts do not sweep pickups through a teleport jump" {
     world = World();
     volume = CollisionMap();
@@ -27,7 +19,9 @@ test "arena contacts do not sweep pickups through a teleport jump" {
 
 test "contact index follows world replacement and live item availability" {
     world = World();
-    item = Pickup(pos=Vec3(x=-1.0), rule=PickupRule(kind="health", amount=25, capacity=100, model=""));
+    item = Pickup(
+        pos=Vec3(x=-1.0), rule=PickupRule(kind="health", amount=25, capacity=100, model="")
+    );
     world +>:HasPickup:+> item;
     index = ArenaContactIndex();
     index.prepare(world);

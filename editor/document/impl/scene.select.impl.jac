@@ -1,7 +1,3 @@
-"""The document's kept selections (sets), steps from the selection to its
-kin, brushes by number and the swap. Declarations live in scene.jac."""
-
-"""Where one of a list is, or -1."""
 def:priv item_place(order: list[Item], one: Item) -> int {
     for index in range(len(order)) {
         if order[index] is one {
@@ -21,11 +17,11 @@ def:priv solid_place(order: list[Solid], one: Solid) -> int {
 }
 
 impl Scene.set_items(name: str) -> list[Item] {
-    return [item for item in [self->:Member:name == name:->][?:Item] if item.held];
+    return [item for item in [self ->:Member:name == name:->][?:Item] if item.held];
 }
 
 impl Scene.set_solids(name: str) -> list[Solid] {
-    return [solid for solid in [self->:Member:name == name:->][?:Solid] if solid.held];
+    return [solid for solid in [self ->:Member:name == name:->][?:Solid] if solid.held];
 }
 
 impl Scene.layer_shown(name: str) -> bool {
@@ -41,7 +37,6 @@ impl Scene.show_layer(name: str, shown: bool) -> int {
     } else {
         self.layers_off.append(name);
     }
-    # What the layers still off hold stays out of sight.
     kept_items: list[Item] = [];
     kept_solids: list[Solid] = [];
     for other in self.layers_off {
@@ -74,7 +69,6 @@ impl Scene.show_layer(name: str, shown: bool) -> int {
         }
     }
     if not shown {
-        # What is out of sight is not selected.
         for item in self.set_items(name) {
             if self.is_selected(item) {
                 self.select(item, True);
@@ -109,10 +103,9 @@ impl Scene.drop_set(name: str) -> bool {
     if name not in self.set_names {
         return False;
     }
-    # A layer that was off shows its members again as it goes.
     self.show_layer(name, True);
-    for member in [self->:Member:name == name:->] {
-        self del->:Member:name == name:-> member;
+    for member in [self ->:Member:name == name:->] {
+        self del ->:Member:name == name:-> member;
     }
     self.set_names = [other for other in self.set_names if other != name];
     self.dirty = True;
@@ -293,8 +286,6 @@ impl Scene.swap_selection -> bool {
     if len(entities) + len(brushes) != 2 {
         return False;
     }
-    # Where each is: an entity at its origin or the middle of its brushes, a
-    # brush at the middle of its box.
     spots: list[Vec3] = [];
     for item in entities {
         self.select(item);
@@ -378,8 +369,8 @@ impl Scene.built_map(play: bool) -> list[MapItem] {
         result.append(
             MapItem(
                 fields=dict(item.fields),
-                brushes=[solid.sides for solid in self.solids_of(item) if play or not solid.hidden]
-            )
+                brushes=[solid.sides for solid in self.solids_of(item) if play or not solid.hidden],
+            ),
         );
     }
     return result;

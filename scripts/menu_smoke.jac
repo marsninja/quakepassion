@@ -1,50 +1,13 @@
-"""Graphical menu, console and bindings regression using raylib input events;
-requires original assets. It writes settings and bindings: run it through
-validate_menu.jac (a disposable HOME) or with QP_CONFIG_DIR set."""
 import os;
-import from engine.core.app { App }
-import from engine.core.preferences { Preferences }
-import from engine.core.savegame { write_save, read_save }
-import from engine.world.damage { Damage }
-import from engine.core.clock { Clock }
-import from engine.core.menu { game_directory }
-import from engine.render.renderer { Renderer }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.world { World }
-import from engine.input.input { mouse_captured, _capture }
-import from scripts.input_events { event, key, click }
 
-def select_map(app: App, name: str) {
-    target = -1;
-    for i in range(len(app.menu.maps)) {
-        if app.menu.maps[i] == name {
-            target = i;
-        }
-    }
-    assert target >= 0;
-    while app.menu.selected < target {
-        key(app, 264);
-    }
-    while app.menu.selected > target {
-        key(app, 265);
-    }
-    click(app, 400, 219 + (target - app.menu.offset) * 30);
-}
-
-"""Click a settings row's right (or left) arrow where the centred menu is."""
-def setting(app: App, row: int, right: bool = True) {
-    click(app, (915 if right else 840) + app.menu.ox, 163 + row * 28 + app.menu.oy);
-}
+def select_map(app: App, name: str);
+def setting(app: App, row: int, right: bool = True);
 
 with entry {
     world = World();
     level = load_level(world, game_directory("q1"), "e1m1", "q1");
     app = App(
-        world=world,
-        level=level,
-        player=spawn_player(level),
-        renderer=Renderer(),
-        clock=Clock()
+        world=world, level=level, player=spawn_player(level), renderer=Renderer(), clock=Clock()
     );
     app.configure();
     app.renderer.open_window();
@@ -55,10 +18,11 @@ with entry {
         for i in range(10) {
             assert app.step();
         }
-        # Quake's own default.cfg and QuakePassion's layer are bound.
-        assert app.keyboard.keys_for("+jump") == ["ENTER", "SPACE"], app.keyboard.keys_for("+jump");
-        assert "w" in app.keyboard.keys_for("+forward") and "UPARROW" in app.keyboard.keys_for("+forward");
-        # The console drops with the console key, runs a line and goes away.
+        assert app.keyboard.keys_for("+jump") == ["ENTER", "SPACE"], str(
+            app.keyboard.keys_for("+jump")
+        );
+        assert "w" in app.keyboard.keys_for("+forward")
+            and "UPARROW" in app.keyboard.keys_for("+forward");
         key(app, 96);
         assert app.console.active and not mouse_captured();
         app.console.type_text("god");
@@ -77,7 +41,6 @@ with entry {
         app.shell.add_text("god; sensitivity 5");
         assert app.step();
         assert not app.host.god.on() and look.sensitivity.number == 5.0;
-        # Settings are cvars.
         key(app, 256);
         click(app, 875, 98);
         assert app.menu.settings_open;
@@ -115,11 +78,8 @@ with entry {
         health = app.player.health;
         armor = app.player.armor;
         hit = app.player spawn Damage(amount=1000, bypass_armor=True);
-        assert app.player.health == health
-            and app.player.armor == armor
-            and not hit.killed;
+        assert app.player.health == health and app.player.armor == armor and not hit.killed;
         app.renderer.screenshot("qp_menu_settings.png");
-        # A window size from the menu resizes the window and the layout follows.
         setting(app, 8);
         assert render.width.integer == 1280 and render.height.integer == 960;
         for i in range(3) {
@@ -138,7 +98,6 @@ with entry {
         assert app.menu.settings_open and render.fov.number == 95.0;
         click(app, 875, 98);
         assert not app.menu.settings_open;
-        # The controls page rebinds an action and clears it.
         click(app, 710, 98);
         assert app.menu.controls_open;
         app.renderer.screenshot("qp_menu_controls.png");
@@ -150,7 +109,9 @@ with entry {
         key(app, 259);
         assert app.keyboard.keys_for("+attack") == [];
         click(app, 420, 630);
-        assert app.keyboard.keys_for("+attack") == ["CTRL", "MOUSE1"], app.keyboard.keys_for("+attack");
+        assert app.keyboard.keys_for("+attack") == ["CTRL", "MOUSE1"], str(
+            app.keyboard.keys_for("+attack")
+        );
         assert not os.path.exists(Preferences().bindings_path("q1"));
         click(app, 710, 98);
         assert not app.menu.controls_open;
@@ -195,7 +156,6 @@ with entry {
         select_map(app, "base1");
         key(app, 257);
         assert not app.menu.opened and app.level.bsp.game == "q2";
-        # Quake II's default.cfg binds its inventory keys.
         assert app.configured_game == "q2" and app.keyboard.keys_for("inven") == ["TAB"];
         assert app.walking;
         for i in range(120) {
@@ -204,7 +164,9 @@ with entry {
         }
         assert app.player.grounded;
         app.renderer.screenshot("qp_walk_q2.png");
-        assert render.fov.number == 95.0 and look.m_pitch.number < 0.0 and not app.host.overlay.on();
+        assert render.fov.number == 95.0
+            and look.m_pitch.number < 0.0
+            and not app.host.overlay.on();
         key(app, 96);
         for i in range(20) {
             assert app.step();
@@ -258,11 +220,7 @@ with entry {
         assert not app.host.god.on() and not app.player.god_mode;
         preferences = Preferences();
         assert "seta qp_god \"0\"" in read_save(preferences.path());
-        # The numeric settings of earlier versions read as the cvars that
-        # replaced them, keeping the view and the mouse as they were.
-        write_save(
-            preferences.path(), "QUAKEPASSION SETTINGS 1\n72 0.0022 0 240 0 1 1 0.25\n"
-        );
+        write_save(preferences.path(), "QUAKEPASSION SETTINGS 1\n72 0.0022 0 240 0 1 1 0.25\n");
         assert not preferences.current();
         migrated = preferences.settings_text();
         assert "seta fov 88.2" in migrated and "seta sensitivity 5.73" in migrated;
@@ -272,7 +230,9 @@ with entry {
         event(6, 0);
         assert not app.step();
         print(
-            "MENU PASS: console, bindings, controls, settings cvars, window size, reset defaults, walking toggle, grounding, Escape, capture, pause, scrolling, selection, Q1/Q2/Q3 switching, load failure, quit"
+            "MENU PASS: console, bindings, controls, settings cvars, window size, reset defaults, "
+            "walking toggle, grounding, Escape, capture, pause, scrolling, selection, Q1/Q2/Q3 "
+            "switching, load failure, quit",
         );
     } finally {
         app.quake.close();

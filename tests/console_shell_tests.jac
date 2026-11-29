@@ -1,6 +1,3 @@
-import from engine.console.cvar { Cvar, CVAR_ARCHIVE, CVAR_USER_CREATED, cvar_number, cvar_number_text }
-import from engine.console.shell { Shell, command_tokens, command_line_end, name_matches, command_line_text }
-
 test "command lines split on semicolons and newlines outside quotes and comments" {
     assert command_tokens("bind  TAB \"+showscores\"  // scores") == ["bind", "TAB", "+showscores"];
     assert command_tokens("bind / \"impulse 10\"") == ["bind", "/", "impulse 10"];
@@ -8,7 +5,8 @@ test "command lines split on semicolons and newlines outside quotes and comments
     assert command_tokens("\"unterminated word") == ["unterminated word"];
     assert command_line_end("echo \"a;b\"; echo c") == 10;
     assert command_line_end("echo a // x;y\necho b") == 13;
-    assert name_matches("cl_*speed", "cl_forwardspeed") and not name_matches("cl_*speed", "sensitivity");
+    assert name_matches("cl_*speed", "cl_forwardspeed")
+        and not name_matches("cl_*speed", "sensitivity");
     assert name_matches("speed", "cl_sidespeed") and name_matches("", "anything");
 }
 
@@ -32,7 +30,15 @@ test "the shell sets, shows, toggles and resets cvars and lists them" {
     shell = Shell();
     shell.boot();
     volume = shell.register(
-        Cvar(name="volume", reset_text="0.7", kind="float", low=0.0, high=1.0, flags=CVAR_ARCHIVE, aliases=["s_volume"])
+        Cvar(
+            name="volume",
+            reset_text="0.7",
+            kind="float",
+            low=0.0,
+            high=1.0,
+            flags=CVAR_ARCHIVE,
+            aliases=["s_volume"],
+        ),
     );
     assert volume.number == 0.7;
     assert shell.execute_text("s_volume 0.5") == [];
@@ -88,8 +94,6 @@ test "command line +commands run as console lines (stuffcmds)" {
 }
 
 test "a cvar holds its reset value before any shell registers it" {
-    # Scripts that open a Renderer without a shell read these: an fov of 0
-    # made every 3D view empty.
     fov = Cvar(name="fov", reset_text="90", kind="float", low=10.0, high=170.0);
     assert fov.number == 90.0 and fov.text == "90" and not fov.modified;
     width = Cvar(name="vid_width", reset_text="1280", kind="int");

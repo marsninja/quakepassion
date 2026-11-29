@@ -1,48 +1,25 @@
 import os;
-import from engine.console.shell { Shell }
-import from engine.console.console { Console, console_rows, console_visible }
-import from engine.input.keys { Keyboard, key_event_commands, key_canonical_name }
-import from engine.input.input { Controls, Intent }
-import from engine.core.preferences { Preferences, legacy_settings }
-import from games.controls { control_actions, binding_layer }
-import from engine.render.renderer { Renderer, SMOKE_VIDEO }
+def run_config(shell: Shell, keyboard: Keyboard, controls: Controls, text: str) -> list[list[str]];
 
-"""Cbuf_Execute as the app runs it: the shell's own commands, then the keys'
-and the input layer's."""
-def run_config(shell: Shell, keyboard: Keyboard, controls: Controls, text: str) -> list[list[str]] {
-    shell.insert_text(text);
-    others: list[list[str]] = [];
-    while True {
-        args = shell.next_command();
-        if not args {
-            break;
-        }
-        forwarded = shell.run(args);
-        if forwarded is None {
-            continue;
-        }
-        if forwarded.owner == "keys" {
-            keyboard.command(shell, args);
-        } elif forwarded.owner == "input" {
-            controls.command(shell, args);
-        } else {
-            others.append(args);
-        }
-    }
-    return others;
-}
+def fresh_input -> tuple[Shell, Keyboard, Controls];
 
-def fresh_input() -> tuple[Shell, Keyboard, Controls] {
-    shell = Shell();
-    shell.boot();
-    keyboard = Keyboard();
-    keyboard.declare(shell);
-    controls = Controls();
-    controls.declare(shell);
-    return (shell, keyboard, controls);
-}
-
-glob Q1_DEFAULTS: str = "//\n// load keybindings\nunbindall\n\nbind\tALT\t\t\t\t+strafe\nbind\t,\t\t\t\t+moveleft\nbind\ta\t\t\t\t+lookup\nbind\tSPACE\t\t\t+jump \nbind\tENTER\t\t\t+jump\nbind\t1\t\t\t\t\"impulse 1\"\nbind\t/\t\t\t\t\"impulse 10\"\t\t// change weapon\nalias zoom_in \"sensitivity 2;fov 90;wait;fov 70\"\nbind F11 zoom_in\nbind\tMOUSE1\t\t+attack\nbind\t~\t\t\t\t\"toggleconsole\"\nbind\t`\t\t\t\t\"toggleconsole\"\nviewsize \t\t100\nsensitivity \t3\n";
+glob Q1_DEFAULTS: str = "//\n"
+    "// load keybindings\n"
+    "unbindall\n\n"
+    "bind\tALT\t\t\t\t+strafe\n"
+    "bind\t,\t\t\t\t+moveleft\n"
+    "bind\ta\t\t\t\t+lookup\n"
+    "bind\tSPACE\t\t\t+jump \n"
+    "bind\tENTER\t\t\t+jump\n"
+    "bind\t1\t\t\t\t\"impulse 1\"\n"
+    "bind\t/\t\t\t\t\"impulse 10\"\t\t// change weapon\n"
+    "alias zoom_in \"sensitivity 2;fov 90;wait;fov 70\"\n"
+    "bind F11 zoom_in\n"
+    "bind\tMOUSE1\t\t+attack\n"
+    "bind\t~\t\t\t\t\"toggleconsole\"\n"
+    "bind\t`\t\t\t\t\"toggleconsole\"\n"
+    "viewsize \t\t100\n"
+    "sensitivity \t3\n";
 
 test "key names follow Key_StringToKeynum: characters themselves, names in any case" {
     assert key_canonical_name("A") == "a" and key_canonical_name("tab") == "TAB";
@@ -66,22 +43,24 @@ test "a game's default.cfg binds keys, and the layer and the console rebind them
     assert keyboard.keys_for("impulse 10") == ["/"];
     assert keyboard.keys_for("toggleconsole") == ["`", "~"];
     assert keyboard.keys_for("zoom_in") == ["F11"];
-    # Unknown commands and cvars print, as the originals did.
     assert "Unknown command \"viewsize\"" in shell.log.lines;
     assert others == [];
     run_config(shell, keyboard, controls, binding_layer("q1", True));
     assert keyboard.keys_for("+moveleft") == [",", "a"] and keyboard.keys_for("+lookup") == [];
     assert keyboard.keys_for("impulse 12") == ["MWHEELUP"];
-    run_config(shell, keyboard, controls, "bind x \"+attack\"; unbind MOUSE1; bind semicolon echo hi");
+    run_config(
+        shell, keyboard, controls, "bind x \"+attack\"; unbind MOUSE1; bind semicolon echo hi"
+    );
     assert keyboard.keys_for("+attack") == ["x"] and keyboard.keys_for("echo hi") == ["SEMICOLON"];
     run_config(shell, keyboard, controls, "bind x");
     assert shell.log.lines[-1] == "\"x\" = \"+attack\"";
     run_config(shell, keyboard, controls, "bind NOSUCHKEY +jump");
     assert shell.log.lines[-1] == "\"NOSUCHKEY\" isn't a valid key";
     lines = keyboard.binding_lines();
-    assert lines[0] == "unbindall" and "bind x \"+attack\"" in lines and "bind SEMICOLON \"echo hi\"" in lines;
+    assert lines[0] == "unbindall"
+        and "bind x \"+attack\"" in lines
+        and "bind SEMICOLON \"echo hi\"" in lines;
     assert "bind \"/\" \"impulse 10\"" in lines;
-    # The written lines rebuild the same bindings.
     again = fresh_input();
     run_config(again[0], again[1], again[2], "\n".join(lines));
     assert again[1].binding_lines() == lines;
@@ -93,7 +72,6 @@ test "a smoke run keeps the validation window whatever default.cfg asks for" {
     (shell, keyboard, controls) = fresh_input();
     renderer = Renderer();
     renderer.declare(shell);
-    # Quake II's default.cfg asks for fullscreen.
     run_config(shell, keyboard, controls, "set\tvid_fullscreen\t1\nset vid_width 640\n");
     assert renderer.cvars.fullscreen.on() and renderer.cvars.width.integer == 640;
     run_config(shell, keyboard, controls, SMOKE_VIDEO);
@@ -118,9 +96,7 @@ test "buttons build the move as CL_BaseMove: walking, running and two keys on on
     keyboard = parts[1];
     controls = parts[2];
     run_config(shell, keyboard, controls, "+forward w; +forward UPARROW; -forward w");
-    # CL_KeyState: half the frame on the frame a key goes down, then all of it.
     assert controls.sample(0.016).move.y == 0.5;
-    # cl_run is on: forward runs at the full speed.
     assert controls.sample(0.016).move.y == 1.0;
     run_config(shell, keyboard, controls, "cl_run 0");
     assert controls.sample(0.016).move.y == 0.5;
@@ -131,11 +107,9 @@ test "buttons build the move as CL_BaseMove: walking, running and two keys on on
     assert controls.sample(0.016).move.y == -0.5;
     run_config(shell, keyboard, controls, "-back");
     assert controls.sample(0.016).move.y == 0.0;
-    # A press and release inside one frame still counts (CL_KeyState 0.25).
     run_config(shell, keyboard, controls, "cl_run 1; +moveright d; -moveright d");
     assert controls.sample(0.016).move.x > 0.0;
     assert controls.sample(0.016).move.x == 0.0;
-    # Arrow keys turn at cl_yawspeed.
     run_config(shell, keyboard, controls, "+left LEFTARROW");
     controls.sample(0.5);
     turn = controls.sample(0.5);
@@ -207,7 +181,6 @@ test "the console edits a line, runs it, remembers it and completes names" {
     console.cursor = len(console.line);
     console.key(shell, "TAB", False, False);
     assert console.line == "set con_notifytime ";
-    # Keys the console does not use run their bindings.
     assert not console.key(shell, "F4", False, False) and console.key(shell, "a", False, False);
     console.key(shell, "PGUP", False, False);
     assert console.scroll == 2;
@@ -229,8 +202,7 @@ test "console rows wrap at the width and hide Q3 colour codes" {
 test "the controls menu lists each game's actions, then the engine's" {
     q1 = control_actions("q1");
     assert q1[0] == ("+attack", "attack") and q1[1] == ("impulse 10", "change weapon");
-    # The engine's seven actions follow the game's own.
-    assert control_actions("q2")[-8] == ("cmd help", "help computer");
+    assert control_actions("q2")[-9] == ("cmd help", "help computer");
     assert control_actions("q2")[-1] == ("edit", "studio");
     assert ("weapon 9", "BFG") in control_actions("q3");
     assert control_actions("passion")[0] == ("+attack", "attack");

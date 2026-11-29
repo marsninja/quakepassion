@@ -1,7 +1,3 @@
-"""The library a project's scripts import (editor/userland/qp.jac), kept as
-text: the studio writes it beside the scripts it runs. Written by
-scripts/embed_script_library.jac; change the library there, not here."""
-
 glob SCRIPT_LIBRARY_LINES: list[str] = [
     '"""What a script of a QuakePassion project may touch: the level it is run',
     'on, as a graph of its entities, and the few things it may ask of the studio.',
@@ -81,7 +77,8 @@ glob SCRIPT_LIBRARY_LINES: list[str] = [
     '        data = json.loads(file.read());',
     '    }',
     '    level = Level(',
-    '        name=str(data.get("name", "")), game=str(data.get("game", "")), event=str(data.get("event", "run")),',
+    '        name=str(data.get("name", "")), game=str(data.get("game", "")), '
+    'event=str(data.get("event", "run")),',
     '        words=[str(each) for each in data.get("words", [])]',
     '    );',
     '    things: dict[int, Thing] = {};',
@@ -90,7 +87,8 @@ glob SCRIPT_LIBRARY_LINES: list[str] = [
     '        for (key, value) in each["fields"].items() {',
     '            fields[str(key)] = str(value);',
     '        }',
-    '        thing = Thing(number=int(each["number"]), classname=fields.get("classname", ""), fields=fields);',
+    '        thing = Thing(number=int(each["number"]), classname=fields.get("classname", ""), '
+    'fields=fields);',
     '        level +>:Holds:+> thing;',
     '        things[thing.number] = thing;',
     '    }',
@@ -114,7 +112,8 @@ glob SCRIPT_LIBRARY_LINES: list[str] = [
     '"""The entity the script is attached to, when it is attached to one (the',
     'studio says a number below zero for the level itself)."""',
     'def attached(level: Level) -> Thing | None {',
-    '    wanted = int(ASKED[0].split()[1]) if len(ASKED) > 0 and ASKED[0].startswith("on ") else -1;',
+    '    wanted = int(ASKED[0].split()[1]) if len(ASKED) > 0 and ASKED[0].startswith("on ") else '
+    '-1;',
     '    if wanted < 0 {',
     '        return None;',
     '    }',
@@ -129,12 +128,9 @@ glob SCRIPT_LIBRARY_LINES: list[str] = [
     '"""Write what the script asked for, for the studio to read."""',
     'def write_asked(result: str) {',
     '    with open(result, "w") as file {',
-    '        file.write(chr(10).join([line for line in ASKED if not line.startswith("on ")]) + chr(10));',
+    '        file.write(chr(10).join([line for line in ASKED if not line.startswith("on ")]) + '
+    'chr(10));',
     '    }',
-    '}'
+    '}',
 ];
-
-"""The library as the file it is written to."""
-def script_library -> str {
-    return "\n".join(SCRIPT_LIBRARY_LINES) + "\n";
-}
+def script_library -> str;

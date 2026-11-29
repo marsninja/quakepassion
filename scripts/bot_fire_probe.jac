@@ -1,24 +1,4 @@
-"""Headless trace of why arena bots do or do not shoot: per think, each bot's
-battle node, enemy and sight, weapon, view error to its aim point and the
-BotCheckAttack gates, at the default Normal skill. q3dm1 pits Ranger against
-an unkillable human standing at the player start; q3dm7 lets its bots fight
-each other. Every bot that sees its enemy for three seconds must shoot."""
 import math;
-import from engine.core.menu { game_directory }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.world { World, Player }
-import from engine.world.combat { Opponent, HasOpponent, CombatState, CombatTick, ProjectileTick, WEAPON_SWITCH_TIME }
-import from engine.world.arena { MatchTick, match_of }
-import from engine.world.arena_navigation { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links }
-import from engine.world.bot_ai { BotTactics }
-import from engine.world.wading { ImmerseBots }
-import from engine.world.bot_tactics { turn_between }
-import from engine.world.pickups { PickupTick }
-import from engine.world.models { PlayerRig }
-import from games.opponents { populate_opponents }
-import from games.items { populate_pickups }
-import from games.weapons { equip_player }
-import from engine.math.vec3 { Vec3 }
 
 with entry {
     for name in ["q3dm1", "q3dm7"] {
@@ -39,12 +19,28 @@ with entry {
         }
         state = CombatState(game="q3");
         equip_player(player, state, "q3");
-        bots = [bot for bot in [world->:HasOpponent:->][?:Opponent] if bot.arena];
+        bots = [bot for bot in [world ->:HasOpponent:->][?:Opponent] if bot.arena];
         for bot in bots {
             mind = bot.character;
             assert mind is not None;
-            print("BOT", name, mind.name, "skill", mind.skill, "attack", round(mind.attack_skill, 3), "reaction", mind.reaction,
-                "throttle", mind.fire_throttle, "view", mind.view_factor, mind.view_maxchange, "max health", bot.max_health);
+            print(
+                "BOT",
+                name,
+                mind.name,
+                "skill",
+                mind.skill,
+                "attack",
+                round(mind.attack_skill, 3),
+                "reaction",
+                mind.reaction,
+                "throttle",
+                mind.fire_throttle,
+                "view",
+                mind.view_factor,
+                mind.view_maxchange,
+                "max health",
+                bot.max_health,
+            );
         }
         contacts = ArenaContactIndex();
         shots: dict[str, int] = {};
@@ -54,10 +50,23 @@ with entry {
             world spawn PickupTick(player=player, start=player.pos, finish=player.pos, dt=dt);
             world spawn ArenaNavigationTick(collision=level.collision, index=contacts, dt=dt);
             world spawn ImmerseBots(level=level, dt=dt);
-            world spawn CombatTick(player=player, collision=level.collision, state=state, dt=dt, arena_live=True);
-            world spawn BotTactics(player=player, collision=level.collision, state=state, rules=state.rules, dt=dt, level=level);
-            world spawn ProjectileTick(player=player, collision=level.collision, state=state, dt=dt);
-            world spawn ArenaNavigationTick(collision=level.collision, index=contacts, dt=dt, contacts=True);
+            world spawn CombatTick(
+                player=player, collision=level.collision, state=state, dt=dt, arena_live=True
+            );
+            world spawn BotTactics(
+                player=player,
+                collision=level.collision,
+                state=state,
+                rules=state.rules,
+                dt=dt,
+                level=level,
+            );
+            world spawn ProjectileTick(
+                player=player, collision=level.collision, state=state, dt=dt
+            );
+            world spawn ArenaNavigationTick(
+                collision=level.collision, index=contacts, dt=dt, contacts=True
+            );
             contest spawn MatchTick(dt=dt);
             if tick % 60 != 0 {
                 continue;
@@ -80,22 +89,50 @@ with entry {
                     visible_time[key] = visible_time.get(key, 0.0) + 0.5;
                 }
                 toward = bot.aim_target.sub(bot.pos);
-                yaw_error = math.degrees(abs(turn_between(bot.yaw, math.atan2(toward.y, toward.x))));
+                yaw_error = math.degrees(
+                    abs(turn_between(bot.yaw, math.atan2(toward.y, toward.x)))
+                );
                 foe_error = -1.0;
                 if foe is not None {
                     gap = foe.pos.sub(bot.pos);
                     foe_error = math.degrees(abs(turn_between(bot.yaw, math.atan2(gap.y, gap.x))));
                 }
-                print("T", name, round(float(tick) / 120.0, 1), key, "hp", bot.health, "battle", bot.bot_state.battle or "-",
-                    "foe", "none" if foe is None else ("human" if foe is player else "bot"), "seen", seen,
-                    "sight", round(bot.enemy_sight, 2), "weapon", bot.shown_weapon, "wait", round(bot.weapon_wait, 2),
-                    "switch", round(bot.weapon_change, 2), "throttle", round(bot.throttle_wait, 2),
-                    "aim err", round(yaw_error, 1), "foe err", round(foe_error, 1), "shots", rig.shots);
+                print(
+                    "T",
+                    name,
+                    round(float(tick) / 120.0, 1),
+                    key,
+                    "hp",
+                    bot.health,
+                    "battle",
+                    bot.bot_state.battle or "-",
+                    "foe",
+                    "none" if foe is None else ("human" if foe is player else "bot"),
+                    "seen",
+                    seen,
+                    "sight",
+                    round(bot.enemy_sight, 2),
+                    "weapon",
+                    bot.shown_weapon,
+                    "wait",
+                    round(bot.weapon_wait, 2),
+                    "switch",
+                    round(bot.weapon_change, 2),
+                    "throttle",
+                    round(bot.throttle_wait, 2),
+                    "aim err",
+                    round(yaw_error, 1),
+                    "foe err",
+                    round(foe_error, 1),
+                    "shots",
+                    rig.shots,
+                );
             }
         }
         for (key, count) in shots.items() {
-            print("SUMMARY", name, key, "shots", count, "enemy visible s", visible_time.get(key, 0.0));
-            # A bot that saw its enemy for a few seconds must have shot at it.
+            print(
+                "SUMMARY", name, key, "shots", count, "enemy visible s", visible_time.get(key, 0.0)
+            );
             assert visible_time.get(key, 0.0) < 3.0 or count > 0;
         }
         if name == "q3dm1" {

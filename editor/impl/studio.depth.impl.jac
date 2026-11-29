@@ -1,8 +1,3 @@
-"""Axis views held to a band of depth, with what lies outside it greyed or
-left out and the band drawn in the other views; and axis views turned off
-their axes, with a compass that says how. Declarations live in studio.jac."""
-
-"""The numbers among a command's words, as far as they all are numbers."""
 def:priv band_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in words {
@@ -18,7 +13,11 @@ def:priv band_numbers(words: list[str]) -> list[float] {
 impl Studio.lens_of(view: SceneView) -> EditCamera | None {
     for port in self.ports {
         area = port.view.area;
-        if area.x == view.x and area.y == view.y and area.w == view.width and area.h == view.height {
+        if area.x == view.x
+            and area.y == view.y
+            and area.w == view.width
+            and area.h == view.height
+        {
             return port.camera;
         }
     }
@@ -43,7 +42,6 @@ impl Studio.veiled(low: Vec3, high: Vec3) -> int {
 }
 
 impl Studio.unpickable(low: Vec3, high: Vec3) -> bool {
-    # What a view leaves out is not there to be clicked in it.
     return self.outside == "hide" and self.camera.out_of_depth(low, high);
 }
 
@@ -59,17 +57,19 @@ impl Studio.draw_depth_lines(view: SceneView) {
         }
         axis = held.depth_axis();
         if abs(axis.dot(ahead)) > 0.99 {
-            # The view the band is of, or one that looks the same way.
             continue;
         }
-        # Where each edge of the band cuts this view: a line across it.
         along = ahead.cross(axis).normalized();
         base = view.eye.sub(axis.scale(view.eye.dot(axis)));
         reach = view.span * 4.0;
         for (side, depth) in enumerate([held.depth_low, held.depth_high]) {
             pulled = self.resizing and self.resize_side == 970 + (number + 1) * 2 + side;
             spot = base.add(axis.scale(self.resize_by if pulled else depth));
-            wire_line(spot.sub(along.scale(reach)), spot.add(along.scale(reach)), ink(0xff7a18) if pulled else ink(0xe5484d));
+            wire_line(
+                spot.sub(along.scale(reach)),
+                spot.add(along.scale(reach)),
+                ink(0xff7a18) if pulled else ink(0xe5484d),
+            );
         }
     }
 }
@@ -90,7 +90,6 @@ impl Studio.depth_knobs -> list[tuple[int, Vec3]] {
         if abs(axis.dot(ahead)) > 0.99 {
             continue;
         }
-        # A knob on each red line, a third of the way from the view's middle.
         along = ahead.cross(axis).normalized();
         base = lens.eye.sub(axis.scale(lens.eye.dot(axis))).add(along.scale(lens.span * 0.3));
         for (side, depth) in enumerate([held.depth_low, held.depth_high]) {
@@ -111,8 +110,9 @@ impl Studio.drag_depth(x: int, y: int, free: bool) {
     axis = held.depth_axis();
     side = (self.resize_side - 970) % 2;
     at = axis.scale(held.depth_low if side == 0 else held.depth_high);
-    # Where the pointer is, in the plane of this view through the line.
-    pointed = self.on_view_plane(x, y, self.camera.eye.sub(axis.scale(self.camera.eye.dot(axis))).add(at));
+    pointed = self.on_view_plane(
+        x, y, self.camera.eye.sub(axis.scale(self.camera.eye.dot(axis))).add(at)
+    );
     notch = 1.0 if free else max(1.0, self.grid);
     self.resize_by = float(round(pointed.dot(axis) / notch)) * notch;
 }
@@ -126,11 +126,17 @@ impl Studio.depth_order -> str {
     side = (self.resize_side - 970) % 2;
     low = self.resize_by if side == 0 else held.depth_low;
     high = self.resize_by if side == 1 else held.depth_high;
-    if abs((held.depth_low if side == 0 else held.depth_high) - self.resize_by) < 0.001 or high - low < 1.0 {
-        # Not moved, or moved past the other edge.
+    if abs((held.depth_low if side == 0 else held.depth_high) - self.resize_by) < 0.001
+        or high - low < 1.0
+    {
         return "";
     }
-    return "ed_depth " + self.ports[number].title.split()[0].lower() + " " + str(int(round(low))) + " " + str(int(round(high)));
+    return "ed_depth "
+        + self.ports[number].title.split()[0].lower()
+        + " "
+        + str(int(round(low)))
+        + " "
+        + str(int(round(high)));
 }
 
 impl Studio.draw_depth_knobs(area: Rect) {
@@ -141,7 +147,10 @@ impl Studio.draw_depth_knobs(area: Rect) {
             continue;
         }
         knob = Rect(x=at[0] - 5, y=at[1] - 5, w=11, h=11);
-        canvas.fill(knob, canvas.theme.accent if self.resizing and self.resize_side == index else ink(0xe5484d));
+        canvas.fill(
+            knob,
+            canvas.theme.accent if self.resizing and self.resize_side == index else ink(0xe5484d),
+        );
         canvas.outline(knob, canvas.theme.header);
     }
 }
@@ -164,11 +173,14 @@ impl Studio.draw_compass(area: Rect) {
             place[1] + int(reach * math.sin(first)),
             place[0] + int(reach * math.cos(second)),
             place[1] + int(reach * math.sin(second)),
-            tone
+            tone,
         );
     }
-    # The world's three axes as the view sees them.
-    needles = [(Vec3(x=1.0), "x", 0xe5484d), (Vec3(y=1.0), "y", 0x3ddc97), (Vec3(z=1.0), "z", 0x4f8ef7)];
+    needles = [
+        (Vec3(x=1.0), "x", 0xe5484d),
+        (Vec3(y=1.0), "y", 0x3ddc97),
+        (Vec3(z=1.0), "z", 0x4f8ef7),
+    ];
     for (axis, letter, shade) in needles {
         tip_x = place[0] + int(axis.dot(lens.right()) * reach);
         tip_y = place[1] - int(axis.dot(lens.up()) * reach);
@@ -191,11 +203,23 @@ impl Studio.depth_words -> list[str] {
                     out += 1;
                 }
             }
-            bands.append(word + "=" + str(int(round(lens.depth_low))) + ".." + str(int(round(lens.depth_high))) + "/" + str(out));
+            bands.append(
+                word
+                    + "="
+                    + str(int(round(lens.depth_low)))
+                    + ".."
+                    + str(int(round(lens.depth_high)))
+                    + "/"
+                    + str(out),
+            );
         }
         if lens.oblique() {
             turned.append(
-                word + "=" + str(int(round(math.degrees(lens.yaw)))) + "," + str(int(round(math.degrees(lens.pitch))))
+                word
+                    + "="
+                    + str(int(round(math.degrees(lens.yaw))))
+                    + ","
+                    + str(int(round(math.degrees(lens.pitch)))),
             );
         }
     }
@@ -215,7 +239,10 @@ impl Studio.depth_command(scene: Scene, args: list[str]) -> bool {
         if len(args) > 1 and args[1] in ways {
             self.outside = args[1];
         } elif len(args) > 1 {
-            self.say("ed_outside [whole|grey|hide]: how a view held to a band of depth shows what lies outside it");
+            self.say(
+                "ed_outside [whole|grey|hide]: how a view held to a band of depth shows what lies "
+                "outside it",
+            );
             return True;
         } else {
             self.outside = ways[(ways.index(self.outside) + 1) % 3];
@@ -223,7 +250,11 @@ impl Studio.depth_command(scene: Scene, args: list[str]) -> bool {
         self.keep_settings();
         self.say(
             "Outside a view's band of depth, things are "
-                + ("drawn as ever" if self.outside == "whole" else ("greyed" if self.outside == "grey" else "left out"))
+                + (
+                    "drawn as ever"
+                        if self.outside == "whole"
+                        else ("greyed" if self.outside == "grey" else "left out")
+                ),
         );
         return True;
     }
@@ -235,7 +266,6 @@ impl Studio.depth_command(scene: Scene, args: list[str]) -> bool {
     if which > 0 {
         words = words[1:];
     } elif self.port_now > 0 and self.port_now < len(self.ports) {
-        # The view last pointed at.
         which = self.port_now;
     } else {
         which = 1;
@@ -255,9 +285,20 @@ impl Studio.depth_command(scene: Scene, args: list[str]) -> bool {
         } elif len(given) == 2 {
             lens.yaw = math.radians(given[0]);
             lens.pitch = math.radians(max(-89.0, min(89.0, given[1])));
-            self.say("The " + title.lower() + " view looks " + str(int(given[0])) + " round and " + str(int(given[1])) + " up");
+            self.say(
+                "The "
+                    + title.lower()
+                    + " view looks "
+                    + str(int(given[0]))
+                    + " round and "
+                    + str(int(given[1]))
+                    + " up",
+            );
         } else {
-            self.say("ed_oblique [top|front|side] <yaw> <pitch> | off (Alt and a right drag turns an axis view)");
+            self.say(
+                "ed_oblique [top|front|side] <yaw> <pitch> | off (Alt and a right drag turns an "
+                "axis view)",
+            );
         }
         return True;
     }
@@ -281,7 +322,10 @@ impl Studio.depth_command(scene: Scene, args: list[str]) -> bool {
     } else {
         given = band_numbers(words[:2]);
         if len(given) != 2 or given[0] >= given[1] {
-            self.say("ed_depth [top|front|side] <low> <high> | selection | off: the band of depth an axis view shows");
+            self.say(
+                "ed_depth [top|front|side] <low> <high> | selection | off: the band of depth an "
+                "axis view shows",
+            );
             return True;
         }
         lens.depth_low = given[0];
@@ -289,8 +333,18 @@ impl Studio.depth_command(scene: Scene, args: list[str]) -> bool {
         lens.bounded = True;
     }
     self.say(
-        "The " + title.lower() + " view shows " + str(int(round(lens.depth_low))) + " to " + str(int(round(lens.depth_high)))
-            + " along " + ("x" if axis.x > 0.9 else ("y" if axis.y > 0.9 else ("z" if axis.z > 0.9 else "its line of sight")))
+        "The "
+            + title.lower()
+            + " view shows "
+            + str(int(round(lens.depth_low)))
+            + " to "
+            + str(int(round(lens.depth_high)))
+            + " along "
+            + (
+                "x"
+                    if axis.x > 0.9
+                    else ("y" if axis.y > 0.9 else ("z" if axis.z > 0.9 else "its line of sight"))
+            ),
     );
     return True;
 }

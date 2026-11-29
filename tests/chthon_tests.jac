@@ -1,34 +1,4 @@
 import math;
-import from engine.world.chthon {
-    ChthonTick,
-    LightningEvent,
-    HasLightning,
-    Electrode,
-    BOSS_RISE,
-    BOSS_MISSILE,
-    BOSS_SHOCKA,
-    BOSS_IDLE,
-    BOSS_GONE
-}
-import from engine.world.combat {
-    Opponent,
-    HasOpponent,
-    CombatState,
-    damage_opponent,
-    HasProjectile,
-    Projectile
-}
-import from engine.world.world { World, Player }
-import from engine.world.doors { Door, HasDoor }
-import from engine.world.signals { Signal, HasSignal, Targets }
-import from engine.world.speakers { Speaker }
-import from engine.world.particles { ShotTrail, HasTrail }
-import from engine.world.level { Level }
-import from engine.math.vec3 { Vec3 }
-import from engine.math.aabb { AABB }
-import from games.enemies { enemy_rule }
-import from games.opponents { register_speaker }
-import from engine.core.savegame { snapshot, restore }
 
 obj ChthonFixture {
     has world: World = World(),
@@ -39,44 +9,11 @@ obj ChthonFixture {
         power: Speaker = Speaker(path="sound/misc/power.wav", origin=Vec3()),
         doors: list[Door] = [];
 
-    def setup(skill: int = 1) {
-        rule = enemy_rule("q1", "monster_boss");
-        assert rule is not None;
-        self.boss = Opponent(rule=rule, health=3, max_health=3, dormant=True, skill=skill);
-        self.world +>:HasOpponent:+> self.boss;
-        self.world +>:HasSignal:+> self.boss.activation;
-        for path in [rule.sight_sound, rule.death_sound, rule.attack_sound] + rule.pain_sounds + rule.sounds {
-            register_speaker(self.world, self.boss, path);
-        }
-        self.event.speaker = self.power;
-        self.world +>:HasLightning:+> self.event;
-        self.world +>:HasSignal:+> self.event.activation;
-        for model in [1, 2] {
-            door = Door(
-                model=model,
-                trigger=AABB(mins=Vec3(), maxs=Vec3()),
-                travel=Vec3(z=100.0),
-                speed=100.0,
-                hold_time=3.0
-            );
-            self.doors.append(door);
-            self.world +>:HasDoor:+> door;
-            self.event +>:Electrode:+> door;
-        }
-    }
+    def setup(skill: int = 1);
 
-    def tick(dt: float = 0.01) {
-        self.world spawn ChthonTick(player=self.player, state=self.state, dt=dt);
-    }
+    def tick(dt: float = 0.01);
 
-    def heard(path: str) -> int {
-        for i in range(len(self.boss.speaker_paths)) {
-            if self.boss.speaker_paths[i] == path {
-                return self.boss.speakers[i].requests;
-            }
-        }
-        return -1;
-    }
+    def heard(path: str) -> int;
 }
 
 test "Chthon requires activation and rejects weapon damage while throwing original missiles" {
@@ -91,12 +28,11 @@ test "Chthon requires activation and rejects weapon damage while throwing origin
     for i in range(450) {
         f.tick();
     }
-    shots = [f.world->:HasProjectile:->][?:Projectile];
+    shots = [f.world ->:HasProjectile:->][?:Projectile];
     assert len(shots) == 2;
     for shot in shots {
         assert shot.hostile and shot.effect == "q1_lavaball" and shot.owner is f.boss;
         assert abs(shot.velocity.length() - 300.0) < 0.00001;
-        # T_MissileTouch: 100 + random() * 20.
         assert shot.damage >= 100 and shot.damage < 120;
     }
 }
@@ -106,11 +42,9 @@ test "Chthon plays boss.qc's sounds and skill sets its health" {
     f.setup();
     f.boss.activation.pending = 1;
     f.tick();
-    # boss_rise1: out1 as it breaks the surface, boss_rise2: sight1.
     assert f.heard("sound/boss1/out1.wav") == 1 and f.heard("sound/boss1/sight1.wav") == 0;
     f.tick(0.1);
     assert f.heard("sound/boss1/sight1.wav") == 1;
-    # boss_missile9 and 20 throw.
     f.tick(1.6);
     assert f.boss.boss_phase == BOSS_MISSILE;
     f.tick(0.8);
@@ -135,17 +69,15 @@ test "Chthon turns at its yaw speed and leads the player above Normal" {
     f.player.pos = Vec3(y=800.0, z=22.0);
     f.boss.activation.pending = 1;
     f.tick(1.69);
-    # The rise does not turn it; each boss_face turns 20 degrees.
     assert f.boss.yaw == 0.0 and f.boss.boss_phase == BOSS_RISE;
     f.tick(0.01);
     assert f.boss.boss_phase == BOSS_MISSILE;
     assert abs(math.degrees(f.boss.yaw) - 20.0) < 0.001;
     f.tick(0.1);
     assert abs(math.degrees(f.boss.yaw) - 40.0) < 0.001;
-    # On Hard the ball flies at where the player's ground speed will take it.
     f.player.velocity = Vec3(x=200.0, z=-50.0);
     f.tick(0.7);
-    shot = [f.world->:HasProjectile:->][?:Projectile][0];
+    shot = [f.world ->:HasProjectile:->][?:Projectile][0];
     assert shot.velocity.x > 30.0;
     level = ChthonFixture();
     level.setup(1);
@@ -154,7 +86,7 @@ test "Chthon turns at its yaw speed and leads the player above Normal" {
     level.boss.activation.pending = 1;
     level.tick(1.7);
     level.tick(0.8);
-    normal = [level.world->:HasProjectile:->][?:Projectile][0];
+    normal = [level.world ->:HasProjectile:->][?:Projectile][0];
     assert normal.velocity.x < shot.velocity.x;
 }
 
@@ -174,12 +106,10 @@ test "unaligned electrodes do no damage and three aligned strikes finish the bos
             door.state = "open";
             door.position = 1.0;
         }
-        # Uses in the same tick as the bolt starts are one use.
         f.event.activation.pending = 2;
         f.tick();
         assert f.boss.health == expected;
-        # lightning_fire: a bolt every tenth of a second, 100 units short.
-        trails = [f.world->:HasTrail:->][?:ShotTrail];
+        trails = [f.world ->:HasTrail:->][?:ShotTrail];
         assert trails and trails[-1].kind == "q1_lightning3";
         for i in range(110) {
             f.tick();

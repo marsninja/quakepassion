@@ -1,7 +1,3 @@
-"""Programs outside the studio (one kept for each kind of file, files opened
-with it, image files read again when one changes them) and how the mouse
-steers the views. Declarations live in studio.jac."""
-
 impl Studio.file_of(scene: Scene, what: str) -> str {
     stock = self.archive;
     if what.startswith("file:") and stock is not None and ".." not in what {
@@ -18,7 +14,6 @@ impl Studio.reread(name: str) -> bool {
     if stock is None {
         return False;
     }
-    # Fetched afresh; its small picture drawn again; the level built with it.
     stock.found.pop(name, None);
     fresh = stock.texture(name);
     if name not in self.thumbs {
@@ -36,7 +31,6 @@ impl Studio.watch_files(dt: float) {
     if stock is None or not self.watching {
         return;
     }
-    # By the clock on the wall: frames come as fast as the display lets them.
     now = time.time();
     due = now - self.watch_clock >= 0.5;
     if due {
@@ -56,7 +50,6 @@ impl Studio.watch_files(dt: float) {
             continue;
         }
         if name not in self.watched {
-            # As it was when it was first read.
             self.watched[name] = os.path.getmtime(path);
         } elif due and os.path.getmtime(path) != self.watched[name] {
             self.watched[name] = os.path.getmtime(path);
@@ -70,9 +63,18 @@ impl Studio.watch_files(dt: float) {
 }
 
 impl Studio.mouse_words -> str {
-    return "studio: mouse look=" + str(round(self.look_rate, 2)) + " invert=" + ("1" if self.look_flipped else "0")
-        + " wheel=" + str(round(self.wheel_rate, 2)) + " reverse=" + ("1" if self.wheel_flipped else "0") + " yaw="
-        + str(int(round(math.degrees(self.main.yaw)))) + " pitch=" + str(int(round(math.degrees(self.main.pitch))));
+    return "studio: mouse look="
+        + str(round(self.look_rate, 2))
+        + " invert="
+        + ("1" if self.look_flipped else "0")
+        + " wheel="
+        + str(round(self.wheel_rate, 2))
+        + " reverse="
+        + ("1" if self.wheel_flipped else "0")
+        + " yaw="
+        + str(int(round(math.degrees(self.main.yaw))))
+        + " pitch="
+        + str(int(round(math.degrees(self.main.pitch))));
 }
 
 impl Studio.outside_command(scene: Scene, args: list[str]) -> bool {
@@ -95,7 +97,9 @@ impl Studio.outside_command(scene: Scene, args: list[str]) -> bool {
         } elif what == "reverse" and value in ["on", "off"] {
             self.wheel_flipped = value == "on";
         } elif what {
-            self.say("ed_mouse [look <0.1 to 10>] [invert on|off] [wheel <0.1 to 10>] [reverse on|off]");
+            self.say(
+                "ed_mouse [look <0.1 to 10>] [invert on|off] [wheel <0.1 to 10>] [reverse on|off]"
+            );
             return True;
         }
         if what {
@@ -103,8 +107,12 @@ impl Studio.outside_command(scene: Scene, args: list[str]) -> bool {
         }
         print(self.mouse_words());
         self.say(
-            "The mouse turns the camera at " + str(round(self.look_rate, 2)) + (" (up is down)" if self.look_flipped else "")
-                + "; the wheel moves it at " + str(round(self.wheel_rate, 2)) + (" (the other way)" if self.wheel_flipped else "")
+            "The mouse turns the camera at "
+                + str(round(self.look_rate, 2))
+                + (" (up is down)" if self.look_flipped else "")
+                + "; the wheel moves it at "
+                + str(round(self.wheel_rate, 2))
+                + (" (the other way)" if self.wheel_flipped else ""),
         );
         return True;
     }
@@ -115,8 +123,9 @@ impl Studio.outside_command(scene: Scene, args: list[str]) -> bool {
             }
             self.say(
                 "Programs kept for: " + ", ".join(sorted(self.assoc.keys()))
-                if self.assoc
-                else "No program is kept for any file (ed_assoc <ending> \"<command line> %file%\")"
+                    if self.assoc
+                    else "No program is kept for any file (ed_assoc <ending> \"<command line> "
+                        "%file%\")",
             );
             return True;
         }
@@ -161,29 +170,41 @@ impl Studio.outside_command(scene: Scene, args: list[str]) -> bool {
             self.watching = args[1] == "on";
         }
         self.say(
-            "Image files are read again when they change" if self.watching else "Image files are read once (ed_reload reads them again)"
+            "Image files are read again when they change"
+                if self.watching
+                else "Image files are read once (ed_reload reads them again)",
         );
         return True;
     }
     if name != "ed_openwith" {
         return False;
     }
-    what = args[1] if len(args) > 1 else (self.material if self.material.startswith("file:") else scene.path);
+    what = args[1]
+        if len(args) > 1
+        else (self.material if self.material.startswith("file:") else scene.path);
     path = self.file_of(scene, what);
     if not path {
-        self.say("ed_openwith [file]: a path, or a material that is an image file of the project's (file:...)");
+        self.say(
+            "ed_openwith [file]: a path, or a material that is an image file of the project's "
+            "(file:...)",
+        );
         return True;
     }
     dot = path.rfind(".");
     ending = path[dot + 1:].lower() if dot >= 0 else "";
     line = self.assoc.get(ending, self.assoc.get("*", ""));
     if not line {
-        self.say("No program is kept for ." + ending + " files (ed_assoc " + ending + " \"<command line> %file%\")");
+        self.say(
+            "No program is kept for ."
+                + ending
+                + " files (ed_assoc "
+                + ending
+                + " \"<command line> %file%\")",
+        );
         return True;
     }
     quoted = "\"" + path + "\"" if " " in path else path;
     order = line.replace("%file%", quoted) if "%file%" in line else line + " " + quoted;
-    # Left running beside the studio.
     os.system("( " + order + " ) > /dev/null 2>&1 &");
     print("studio: opened " + path + " with " + line);
     self.say("Opened " + os.path.basename(path) + " with " + line);

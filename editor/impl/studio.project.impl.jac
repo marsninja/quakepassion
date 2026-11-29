@@ -1,10 +1,6 @@
-"""Projects (a folder with a manifest, scenes, prefabs and textures of its
-own), add-ons of entity classes read from text files, and what each game
-is set up with. Declarations live in studio.jac."""
-
 impl Studio.projects_folder -> str {
     folder = os.getenv("QP_PROJECTS", "");
-    return folder if folder else os.getcwd() + "/projects";
+    return folder or os.getcwd() + "/projects";
 }
 
 impl Studio.class_game -> str {
@@ -36,7 +32,6 @@ impl Studio.project_took(path: str) {
     if project is None or not path.startswith(held) or not path.endswith(".map") {
         return;
     }
-    # A scene saved among the project's is one of them.
     named = path[len(held):-4];
     if named and "/" not in named and named not in project.scenes {
         project.scenes.append(named);
@@ -54,7 +49,6 @@ impl Studio.all_recipes -> dict[str, str] {
     }
     project = self.project;
     if project is not None {
-        # The project's own have the last word on a name.
         for kept in project.recipes.keys() {
             both[kept] = project.recipes[kept];
         }
@@ -71,14 +65,10 @@ impl Studio.load_addon(path: str) -> int {
     } except OSError {
         return -1;
     }
-    # What it added before is taken out first, so that a class it no
-    # longer has is gone.
     drop_classes(self.addons.get(path, []));
     taken = add_classes(addon_classes(text));
     self.addons[path] = taken;
     self.classes_seen = "";
-    # The folders it names beside its file: image files to use as
-    # materials, and prefabs. Each is known by the add-on's name.
     label = addon_label(path);
     self.addon_labels[path] = label;
     self.addon_textures.pop(label, None);
@@ -115,19 +105,16 @@ impl Studio.sync_addons {
         }
         links = self.all_links();
         for link in links.keys() {
-            # A project's link may be a path from the project's own folder.
             folders["link:" + link] = links[link]
                 if links[link].startswith("/") or not self.project_folder
                 else self.project_folder + "/" + links[link];
         }
         stock.extras = folders;
-        # What was read of such folders is read again.
         stock.found = {};
         stock.listed = {};
     }
     self.materials_changed += 1;
     self.folds += 1;
-    # The library lists itself only when asked: what add-ons bring is asked for here.
     panel = self.ui;
     if panel is not None {
         self.list_library(panel);
@@ -140,10 +127,22 @@ impl Studio.addon_words(path: str) -> str {
     pictures = len(stock.extra_names("addon:" + label)) if stock is not None else 0;
     prefabs = 0;
     if label in self.addon_prefabs {
-        prefabs = len([each for each in own_files(self.addon_prefabs[label]) if each.lower().endswith(".map")]);
+        prefabs = len([
+            each
+            for each in own_files(self.addon_prefabs[label])
+            if each.lower().endswith(".map")
+        ]);
     }
-    return "studio: addon " + path + " classes=" + ",".join(self.addons.get(path, [])) + " name=" + label + " materials="
-        + str(pictures) + " prefabs=" + str(prefabs);
+    return "studio: addon "
+        + path
+        + " classes="
+        + ",".join(self.addons.get(path, []))
+        + " name="
+        + label
+        + " materials="
+        + str(pictures)
+        + " prefabs="
+        + str(prefabs);
 }
 
 impl Studio.apply_game(game: str) {
@@ -189,7 +188,6 @@ impl Studio.close_project {
     if stock is not None {
         stock.folder = "";
     }
-    # Its links and lists go with it.
     self.sync_addons();
     self.materials_changed += 1;
     ui = self.ui;
@@ -214,7 +212,6 @@ impl Studio.open_project(folder: str) -> bool {
     self.folds += 1;
     stock = self.archive;
     if stock is not None {
-        # Its image files are the ones offered as materials.
         stock.folder = folder + "/textures";
     }
     if project.material {
@@ -236,7 +233,6 @@ impl Studio.open_project(folder: str) -> bool {
             self.say("The project's add-on " + addon + " could not be read");
         }
     }
-    # The folders it links to are materials now.
     self.sync_addons();
     ui = self.ui;
     if ui is not None {
@@ -250,11 +246,26 @@ impl Studio.project_words -> str {
     if project is None {
         return "studio: project none";
     }
-    return "studio: project " + os.path.basename(self.project_folder) + " game=" + project.game + " start="
-        + (project.start if project.start else "-") + " scenes=" + (",".join(sorted(project.scenes)) if project.scenes else "-")
-        + " material=" + (project.material if project.material else "-") + " build="
-        + (project.build if project.build else "-") + " bake=" + str(project.bake) + " addons=" + str(len(project.addons))
-        + " recipes=" + str(len(project.recipes)) + " name=" + project.name;
+    return "studio: project "
+        + os.path.basename(self.project_folder)
+        + " game="
+        + project.game
+        + " start="
+        + (project.start or "-")
+        + " scenes="
+        + (",".join(sorted(project.scenes)) if project.scenes else "-")
+        + " material="
+        + (project.material or "-")
+        + " build="
+        + (project.build or "-")
+        + " bake="
+        + str(project.bake)
+        + " addons="
+        + str(len(project.addons))
+        + " recipes="
+        + str(len(project.recipes))
+        + " name="
+        + project.name;
 }
 
 impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
@@ -263,11 +274,13 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
     if name == "ed_game" {
         games = ["passion", "q1", "q2", "q3"];
         if len(args) >= 3 and args[2] == "dir" {
-            # A game's folder, or a pack's laid over one; Passion draws on
-            # every game, so its folder is the one they are all under.
             pack = shelf().find(args[1]);
             if args[1] != "passion" and pack is None {
-                self.say("ed_game <game> dir [folder]: " + args[1] + " is no game or pack (q1, q2, q3, passion, hipnotic, xatrix...)");
+                self.say(
+                    "ed_game <game> dir [folder]: "
+                        + args[1]
+                        + " is no game or pack (q1, q2, q3, passion, hipnotic, xatrix...)",
+                );
                 return True;
             }
             folder = os.path.expanduser(args[3].strip()) if len(args) > 3 else "";
@@ -282,7 +295,14 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
             now = game_directory("passion") if pack is None else pack_folder(pack);
             print("studio: game " + args[1] + " dir=" + now + " set=" + ("1" if folder else "0"));
             self.say(
-                args[1] + "'s files are looked for in " + now + (", from the next thing opened" if folder else ", as it is found without being told")
+                args[1]
+                    + "'s files are looked for in "
+                    + now
+                    + (
+                        ", from the next thing opened"
+                            if folder
+                            else ", as it is found without being told"
+                    ),
             );
             self.seen_revision = -1;
             return True;
@@ -290,15 +310,25 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
         if len(args) < 3 or args[1] not in games or args[2] not in ["material", "build", "bake"] {
             for game in games {
                 print(
-                    "studio: game " + game + " material=" + self.game_setup.get(game + ".material", "-") + " build="
-                        + self.game_setup.get(game + ".build", "-") + " bake=" + self.game_setup.get(game + ".bake", "-")
-                        + " dir=" + game_directory(game)
+                    "studio: game "
+                        + game
+                        + " material="
+                        + self.game_setup.get(game + ".material", "-")
+                        + " build="
+                        + self.game_setup.get(game + ".build", "-")
+                        + " bake="
+                        + self.game_setup.get(game + ".bake", "-")
+                        + " dir="
+                        + game_directory(game),
                 );
             }
             for id in sorted(set_folders().keys()) {
                 print("studio: folder " + id + "=" + set_folders()[id]);
             }
-            self.say("ed_game <passion|q1|q2|q3> <material|build|bake> [value]: what a scene of that game begins with; ed_game <game> dir [folder]: where its files are");
+            self.say(
+                "ed_game <passion|q1|q2|q3> <material|build|bake> [value]: what a scene of that "
+                "game begins with; ed_game <game> dir [folder]: where its files are",
+            );
             return True;
         }
         key = args[1] + "." + args[2];
@@ -307,7 +337,11 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
             self.say("ed_game " + args[1] + " build <full|quick|flat>");
             return True;
         }
-        if args[2] == "bake" and value and value != "planes" and (not value.isdigit() or int(value) < 32) {
+        if args[2] == "bake"
+            and value
+            and value != "planes"
+            and (not value.isdigit() or int(value) < 32)
+        {
             self.say("ed_game " + args[1] + " bake <planes|cell>: a cell is 32 units wide or more");
             return True;
         }
@@ -317,13 +351,12 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
             self.game_setup.pop(key, None);
         }
         self.keep_settings();
-        # Taken up now when the scene in hand is of that game.
         self.game_applied = "";
         self.apply_game(scene.game);
         self.say(
             "A " + args[1] + " scene begins with " + args[2] + " " + value
-            if value
-            else "A " + args[1] + " scene begins with the " + args[2] + " in hand"
+                if value
+                else "A " + args[1] + " scene begins with the " + args[2] + " in hand",
         );
         return True;
     }
@@ -334,14 +367,24 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
                 print(self.addon_words(path));
             }
             print(
-                "studio: tools commands=" + str(len(STUDIO_COMMANDS)) + " classes=" + str(len(class_names()))
-                    + " addons=" + str(len(self.addons)) + " recipes=" + str(len(self.all_recipes())) + " keys="
-                    + str(len(bound_chords(self.key_layers)))
+                "studio: tools commands="
+                    + str(len(STUDIO_COMMANDS))
+                    + " classes="
+                    + str(len(class_names()))
+                    + " addons="
+                    + str(len(self.addons))
+                    + " recipes="
+                    + str(len(self.all_recipes()))
+                    + " keys="
+                    + str(len(bound_chords(self.key_layers))),
             );
             self.say(
-                str(len(self.addons)) + " add-ons: " + ", ".join([os.path.basename(path) for path in sorted(self.addons.keys())])
-                if self.addons
-                else "No add-ons are loaded (ed_addon <file>: a text file of class lines, and of the folders of textures and prefabs beside it)"
+                str(len(self.addons))
+                    + " add-ons: "
+                    + ", ".join([os.path.basename(path) for path in sorted(self.addons.keys())])
+                    if self.addons
+                    else "No add-ons are loaded (ed_addon <file>: a text file of class lines, and "
+                        "of the folders of textures and prefabs beside it)",
             );
             return True;
         }
@@ -355,7 +398,11 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
                     count += 1;
                 }
             }
-            self.say("Read " + str(count) + " add-ons again" if count else "ed_addon reload: no such add-on is loaded");
+            self.say(
+                "Read " + str(count) + " add-ons again"
+                    if count
+                    else "ed_addon reload: no such add-on is loaded",
+            );
             return True;
         }
         if how == "drop" {
@@ -368,11 +415,18 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
                         self.keep_settings();
                     }
                     inside = self.project_folder + "/";
-                    if project is not None and path.startswith(inside) and path[len(inside):] in project.addons {
+                    if project is not None
+                        and path.startswith(inside)
+                        and path[len(inside):] in project.addons
+                    {
                         project.addons.remove(path[len(inside):]);
                         self.save_project();
                     }
-                    self.say("The add-on " + os.path.basename(path) + " is dropped, and its classes with it");
+                    self.say(
+                        "The add-on "
+                            + os.path.basename(path)
+                            + " is dropped, and its classes with it",
+                    );
                     return True;
                 }
             }
@@ -380,7 +434,10 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         path = how;
-        if not os.path.isfile(path) and project is not None and os.path.isfile(self.project_folder + "/" + how) {
+        if not os.path.isfile(path)
+            and project is not None
+            and os.path.isfile(self.project_folder + "/" + how)
+        {
             path = self.project_folder + "/" + how;
         }
         taken = self.load_addon(path);
@@ -390,7 +447,6 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
         }
         inside = self.project_folder + "/";
         if project is not None and path.startswith(inside) {
-            # The project's own: named in its manifest, to load with it.
             if path[len(inside):] not in project.addons {
                 project.addons.append(path[len(inside):]);
                 self.save_project();
@@ -410,9 +466,15 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
     if not how {
         print(self.project_words());
         self.say(
-            "Project " + project.name + " in " + self.project_folder + ": " + str(len(project.scenes)) + " scenes"
-            if project is not None
-            else "No project is open (ed_project new <folder> [name], ed_project open <folder>)"
+            "Project "
+                + project.name
+                + " in "
+                + self.project_folder
+                + ": "
+                + str(len(project.scenes))
+                + " scenes"
+                if project is not None
+                else "No project is open (ed_project new <folder> [name], ed_project open <folder>)",
         );
         return True;
     }
@@ -423,7 +485,9 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
     }
     if how == "new" or how == "open" {
         if len(args) < 3 or not args[2].strip() {
-            self.say("ed_project " + how + " <folder>: a path, or a name under " + self.projects_folder());
+            self.say(
+                "ed_project " + how + " <folder>: a path, or a name under " + self.projects_folder()
+            );
             return True;
         }
         folder = args[2] if args[2].startswith("/") else self.projects_folder() + "/" + args[2];
@@ -434,7 +498,9 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
             }
             self.close_project();
             words = " ".join(args[3:]).strip();
-            self.project = Project(name=words if words else os.path.basename(folder), game="passion", material=self.material);
+            self.project = Project(
+                name=words or os.path.basename(folder), game="passion", material=self.material
+            );
             self.project_folder = folder;
             self.folds += 1;
             self.save_project();
@@ -452,7 +518,14 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
             if at_hand.start and os.path.isfile(first) {
                 self.open_map(first);
             }
-            self.say("Project " + at_hand.name + ": " + str(len(at_hand.scenes)) + " scenes, in " + folder);
+            self.say(
+                "Project "
+                    + at_hand.name
+                    + ": "
+                    + str(len(at_hand.scenes))
+                    + " scenes, in "
+                    + folder,
+            );
         }
         return True;
     }
@@ -471,7 +544,6 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
     sought = file_name(args[2]) if len(args) > 2 else "";
     if how == "drop" {
         if sought in project.scenes {
-            # The file stays where it is; the project no longer counts it.
             project.scenes.remove(sought);
             if project.start == sought {
                 project.start = sorted(project.scenes)[0] if project.scenes else "";
@@ -500,8 +572,7 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
         } elif args[2] == "game" and value in ["passion", "q1", "q2", "q3"] {
             project.game = value;
         } elif args[2] == "material" {
-            # The one in hand when none is named.
-            project.material = value if value else self.material;
+            project.material = value or self.material;
             self.material = project.material;
             self.materials_changed += 1;
         } elif args[2] == "build" and value in ["full", "quick", "flat"] {
@@ -511,7 +582,9 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
                 self.luxel = 16.0 if value == "full" else 32.0;
             }
             self.built_geometry = -1;
-        } elif args[2] == "bake" and (value in ["off", "planes"] or (value.isdigit() and int(value) >= 32)) {
+        } elif args[2] == "bake"
+            and (value in ["off", "planes"] or (value.isdigit() and int(value) >= 32))
+        {
             project.bake = 0 if value == "off" else (1 if value == "planes" else int(value));
             self.vis_cell = float(project.bake);
             self.built_geometry = -1;
@@ -520,9 +593,12 @@ impl Studio.project_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         self.save_project();
-        self.say("The project's " + args[2] + " is " + (value if value else project.material));
+        self.say("The project's " + args[2] + " is " + (value or project.material));
         return True;
     }
-    self.say("ed_project [new|open <folder>] [close] [add] [drop|start <scene>] [set name|game|material|build|bake <value>]");
+    self.say(
+        "ed_project [new|open <folder>] [close] [add] [drop|start <scene>] [set "
+        "name|game|material|build|bake <value>]",
+    );
     return True;
 }

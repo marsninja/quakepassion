@@ -1,4 +1,3 @@
-"""Native file and directory APIs must share a compatible libc errno declaration."""
 import os;
 import from pathlib { Path }
 

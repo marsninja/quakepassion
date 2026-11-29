@@ -1,15 +1,4 @@
-"""Original e1m7 encounter activation, electrodes, death output and persistence."""
 import os;
-import from engine.world.world { World, Player }
-import from engine.world.level { load_level, spawn_player }
-import from games.opponents { populate_opponents }
-import from games.items { populate_pickups }
-import from engine.world.combat { Opponent, HasOpponent, CombatState, damage_opponent }
-import from engine.world.chthon { ChthonTick, LightningEvent, HasLightning, Electrode }
-import from engine.world.doors { Door, DoorTick }
-import from engine.world.signals { Fire }
-import from engine.core.savegame { snapshot, restore }
-import from engine.math.vec3 { Vec3 }
 
 with entry {
     directory = os.getenv("HOME", "") + "/quake-assets/id1";
@@ -19,16 +8,16 @@ with entry {
     populate_pickups(world, level, directory);
     bosses = [
         enemy
-        for enemy in [world->:HasOpponent:->][?:Opponent]
+        for enemy in [world ->:HasOpponent:->][?:Opponent]
         if enemy.rule.script == "chthon"
     ];
     assert len(bosses) == 1;
     boss = bosses[0];
     assert boss.activation.enabled;
-    events = [world->:HasLightning:->][?:LightningEvent];
+    events = [world ->:HasLightning:->][?:LightningEvent];
     assert len(events) == 1;
     event = events[0];
-    doors = [event->:Electrode:->][?:Door];
+    doors = [event ->:Electrode:->][?:Door];
     assert len(doors) == 2 and all(door.enabled for door in doors);
     player = spawn_player(level);
     player.god_mode = True;
@@ -49,7 +38,7 @@ with entry {
                 bsp=level.bsp,
                 collision=level.collision,
                 player_origin=Vec3(x=1.0e6, y=1.0e6, z=1.0e6),
-                dt=0.01
+                dt=0.01,
             );
             world spawn ChthonTick(player=player, state=state, dt=0.01);
             if all(door.state == "open" for door in doors) {
@@ -69,7 +58,7 @@ with entry {
                 bsp=level.bsp,
                 collision=level.collision,
                 player_origin=Vec3(x=1.0e6, y=1.0e6, z=1.0e6),
-                dt=0.01
+                dt=0.01,
             );
             world spawn ChthonTick(player=player, state=state, dt=0.01);
         }
@@ -77,6 +66,7 @@ with entry {
     }
     assert boss.boss_phase == 7 and not boss.visual.visible and state.kills == 1;
     print(
-        "CHTHON PASS: original model, awakening, three electrode strikes, saved shocks, death output"
+        "CHTHON PASS: original model, awakening, three electrode strikes, saved shocks, death "
+        "output",
     );
 }

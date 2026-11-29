@@ -1,13 +1,3 @@
-import from engine.world.signals { Signal, Targets, Fire, HasSignal, SignalTick }
-import from engine.world.world { World, Player }
-import from engine.world.inventory { AdjustInventory }
-import from engine.world.level { Level }
-import from engine.world.combat { CombatState }
-import from engine.core.savegame { snapshot, restore }
-import from tests.door_support { DoorFixture }
-import from engine.formats.bsp { MapEntity }
-import from engine.world.doors { load_doors, Door, HasDoor }
-
 test "activation relays fan out once through cycles" {
     source = Signal();
     relay = Signal(relay=True);
@@ -125,7 +115,7 @@ test "authored startup triggers deliver after game specific startup delays" {
             MapEntity(fields={"classname": "trigger_always", "target": "gate"})
         );
         load_doors(fixture.world, fixture.bsp, fixture.collision);
-        door = [fixture.world->:HasDoor:->][?:Door][0];
+        door = [fixture.world ->:HasDoor:->][?:Door][0];
         fixture.world spawn SignalTick(dt=0.1);
         assert door.activation.pending == 0;
         fixture.world spawn SignalTick(dt=0.10001);
@@ -176,12 +166,12 @@ test "authored timers use game startup timing and deterministic bounded variance
                     "target": "gate",
                     "spawnflags": "1",
                     "wait": "1",
-                    "random": "0"
-                }
-            )
+                    "random": "0",
+                },
+            ),
         );
         load_doors(fixture.world, fixture.bsp, fixture.collision);
-        door = [fixture.world->:HasDoor:->][?:Door][0];
+        door = [fixture.world ->:HasDoor:->][?:Door][0];
         fixture.world spawn SignalTick(dt=0.1);
         assert door.activation.pending == (1 if game == "q3" else 0);
         fixture.world spawn SignalTick(dt=1.9);
@@ -191,8 +181,6 @@ test "authored timers use game startup timing and deterministic bounded variance
     b = Signal(interval=1.0, variance=0.25, random_state=121);
     for i in range(32) {
         interval = a.sample(a.interval);
-        assert interval >= 0.75
-            and interval <= 1.25
-            and interval == b.sample(b.interval);
+        assert interval >= 0.75 and interval <= 1.25 and interval == b.sample(b.interval);
     }
 }

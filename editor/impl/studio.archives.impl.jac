@@ -1,8 +1,3 @@
-"""The studio's archives changed in place: a PAK's or a PK3's files listed,
-one put in or put in place of another, one or a folder dropped.
-Declarations live in studio.jac."""
-
-"""The files an archive on disk holds. None when it is not one this reads."""
 def:priv archive_read(path: str) -> list[tuple[str, bytes]] | None {
     try {
         if path.lower().endswith(".pak") {
@@ -26,7 +21,10 @@ impl Studio.archive_command(scene: Scene, args: list[str]) -> bool {
     path = args[2] if len(args) > 2 else "";
     is_pak = path.lower().endswith(".pak");
     if not (is_pak or path.lower().endswith(".pk3")) {
-        self.say("ed_pack list <archive.pak|.pk3> | add <archive> <file> [name inside] | drop <archive> <name, or folder/>");
+        self.say(
+            "ed_pack list <archive.pak|.pk3> | add <archive> <file> [name inside] | drop <archive> "
+            "<name, or folder/>",
+        );
         return True;
     }
     held: list[tuple[str, bytes]] = [];
@@ -55,16 +53,20 @@ impl Studio.archive_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if lies_in(path, [game_directory(game) for game in ["q1", "q2", "q3"]]) {
-        # A game's own archives are left as they are.
         print("studio: archive " + label + " refused");
-        self.say("ed_pack: " + label + " is one of a game's own archives; copy it and change the copy");
+        self.say(
+            "ed_pack: " + label + " is one of a game's own archives; copy it and change the copy"
+        );
         return True;
     }
     after = held;
     named = "";
     if how == "add" {
         if len(args) < 4 or not os.path.isfile(args[3]) {
-            self.say("ed_pack add <archive> <file> [name inside]: no such file " + (args[3] if len(args) > 3 else ""));
+            self.say(
+                "ed_pack add <archive> <file> [name inside]: no such file "
+                    + (args[3] if len(args) > 3 else ""),
+            );
             return True;
         }
         fresh = b"";
@@ -92,14 +94,13 @@ impl Studio.archive_command(scene: Scene, args: list[str]) -> bool {
         self.say(str(error));
         return True;
     }
-    # Written beside it and put in its place, so a write cut short leaves the archive as it was.
     try {
         folder = os.path.dirname(path);
         if folder {
             os.makedirs(folder, exist_ok=True);
         }
-        with open(path + ".new", "wb") as file {
-            file.write(packed);
+        with open(path + ".new", "wb") as out_file {
+            out_file.write(packed);
         }
         os.replace(path + ".new", path);
     } except OSError {
@@ -107,12 +108,25 @@ impl Studio.archive_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     print(
-        "studio: archive " + label + " files=" + str(len(after)) + " bytes=" + str(len(packed)) + " " + how + "=" + named
-            + " was=" + str(len(held))
+        "studio: archive "
+            + label
+            + " files="
+            + str(len(after))
+            + " bytes="
+            + str(len(packed))
+            + " "
+            + how
+            + "="
+            + named
+            + " was="
+            + str(len(held)),
     );
     self.say(
-        ("Put " + named + " in " if how == "add" else "Dropped " + named + " from ") + label + ": " + str(len(after))
-            + " files now"
+        ("Put " + named + " in " if how == "add" else "Dropped " + named + " from ")
+            + label
+            + ": "
+            + str(len(after))
+            + " files now",
     );
     return True;
 }

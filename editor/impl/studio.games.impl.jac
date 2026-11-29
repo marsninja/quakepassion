@@ -1,22 +1,27 @@
-"""Entities that carry the game whose rules they run under, and the spots
-bots camp at. A scene of the studio's own is no one game's: an item, a
-monster or a fixture in it spawns by the rules of the game named in its
-`asset_game` field, as in a generated level. Declarations live in
-studio.jac."""
-
 impl Studio.game_for(scene: Scene, classname: str) -> str {
     if scene.game != "passion" {
-        # A level of one game: everything in it is that game's.
         return "";
     }
     known = class_info(classname);
     if known is None or known.solid {
         return "";
     }
-    # What a game's own rules spawn: its pickups, monsters and fixtures. A
-    # player start, a light or a trigger is the same thing in every game.
     family = classname.split("_")[0];
-    if "_" not in classname or family not in ["item", "weapon", "ammo", "monster", "misc", "trap", "key", "holdable", "team", "turret", "light"] {
+    if "_" not in classname
+        or family not in [
+            "item",
+            "weapon",
+            "ammo",
+            "monster",
+            "misc",
+            "trap",
+            "key",
+            "holdable",
+            "team",
+            "turret",
+            "light",
+        ]
+    {
         return "";
     }
     games = [each for each in known.games.split() if each in ["q1", "q2", "q3"]];
@@ -45,17 +50,25 @@ impl Studio.game_findings(scene: Scene) -> list[Finding] {
         known = class_info(kind);
         if not carried {
             found.append(
-                Finding(words=item.title() + " carries no game: it is spawned by no game's rules (ed_assetgame fill)", item=item)
+                Finding(
+                    words=item.title()
+                        + " carries no game: it is spawned by no game's rules (ed_assetgame fill)",
+                    item=item,
+                ),
             );
         } elif known is not None and carried not in known.games.split() {
-            found.append(Finding(words=item.title() + " carries " + carried + ", a game that has no " + kind, item=item));
+            found.append(
+                Finding(
+                    words=item.title() + " carries " + carried + ", a game that has no " + kind,
+                    item=item,
+                ),
+            );
         }
     }
     return found;
 }
 
 impl Studio.draw_camps {
-    # How far a bot camps from each camp spot, and where bots are told to roam.
     for shape in self.shapes {
         kind = shape.item.classname();
         if kind != "info_camp" and kind != "item_botroam" {
@@ -78,7 +91,7 @@ impl Studio.draw_camps {
             wire_line(
                 Vec3(x=at.x + reach * math.cos(first), y=at.y + reach * math.sin(first), z=at.z),
                 Vec3(x=at.x + reach * math.cos(second), y=at.y + reach * math.sin(second), z=at.z),
-                tone
+                tone,
             );
         }
     }
@@ -92,8 +105,14 @@ impl Studio.games_command(scene: Scene, args: list[str]) -> bool {
         for item in scene.items() {
             if item.classname() == "info_camp" or item.classname() == "item_botroam" {
                 print(
-                    "studio: camp " + item.classname() + " origin=" + item.fields.get("origin", "").replace(" ", ",")
-                        + " range=" + item.fields.get("range", "0") + " weight=" + item.fields.get("weight", "0")
+                    "studio: camp "
+                        + item.classname()
+                        + " origin="
+                        + item.fields.get("origin", "").replace(" ", ",")
+                        + " range="
+                        + item.fields.get("range", "0")
+                        + " weight="
+                        + item.fields.get("weight", "0"),
                 );
                 count += 1;
             }
@@ -101,8 +120,9 @@ impl Studio.games_command(scene: Scene, args: list[str]) -> bool {
         print("studio: camps " + str(count));
         self.say(
             str(count) + " spots for bots: a ring shows how far each is camped at"
-            if count
-            else "No camp spots: add an info_camp (range, weight) where a bot should wait, or an item_botroam to draw bots through"
+                if count
+                else "No camp spots: add an info_camp (range, weight) where a bot should wait, or "
+                    "an item_botroam to draw bots through",
         );
         return True;
     }
@@ -111,7 +131,6 @@ impl Studio.games_command(scene: Scene, args: list[str]) -> bool {
     }
     count = 0;
     if how == "fill" {
-        # Every entity that needs a game and has none takes its class's.
         for item in scene.items() {
             needs = self.game_for(scene, item.classname());
             if needs and not item.fields.get("asset_game", "") {
@@ -132,7 +151,10 @@ impl Studio.games_command(scene: Scene, args: list[str]) -> bool {
             count = len(chosen);
         }
     } else {
-        self.say("ed_assetgame <q1|q2|q3|none|fill>: the game whose rules the selected entities are spawned by; fill gives every entity its class's");
+        self.say(
+            "ed_assetgame <q1|q2|q3|none|fill>: the game whose rules the selected entities are "
+            "spawned by; fill gives every entity its class's",
+        );
         return True;
     }
     print("studio: asset games set=" + str(count));

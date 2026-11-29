@@ -1,9 +1,4 @@
-"""The studio's log panel: the console's last lines kept in sight along the
-foot of the level views, and scrolled back through. Declarations live in
-studio.jac."""
-
 impl Studio.log_area -> Rect {
-    # Along the foot of the level views that are showing, across all of them.
     left = 0;
     right = 0;
     foot = 0;
@@ -52,7 +47,13 @@ impl Studio.draw_log_panel {
     letters = max(8, (area.w - 16) // max(1, canvas.text_width("n", canvas.theme.small)));
     row = 0;
     for line in log_window(said, self.log_rows, self.log_back) {
-        canvas.text(log_fitted(line, letters), area.x + 8, area.y + 20 + row * 16, canvas.theme.text, canvas.theme.small);
+        canvas.text(
+            log_fitted(line, letters),
+            area.x + 8,
+            area.y + 20 + row * 16,
+            canvas.theme.text,
+            canvas.theme.small,
+        );
         row += 1;
     }
     canvas.unclip();
@@ -61,8 +62,16 @@ impl Studio.draw_log_panel {
 impl Studio.log_panel_words -> str {
     said = self.log_said();
     held = log_window(said, self.log_rows, self.log_back);
-    return "studio: logpanel rows=" + str(self.log_rows) + " lines=" + str(len(said)) + " back=" + str(self.log_back)
-        + " shown=" + str(len(held)) + " last=" + (held[-1].replace(" ", "_")[:60] if len(held) > 0 else "");
+    return "studio: logpanel rows="
+        + str(self.log_rows)
+        + " lines="
+        + str(len(said))
+        + " back="
+        + str(self.log_back)
+        + " shown="
+        + str(len(held))
+        + " last="
+        + (held[-1].replace(" ", "_")[:60] if len(held) > 0 else "");
 }
 
 impl Studio.logpanel_command(scene: Scene, args: list[str]) -> bool {
@@ -99,14 +108,15 @@ impl Studio.logpanel_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if self.log_panel == was_open and self.log_rows == was_rows {
-        # As it was: nothing to say, and nothing to keep.
         return True;
     }
     self.keep_settings();
     self.say(
-        "The console's last " + str(self.log_rows) + " lines stay along the foot of the views (ed_log panel up, down, end)"
-        if self.log_panel
-        else "The log panel is put away"
+        "The console's last "
+            + str(self.log_rows)
+            + " lines stay along the foot of the views (ed_log panel up, down, end)"
+            if self.log_panel
+            else "The log panel is put away",
     );
     return True;
 }

@@ -1,8 +1,3 @@
-"""The studio's grid, remembered views, hiding, history and autosave.
-Declarations live in studio.jac."""
-
-"""Where a line of sight comes down on a level height, ahead of the eye and
-no further than a level is wide. None when it never does."""
 def:priv level_point(line: list[Vec3], height: float) -> Vec3 | None {
     if abs(line[1].z) < 0.0001 {
         return None;
@@ -28,7 +23,6 @@ impl Studio.keep_journal(dt: float) {
         return;
     }
     if scene.name != self.journal_of {
-        # Another scene: its own journal, begun from how it stands.
         self.journal_of = scene.name;
         self.journal_kept = [];
         self.journal_last = scene.journal.done[-1] if len(scene.journal.done) > 0 else None;
@@ -36,11 +30,9 @@ impl Studio.keep_journal(dt: float) {
     }
     done = scene.journal.done;
     newest = done[-1] if len(done) > 0 else None;
-    # Half a second of the clock's own time between states taken.
     if newest is None or newest is self.journal_last or time.time() - self.journal_clock < 0.5 {
         return;
     }
-    # The steps since the last state taken, by name, and the state they left.
     named: list[str] = [];
     for step in reversed(done) {
         if step is self.journal_last {
@@ -66,8 +58,13 @@ impl Studio.autosave(dt: float, now: bool) {
     }
     self.autosave_clock += dt;
     if not now
-        and (self.autosave_every <= 0.0 or self.autosave_clock < self.autosave_every or not scene.dirty
-        or scene.revision == self.autosaved) {
+        and (
+            self.autosave_every <= 0.0
+            or self.autosave_clock < self.autosave_every
+            or not scene.dirty
+            or scene.revision == self.autosaved
+        )
+    {
         return;
     }
     self.autosave_clock = 0.0;
@@ -78,12 +75,9 @@ impl Studio.autosave(dt: float, now: bool) {
         with open(path, "w") as file {
             file.write(write_map(scene_map(scene)));
         }
-        # What the latest steps left, taken now if it has not been.
         self.journal_clock = 0.0;
         self.keep_journal(0.0);
         if self.journal_of == scene.name and len(self.journal_kept) > 0 {
-            # Beside it, the states its latest steps left it in: after a crash
-            # any of them can be opened again (ed_recover).
             with open(self.journal_path(scene.name[7:]), "w") as file {
                 file.write(journal_text(self.journal_kept));
             }
@@ -124,7 +118,6 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
         }
         into = self.ports[numbers[0]].camera.forward();
         if name == "ed_clip_line" {
-            # The plane that holds the line and the view's own line of sight.
             normal = second.sub(first).cross(into);
             if normal.length() < 0.0001 {
                 self.say("That line runs straight into the view");
@@ -134,7 +127,9 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             keep = args[6] if len(args) > 6 and args[6] in ["back", "front", "both"] else "both";
             if not scene.selected_solids() {
                 self.say("Select the brushes to cut");
-            } elif not scene.clip_selection(Plane3(normal=normal, dist=normal.dot(first)), keep, self.material) {
+            } elif not scene.clip_selection(
+                Plane3(normal=normal, dist=normal.dot(first)), keep, self.material
+            ) {
                 self.say("That line cuts nothing selected");
             }
             return True;
@@ -144,14 +139,16 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         if self.ports[numbers[0]].camera.span <= 0.0 {
-            # In the 3D view the rectangle is drawn on the level it would stand on: the height of
-            # the selection's middle, or of the origin, on the grid.
             notch = max(1.0, self.grid);
             floor_at = float(round(anchor.z / notch)) * notch;
             watched = self.port_now;
             self.watch(numbers[0]);
-            corner = level_point(self.camera.sight(self.view_area(), numbers[1], numbers[2]), floor_at);
-            other = level_point(self.camera.sight(self.view_area(), numbers[3], numbers[4]), floor_at);
+            corner = level_point(
+                self.camera.sight(self.view_area(), numbers[1], numbers[2]), floor_at
+            );
+            other = level_point(
+                self.camera.sight(self.view_area(), numbers[3], numbers[4]), floor_at
+            );
             self.watch(watched);
             if corner is None or other is None {
                 self.say("That drag leaves the level the box would stand on: draw it on the floor");
@@ -161,16 +158,21 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             east = float(round(max(corner.x, other.x) / notch)) * notch;
             south = float(round(min(corner.y, other.y) / notch)) * notch;
             north = float(round(max(corner.y, other.y) / notch)) * notch;
-            if east - west < notch or north - south < notch
+            if east - west < notch
+                or north - south < notch
                 or scene.create_solid(
-                    box_sides(Vec3(x=west, y=south, z=floor_at), Vec3(x=east, y=north, z=floor_at + 64.0), self.material)
-                ) is None {
+                    box_sides(
+                        Vec3(x=west, y=south, z=floor_at),
+                        Vec3(x=east, y=north, z=floor_at + 64.0),
+                        self.material,
+                    ),
+                )
+                    is None
+            {
                 self.say("That rectangle encloses nothing");
             }
             return True;
         }
-        # The rectangle, and sixty-four units along the line of sight: up
-        # from the anchor's height in the top view, about it in the others.
         low = Vec3(x=min(first.x, second.x), y=min(first.y, second.y), z=min(first.z, second.z));
         high = Vec3(x=max(first.x, second.x), y=max(first.y, second.y), z=max(first.z, second.z));
         deep = 64.0;
@@ -241,9 +243,18 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             label = str(number);
         }
         eye = self.main.eye;
-        words = str(int(round(eye.x))) + " " + str(int(round(eye.y))) + " " + str(int(round(eye.z))) + " "
-            + str(int(round(math.degrees(self.main.yaw)))) + " " + str(int(round(math.degrees(self.main.pitch))));
-        change = FieldChange(item=world, key="_view_" + label, before=world.fields.get("_view_" + label), after=words);
+        words = str(int(round(eye.x)))
+            + " "
+            + str(int(round(eye.y)))
+            + " "
+            + str(int(round(eye.z)))
+            + " "
+            + str(int(round(math.degrees(self.main.yaw))))
+            + " "
+            + str(int(round(math.degrees(self.main.pitch))));
+        change = FieldChange(
+            item=world, key="_view_" + label, before=world.fields.get("_view_" + label), after=words
+        );
         change.redo();
         scene.commit(Step(label="Remember view", changes=[change]));
         self.say("Remembered this view as " + label);
@@ -279,12 +290,17 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if name == "ed_hide" {
-        count = scene.hide_others() if len(args) > 1 and args[1] == "others" else scene.hide_selection();
-        self.say("Hid " + str(count) if count else "Select what to hide (or what to keep, for the others)");
+        count = scene.hide_others()
+            if len(args) > 1 and args[1] == "others"
+            else scene.hide_selection();
+        self.say(
+            "Hid " + str(count)
+                if count
+                else "Select what to hide (or what to keep, for the others)",
+        );
         return True;
     }
     if name == "ed_show" {
-        # Every layer that was off is on again too.
         for each in list(scene.layers_off) {
             scene.show_layer(each, True);
         }
@@ -293,27 +309,37 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
         return True;
     }
     if name == "ed_drop" {
-        # The underside of the selection, from the boxes of what is selected.
         far = 1000000.0;
         low = Vec3(x=far, y=far, z=far);
         high = Vec3(x=-far, y=-far, z=-far);
         for seen in self.looks {
             if scene.is_solid_selected(seen.solid) {
-                low = Vec3(x=min(low.x, seen.low.x), y=min(low.y, seen.low.y), z=min(low.z, seen.low.z));
-                high = Vec3(x=max(high.x, seen.high.x), y=max(high.y, seen.high.y), z=max(high.z, seen.high.z));
+                low = Vec3(
+                    x=min(low.x, seen.low.x), y=min(low.y, seen.low.y), z=min(low.z, seen.low.z)
+                );
+                high = Vec3(
+                    x=max(high.x, seen.high.x),
+                    y=max(high.y, seen.high.y),
+                    z=max(high.z, seen.high.z),
+                );
             }
         }
         for shape in self.shapes {
             if scene.is_selected(shape.item) {
-                low = Vec3(x=min(low.x, shape.low.x), y=min(low.y, shape.low.y), z=min(low.z, shape.low.z));
-                high = Vec3(x=max(high.x, shape.high.x), y=max(high.y, shape.high.y), z=max(high.z, shape.high.z));
+                low = Vec3(
+                    x=min(low.x, shape.low.x), y=min(low.y, shape.low.y), z=min(low.z, shape.low.z)
+                );
+                high = Vec3(
+                    x=max(high.x, shape.high.x),
+                    y=max(high.y, shape.high.y),
+                    z=max(high.z, shape.high.z),
+                );
             }
         }
         if low.x > high.x {
             self.say("Nothing to drop");
             return True;
         }
-        # From just under its middle, straight down to what stops it.
         under = Vec3(x=(low.x + high.x) * 0.5, y=(low.y + high.y) * 0.5, z=low.z - 1.0);
         trace = app.level.collision.trace_point(under, under.sub(Vec3(z=4096.0)));
         if trace.start_solid or trace.fraction >= 1.0 {
@@ -330,15 +356,24 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
         done = scene.journal.done;
         ahead = scene.journal.undone;
         if len(args) > 1 and args[1] == "list" {
-            # Every edit made, oldest first, and then those undone, the next to be done again first.
             print("studio: history done=" + str(len(done)) + " undone=" + str(len(ahead)));
             for (place, made) in enumerate(done[-40:]) {
-                print("studio: edit " + str(len(done) - min(40, len(done)) + place + 1) + " " + made.label);
+                print(
+                    "studio: edit "
+                        + str(len(done) - min(40, len(done)) + place + 1)
+                        + " "
+                        + made.label,
+                );
             }
             for back in range(min(40, len(ahead))) {
                 print("studio: undone " + str(back + 1) + " " + ahead[len(ahead) - 1 - back].label);
             }
-            self.say(str(len(done)) + " edits made, " + str(len(ahead)) + " undone and waiting to be done again");
+            self.say(
+                str(len(done))
+                    + " edits made, "
+                    + str(len(ahead))
+                    + " undone and waiting to be done again",
+            );
             return True;
         }
         if len(args) > 2 and args[1] == "redo" and args[2].isdigit() {
@@ -361,16 +396,22 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             self.say("Nothing has been edited yet");
             return True;
         }
-        # The newest edit first: choosing one undoes it and all after it.
         items: list[MenuItem] = [];
         for back in range(min(20, len(done))) {
             step = done[len(done) - 1 - back];
-            items.append(MenuItem(text="Undo back to before: " + step.label, command="ed_history " + str(back + 1)));
+            items.append(
+                MenuItem(
+                    text="Undo back to before: " + step.label, command="ed_history " + str(back + 1)
+                ),
+            );
         }
-        # And forward again: choosing one does it and all before it again.
         for back in range(min(20, len(ahead))) {
             step = ahead[len(ahead) - 1 - back];
-            items.append(MenuItem(text="Do again up to: " + step.label, command="ed_history redo " + str(back + 1)));
+            items.append(
+                MenuItem(
+                    text="Do again up to: " + step.label, command="ed_history redo " + str(back + 1)
+                ),
+            );
         }
         popup = MenuPopup(items=items);
         popup.open_at(stage, 300, 80);
@@ -386,18 +427,22 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             }
         }
         if seconds < 0.0 {
-            self.say("ed_autosave [every <seconds>]: write the autosave now, or say how often (0 for never)");
+            self.say(
+                "ed_autosave [every <seconds>]: write the autosave now, or say how often (0 for "
+                "never)",
+            );
             return True;
         }
         self.autosave_every = float(int(seconds));
         self.keep_settings();
         self.say(
-            "A changed scene is autosaved every " + str(int(seconds)) + " seconds" if seconds > 0.0 else "Scenes are not autosaved"
+            "A changed scene is autosaved every " + str(int(seconds)) + " seconds"
+                if seconds > 0.0
+                else "Scenes are not autosaved",
         );
         return True;
     }
     if name == "ed_recover" {
-        # The scene in hand's name, or that of the autosave it was opened from.
         stem = scene.name[7:] if scene.name.startswith("studio:") else scene.name;
         if stem.endswith(".map") {
             stem = stem[:-4];
@@ -419,7 +464,10 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             for (number, kept) in enumerate(kept_steps) {
                 print("studio: journal " + str(number + 1) + " " + kept[0]);
             }
-            self.say(str(len(kept_steps)) + " states kept: ed_recover <n> opens one as a scene of its own");
+            self.say(
+                str(len(kept_steps))
+                    + " states kept: ed_recover <n> opens one as a scene of its own",
+            );
             return True;
         }
         chosen_step = int(which) - 1;
@@ -427,7 +475,12 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
             self.say("ed_recover: the journal keeps 1 to " + str(len(kept_steps)));
             return True;
         }
-        out_path = os.path.dirname(self.autosave_path("x")) + "/" + stem.replace("/", "_") + "_step" + str(chosen_step + 1) + ".map";
+        out_path = os.path.dirname(self.autosave_path("x"))
+            + "/"
+            + stem.replace("/", "_")
+            + "_step"
+            + str(chosen_step + 1)
+            + ".map";
         try {
             with open(out_path, "w") as file {
                 file.write(kept_steps[chosen_step][1]);
@@ -438,7 +491,11 @@ impl Studio.shell_command(scene: Scene, args: list[str]) -> bool {
         }
         print("studio: recovered " + out_path);
         self.open_map(out_path);
-        self.say("The scene as it stood after " + kept_steps[chosen_step][0] + ", opened from the journal");
+        self.say(
+            "The scene as it stood after "
+                + kept_steps[chosen_step][0]
+                + ", opened from the journal",
+        );
         return True;
     }
     if name == "ed_autosave" {
@@ -461,7 +518,6 @@ impl Studio.draw_marks(shape: Shape) {
             } elif turn != -1.0 {
                 ahead = Vec3(x=math.cos(math.radians(turn)), y=math.sin(math.radians(turn)));
             }
-            # An arrow the way it faces.
             tip = middle.add(ahead.scale(48.0));
             wire_line(middle, tip, ink(0x4cc38a));
             side = Vec3(x=-ahead.y, y=ahead.x) if abs(ahead.z) < 0.5 else Vec3(x=1.0);
@@ -478,7 +534,6 @@ impl Studio.draw_marks(shape: Shape) {
         } except (ValueError, IndexError) {
             reach = 300.0;
         }
-        # How far it lights, as a ring in each of the three planes.
         far = max(64.0, reach * 2.0);
         for i in range(32) {
             first = 2.0 * math.pi * float(i) / 32.0;
@@ -493,7 +548,6 @@ impl Studio.draw_marks(shape: Shape) {
         }
         beam = self.spot_of(item);
         if beam is not None {
-            # The cone it shines in: its edge as far as it lights, and the way it points.
             rim = cone_rim(middle, beam, far * math.cos(math.radians(beam.half)), 16);
             for (index, point) in enumerate(rim) {
                 wire_line(point, rim[(index + 1) % len(rim)], ink(0xff9d3d, 200));
@@ -518,7 +572,7 @@ impl Studio.view_point(port: int, x: int, y: int, anchor: Vec3) -> Vec3 | None {
     return Vec3(
         x=float(round(found.x / step)) * step,
         y=float(round(found.y / step)) * step,
-        z=float(round(found.z / step)) * step
+        z=float(round(found.z / step)) * step,
     );
 }
 
@@ -528,7 +582,6 @@ impl Studio.settings_path -> str {
 
 impl Studio.keep_settings {
     if not self.settings_read {
-        # Not before what was kept has been read: it would be written over.
         return;
     }
     lines = self.settings_lines();
@@ -548,7 +601,6 @@ impl Studio.settings_lines -> list[str] {
     lines = [
         "// The studio's settings, written when one changes.",
         "ed_grid " + str(int(self.grid)),
-        # How finely, before whether at all: the second has the last word.
         "ed_build " + ("quick" if self.luxel > 16.0 else "full"),
         "ed_light " + ("on" if self.lit else "off"),
         "ed_display " + ("wire" if self.wire_axis else "textured") + " axis",
@@ -567,7 +619,7 @@ impl Studio.settings_lines -> list[str] {
         "ed_overlay width " + str(self.line_width),
         "ed_models skins " + ("on" if self.models_skinned else "off"),
         "ed_corner lock " + ("on" if self.corner_lock else "off"),
-        "ed_build background " + ("on" if self.light_background else "off")
+        "ed_build background " + ("on" if self.light_background else "off"),
     ];
     for kept_class in self.favourites {
         lines.append("ed_fav " + kept_class);
@@ -603,7 +655,9 @@ impl Studio.settings_lines -> list[str] {
     lines.append("ed_split x " + str(self.split_x));
     lines.append("ed_split y " + str(self.split_y));
     lines.append("ed_sides " + ("right" if self.sides_swapped else "left"));
-    if self.dock_tabs != ("right" if self.sides_swapped else "left") or self.dock_inspector != ("left" if self.sides_swapped else "right") {
+    if self.dock_tabs != ("right" if self.sides_swapped else "left")
+        or self.dock_inspector != ("left" if self.sides_swapped else "right")
+    {
         lines.append("ed_dock tabs " + self.dock_tabs);
         lines.append("ed_dock inspector " + self.dock_inspector);
     }
@@ -620,13 +674,22 @@ impl Studio.settings_lines -> list[str] {
     }
     for setting in sorted(self.game_setup.keys()) {
         halves = setting.split(".", 1);
-        lines.append("ed_game " + halves[0] + " " + halves[1] + " " + quote_command_word(self.game_setup[setting]));
+        lines.append(
+            "ed_game "
+                + halves[0]
+                + " "
+                + halves[1]
+                + " "
+                + quote_command_word(self.game_setup[setting]),
+        );
     }
     for addon in self.user_addons {
         lines.append("ed_addon " + quote_command_word(addon));
     }
     for kept_recipe in sorted(self.recipes.keys()) {
-        lines.append("ed_recipe " + kept_recipe + " " + quote_command_word(self.recipes[kept_recipe]));
+        lines.append(
+            "ed_recipe " + kept_recipe + " " + quote_command_word(self.recipes[kept_recipe])
+        );
     }
     lines.append("ed_autosave every " + str(int(self.autosave_every)));
     lines.append("ed_axes " + self.gizmo_axes);

@@ -1,6 +1,3 @@
-"""The studio's finding: tags hung on the explorer's files, and what there
-is to know of a texture. Declarations live in studio.jac."""
-
 impl Studio.tags_path -> str {
     return override_folder() + "/asset_tags.txt";
 }
@@ -29,7 +26,9 @@ impl Studio.finding_command(scene: Scene, args: list[str]) -> bool {
             for key in sorted(list(self.asset_tags.keys())) {
                 print("studio: tagged " + key + " " + " ".join(self.asset_tags[key]));
             }
-            self.say(str(len(self.asset_tags)) + " files have tags (ed_assetfind tag:<word> finds them)");
+            self.say(
+                str(len(self.asset_tags)) + " files have tags (ed_assetfind tag:<word> finds them)"
+            );
             return True;
         }
         if shown is None or shown.kind == "figure" {
@@ -72,12 +71,19 @@ impl Studio.finding_command(scene: Scene, args: list[str]) -> bool {
     if wanted.startswith("q2:") {
         facts = wal_facts(self.wal_bytes(wanted));
         if facts is not None {
-            words += " flags=" + bits_named("q2", "flags", facts.flags).replace(" ", ",") + " contents="
-                + bits_named("q2", "contents", facts.contents).replace(" ", ",") + " value=" + str(facts.value) + " next="
-                + (facts.next_name if facts.next_name else "none");
-            said += "; flags " + bits_named("q2", "flags", facts.flags) + "; contents " + bits_named("q2", "contents", facts.contents);
+            words += " flags="
+                + bits_named("q2", "flags", facts.flags).replace(" ", ",")
+                + " contents="
+                + bits_named("q2", "contents", facts.contents).replace(" ", ",")
+                + " value="
+                + str(facts.value)
+                + " next="
+                + (facts.next_name or "none");
+            said += "; flags "
+                + bits_named("q2", "flags", facts.flags)
+                + "; contents "
+                + bits_named("q2", "contents", facts.contents);
         }
-        # Each names the one shown after it, until the chain comes round.
         frames = [];
         at = wanted;
         while at and at not in frames and len(frames) < 32 {
@@ -109,7 +115,10 @@ impl Studio.finding_command(scene: Scene, args: list[str]) -> bool {
     if len(image.rgba) > 0 {
         used = colours_used(image.rgba);
         words += " colours=" + str(used[0]) + " clear=" + str(used[1]);
-        said += "; " + str(used[0]) + " colours" + (", " + str(used[1]) + " texels clear" if used[1] > 0 else "");
+        said += "; "
+            + str(used[0])
+            + " colours"
+            + (", " + str(used[1]) + " texels clear" if used[1] > 0 else "");
     }
     if len(frames) > 1 {
         said += "; one of " + str(len(frames)) + " frames";

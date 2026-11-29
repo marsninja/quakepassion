@@ -1,12 +1,4 @@
-"""Native shared model resources collected through the spatial world graph."""
 import os;
-import from engine.assets.library { AssetLibrary }
-import from engine.world.world { World, Area, Actor, move_to_area }
-import from engine.world.models { ModelResource, HasModelResource, attach_model }
-import from engine.render.models { ModelScene }
-import from engine.render.renderer { Renderer }
-import from engine.math.vec3 { Vec3 }
-import from engine.math.aabb { AABB }
 
 with entry {
     library = AssetLibrary(game="q2");
@@ -16,10 +8,7 @@ with entry {
     world = World();
     area = Area(
         name="stage",
-        bounds=AABB(
-            mins=Vec3(x=-100.0, y=-100.0, z=-100.0),
-            maxs=Vec3(x=100.0, y=100.0, z=100.0)
-        )
+        bounds=AABB(mins=Vec3(x=-100.0, y=-100.0, z=-100.0), maxs=Vec3(x=100.0, y=100.0, z=100.0)),
     );
     world ++> area;
     resource = ModelResource(name="soldier", model=loaded.model, skins=loaded.skins);

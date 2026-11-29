@@ -1,23 +1,13 @@
-"""Exercise item collection and scene replacement through the native application."""
-import from engine.core.app { App }
-import from engine.core.clock { Clock }
-import from engine.render.renderer { Renderer }
-import from engine.world.world { World, Player }
-import from engine.world.pickups { Pickup, HasPickup }
-import from engine.math.vec3 { Vec3 }
-
 with entry {
     renderer = Renderer();
     renderer.open_window();
-    app = App(
-        world=World(), player=Player(), renderer=renderer, clock=Clock()
-    );
+    app = App(world=World(), player=Player(), renderer=renderer, clock=Clock());
     app.host.overlay.assign("0");
     for game in ["q1", "q2", "q3"] {
         name = "e1m1" if game == "q1" else ("base1" if game == "q2" else "q3dm1");
         app.load_destination(game, name);
         assert app.level.active and app.level.bsp.game == game and not app.menu.opened;
-        pickups = [app.world->:HasPickup:->][?:Pickup];
+        pickups = [app.world ->:HasPickup:->][?:Pickup];
         assert pickups and app.models.resources;
         found = False;
         for item in pickups {
@@ -39,9 +29,7 @@ with entry {
             app.skip_time = True;
             app.physics_clock.accumulator = app.physics_clock.tick_rate;
             assert app.step();
-            assert app.player.health > 1
-                and not item.active
-                and not item.visual.visible;
+            assert app.player.health > 1 and not item.active and not item.visual.visible;
             found = True;
             break;
         }

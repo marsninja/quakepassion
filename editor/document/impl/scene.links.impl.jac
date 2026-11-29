@@ -1,7 +1,3 @@
-"""Faces linked to stay in one plane, two brushes cut to meet in a mitred
-seam, and corners merged. Declarations live in scene.jac."""
-
-"""Where a brush stands in a list of them (-1 when it is not there)."""
 def:priv brush_place(order: list[Solid], one: Solid) -> int {
     for index in range(len(order)) {
         if order[index] is one {
@@ -20,7 +16,6 @@ def:priv entity_place(order: list[Item], one: Item) -> int {
     return -1;
 }
 
-"""The middle of a brush's corners."""
 def:priv corners_middle(sides: list[Side]) -> Vec3 | None {
     corners = brush_corners(sides);
     if len(corners) == 0 {
@@ -47,7 +42,6 @@ impl Scene.linked_sides(solid: Solid, index: int) -> list[FacePick] {
     if index < 0 or index >= len(solid.sides) {
         return found;
     }
-    # Outward from the side, a link at a time, each side met once.
     waiting: list[FacePick] = [FacePick(solid=solid, side=index)];
     turn = 0;
     while turn < len(waiting) and turn < 512 {
@@ -56,18 +50,20 @@ impl Scene.linked_sides(solid: Solid, index: int) -> list[FacePick] {
         turn += 1;
         plane = base.sides[which].plane;
         nearby: list[FacePick] = [];
-        for other in [base->:Linked:side == which:->] {
+        for other in [base ->:Linked:side == which:->] {
             there = self.side_in(other, plane);
             if other.held and there >= 0 {
                 nearby.append(FacePick(solid=other, side=there));
             }
         }
-        for source in [base<-:Linked:<-] {
+        for source in [base <-:Linked:<-] {
             if not source.held {
                 continue;
             }
             for back in range(len(source.sides)) {
-                if planes_meet(source.sides[back].plane, plane) and base in [source->:Linked:side == back:->] {
+                if planes_meet(source.sides[back].plane, plane)
+                    and base in [source ->:Linked:side == back:->]
+                {
                     nearby.append(FacePick(solid=source, side=back));
                 }
             }
@@ -89,7 +85,12 @@ impl Scene.linked_sides(solid: Solid, index: int) -> list[FacePick] {
 }
 
 impl Scene.link_sides(first: Solid, index: int, second: Solid, other: int) -> bool {
-    if first is second or index < 0 or other < 0 or index >= len(first.sides) or other >= len(second.sides) {
+    if first is second
+        or index < 0
+        or other < 0
+        or index >= len(first.sides)
+        or other >= len(second.sides)
+    {
         return False;
     }
     if not planes_meet(first.sides[index].plane, second.sides[other].plane) {
@@ -112,14 +113,16 @@ impl Scene.unlink_side(solid: Solid, index: int) -> int {
     }
     count = 0;
     plane = solid.sides[index].plane;
-    for other in [solid->:Linked:side == index:->] {
-        solid del->:Linked:side == index:-> other;
+    for other in [solid ->:Linked:side == index:->] {
+        solid del ->:Linked:side == index:-> other;
         count += 1;
     }
-    for source in [solid<-:Linked:<-] {
+    for source in [solid <-:Linked:<-] {
         for back in range(len(source.sides)) {
-            if planes_meet(source.sides[back].plane, plane) and solid in [source->:Linked:side == back:->] {
-                source del->:Linked:side == back:-> solid;
+            if planes_meet(source.sides[back].plane, plane)
+                and solid in [source ->:Linked:side == back:->]
+            {
+                source del ->:Linked:side == back:-> solid;
                 count += 1;
             }
         }
@@ -152,9 +155,10 @@ impl Scene.link_coplanar(solids: list[Solid]) -> int {
             plane = first.sides[index].plane;
             for second in solids[place + 1:] {
                 for other in range(len(second.sides)) {
-                    # One plane, and facing the same way: one face in pieces.
-                    if planes_meet(plane, second.sides[other].plane) and plane.normal.dot(second.sides[other].plane.normal) > 0.0
-                        and self.link_sides(first, index, second, other) {
+                    if planes_meet(plane, second.sides[other].plane)
+                        and plane.normal.dot(second.sides[other].plane.normal) > 0.0
+                        and self.link_sides(first, index, second, other)
+                    {
                         count += 1;
                     }
                 }
@@ -167,9 +171,8 @@ impl Scene.link_coplanar(solids: list[Solid]) -> int {
 impl Scene.link_count -> int {
     count = 0;
     for solid in self.solids() {
-        # A side at a time: two brushes may be linked on more than one side.
         for index in range(len(solid.sides)) {
-            for other in [solid->:Linked:side == index:->] {
+            for other in [solid ->:Linked:side == index:->] {
                 if other.held {
                     count += 1;
                 }
@@ -188,15 +191,21 @@ impl Scene.links_words -> str {
             continue;
         }
         for index in range(len(solid.sides)) {
-            for other in [solid->:Linked:side == index:->] {
+            for other in [solid ->:Linked:side == index:->] {
                 other_holder = self.owner_of(other) if other.held else None;
                 if other_holder is None {
                     continue;
                 }
                 words.append(
-                    str(entity_place(order, holder)) + ":" + str(brush_place(self.solids_of(holder), solid)) + ":" + str(index)
-                        + ">" + str(entity_place(order, other_holder)) + ":"
-                        + str(brush_place(self.solids_of(other_holder), other))
+                    str(entity_place(order, holder))
+                        + ":"
+                        + str(brush_place(self.solids_of(holder), solid))
+                        + ":"
+                        + str(index)
+                        + ">"
+                        + str(entity_place(order, other_holder))
+                        + ":"
+                        + str(brush_place(self.solids_of(other_holder), other)),
                 );
             }
         }
@@ -227,7 +236,10 @@ impl Scene.restore_links(words: str, placed: list[Item]) {
         }
         from_owned = self.solids_of(placed[numbers[0]]);
         to_owned = self.solids_of(placed[numbers[3]]);
-        if numbers[1] >= len(from_owned) or numbers[4] >= len(to_owned) or numbers[2] >= len(from_owned[numbers[1]].sides) {
+        if numbers[1] >= len(from_owned)
+            or numbers[4] >= len(to_owned)
+            or numbers[2] >= len(from_owned[numbers[1]].sides)
+        {
             continue;
         }
         source = from_owned[numbers[1]];
@@ -244,7 +256,6 @@ impl Scene.miter_selection -> bool {
     if len(chosen) != 2 {
         return False;
     }
-    # Where the two overlap, and where each one's which middle is from there.
     shared = common_sides(chosen[0].sides, chosen[1].sides);
     meeting = corners_middle(shared) if len(shared) >= 4 else None;
     first_middle = corners_middle(chosen[0].sides);
@@ -259,12 +270,10 @@ impl Scene.miter_selection -> bool {
     }
     across = first_way.normalized().sub(second_way.normalized());
     if across.length() < 0.01 {
-        # Both run the same way from where they meet: no seam between them.
         return False;
     }
     normal = across.normalized();
     seam = Plane3(normal=normal, dist=normal.dot(meeting));
-    # Each keeps the side of the seam its which middle is on.
     first_halves = clip_sides(chosen[0].sides, seam);
     second_halves = clip_sides(chosen[1].sides, seam);
     first_kept = first_halves[1];
@@ -294,7 +303,6 @@ impl Scene.merge_corners(solid: Solid, first: Vec3, second: Vec3) -> bool {
 }
 
 impl Scene.share_linked(step: Step, change: FaceEdit | None, material: str = "") {
-    # What the step left each brush with, and which of their sides it touched.
     swaps: dict[int, SidesChange] = {};
     done: list[str] = [];
     touched: list[FacePick] = [];

@@ -48,30 +48,28 @@ mechanics they add are not implemented yet.
 
 ### Compiler
 
-QuakePassion builds with the released [Jac 0.37.25](https://github.com/jaseci-labs/jac/releases/tag/v0.37.25)
-binary, compiling with newer compiler source pinned in the `jaseci` submodule.
-The pin carries upstream work that 0.37.25 lacks (see
-[docs/jac-native-fixes.md](docs/jac-native-fixes.md)).
+QuakePassion builds with [neojac](https://github.com/jaseci-labs/neojac), which
+is one file and carries its own toolchain:
 
 ```bash
-jac --version                                  # 0.37.25
-export $(./scripts/stage_compiler.sh)          # inits the submodule, prints JAC_DEV_SOURCE
+curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh | bash
+neojac --version
 ```
 
-`stage_compiler.sh` initialises the submodule, fetches the typeshed stubs the
-compiler needs (without them the launcher silently falls back to its bundled
-compiler) and prints `JAC_DEV_SOURCE=<repo>/jaseci/jac`. The first compile
-builds a native compiler kernel from that source: it is slow and memory-hungry
-(about 45 minutes and 13 GB on CI) and is cached per pin afterwards. Setting
-`JAC_COMPILER_LIB=off` runs the compiler interpreted instead. CI
-(`.github/workflows/jac-test.yml`) follows the same steps.
+The project is a neojac project: `jac.toml` holds its settings and
+`archwire.jac` declares its apps and states which module imports what from
+which, so no module writes an import of another. A module reads as its
+declarations; its bodies are in `impl/<module>.impl.jac` beside it and what
+its comments and docstrings said is in `notes/<module>.md`. `neojac check`
+holds the whole project to that, and `neojac fmt --fix <files>` rewrites code
+to it.
 
 ### raylib and the build
 
 ```bash
 ./scripts/stage_raylib.sh                      # builds raylib 6.0 for the engine into vendor/
-jac build main.jac --native -o qp
-./qp
+neojac build qp -o qp                          # the game: qp/qp, with the raylib it loads beside it
+./qp/qp
 ```
 
 raylib's prebuilt libraries lack the JPG and TGA decoders the Q2/Q3 assets need,
@@ -80,8 +78,7 @@ one to read the depth buffer its light flares are tested against, so the
 script builds pinned sources with the decoders on and those two calls added
 (`qpDepthFunc`, `qpReadDepth`); it needs a C compiler and `make` (Linux also needs the
 X11/OpenGL development packages). Run it again after pulling a change to it:
-a binary built against a newer script does not start with an older library. If the loader cannot find
-raylib, run with `DYLD_LIBRARY_PATH=vendor ./qp` (Linux: `LD_LIBRARY_PATH`).
+a binary built against a newer script does not start with an older library.
 Development and graphical validation happen on macOS; CI builds and tests on Linux.
 
 ### Windows
@@ -107,11 +104,11 @@ through WSLg cannot capture the mouse, and draws with a software renderer.
 ## Running
 
 ```bash
-./qp                                # Quake: e1m1
-QP_GAME=q2 ./qp                     # Quake II: the intro cinematic, then base1
-QP_GAME=q3 QP_MAP=q3dm7 ./qp        # a Quake III arena
-QP_GAME=passion QP_SEED=42 ./qp     # a Passion run from seed 42
-./qp +map e1m3 +god                 # console commands after the configuration
+./qp/qp                             # Quake: e1m1
+QP_GAME=q2 ./qp/qp                  # Quake II: the intro cinematic, then base1
+QP_GAME=q3 QP_MAP=q3dm7 ./qp/qp     # a Quake III arena
+QP_GAME=passion QP_SEED=42 ./qp/qp  # a Passion run from seed 42
+./qp/qp +map e1m3 +god              # console commands after the configuration
 ```
 
 | Variable | Effect |
@@ -163,6 +160,7 @@ More detail: [menu, console and bindings](docs/menu-console-status.md).
 ## Architecture
 
 ```
+archwire.jac    the project's apps, and every import between its modules as a wire
 main.jac        entry: reads QP_*, runs the settings through the shell, opens the level, runs App
 engine/         the game-agnostic engine
   core/         App loop, fixed-step clocks, menu, campaign state, saves, preferences, cinematics
@@ -178,8 +176,8 @@ games/          per-game data and rules: weapons, items, enemies, arenas, bot fi
   passion/      the Passion generator
 editor/         the studio: its interface toolkit, document graph and edit mode
 scripts/        native validation harnesses and audits (validate_*, *_smoke, walkthroughs)
-tests/          jac test suites (one file per area)
-repros/         minimal programs for jac compiler defects
+tests/          test suites (one file per area)
+repros/         minimal programs for compiler defects
 ```
 
 The world is a Jac graph (`engine/world/world.jac`). A level's BSP tree becomes
@@ -200,16 +198,18 @@ original rule.
 ## Testing and validation
 
 ```bash
-ls tests/*_tests.jac | xargs -P 4 -n 1 jac test          # the unit suites, one process per file
-jac build scripts/campaign_walkthrough.jac --native -o .jac/walkthrough && DYLD_LIBRARY_PATH=vendor .jac/walkthrough
-jac build scripts/arena_ladder_walkthrough.jac --native -o .jac/ladder && DYLD_LIBRARY_PATH=vendor .jac/ladder
-jac run scripts/validate_quake.jac --game q1              # graphical checks (needs a desktop and assets)
+neojac check                                    # every program of the project, and its rules
+neojac test                                     # the unit suites, each test a run of its own
+neojac test tests/door_tests.jac -k "reverses"  # one suite, the tests whose names say "reverses"
+neojac run campaign_walkthrough                 # every Q1/Q2 campaign exit, through the real game loop
+neojac run arena_ladder_walkthrough             # every Q3 ladder arena
+neojac run validate_quake -- --game q1          # graphical checks (needs a desktop and assets)
 ```
 
-One `jac test` process over the whole suite needs far more memory than one per
-file, which is why CI and the command above split it. The walkthroughs play
-every Q1/Q2 campaign exit and every Q3 ladder arena through the real game loop.
-See [validation tooling](docs/validation-tooling-status.md) for the full set.
+Each program under `scripts/` and `repros/` is an app of `archwire.jac`, named
+for its file, so `neojac run <name>` builds and runs it and `neojac build
+<name> -o <out>` writes it. See [validation tooling](docs/validation-tooling-status.md)
+for the full set.
 
 ## Documentation
 

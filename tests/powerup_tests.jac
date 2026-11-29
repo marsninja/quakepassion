@@ -1,39 +1,4 @@
-import from engine.world.powerups {
-    Powerup,
-    Empowered,
-    GrantPowerup,
-    PowerupTick,
-    UseItem,
-    effect,
-    empowered,
-    powerup_left,
-    damage_scale,
-    owned_items
-}
-import from engine.world.damage { Damage }
-import from engine.world.environment { EnvironmentTick }
-import from engine.world.pickups { Pickup, PickupRule, HasPickup, PickupTick }
-import from engine.world.models { ModelResource, GatherModels, attach_model }
-import from engine.formats.animated { AnimatedModel }
-import from engine.world.combat { CombatState, Opponent, HasOpponent, fire_weapon, CombatTick }
-import from engine.world.world { World, Player, Area, In, move_to_area }
-import from engine.world.level { Level }
-import from engine.world.inventory { AdjustInventory, quantity }
-import from engine.core.savegame { snapshot, restore }
-import from engine.physics.collision { CollisionMap }
-import from engine.physics.movement { MovePlayer }
-import from engine.math.vec3 { Vec3 }
-import from engine.math.aabb { AABB }
-import from games.items { pickup_rule, item_spin }
-import from games.weapons { equip_player }
-
-def collect(player: Player, game: str, fields: dict[str, str]) -> PickupTick {
-    rule = pickup_rule(game, fields);
-    assert rule is not None;
-    world = World();
-    world +>:HasPickup:+> Pickup(rule=rule);
-    return world spawn PickupTick(player=player, start=Vec3(), finish=Vec3(), dt=0.01);
-}
+def collect(player: Player, game: str, fields: dict[str, str]) -> PickupTick;
 
 test "Q1 artifacts grant thirty seconds with original cues and no stacking" {
     player = Player();
@@ -258,7 +223,6 @@ test "invisible players are not newly noticed but hunters keep pursuing" {
 
 test "snapshots round trip active powerups and rot clocks" {
     world = World();
-    # Pickup records share the snapshot; their tags must not collide.
     world +>:HasPickup:+> Pickup(rule=PickupRule(kind="shells", amount=1, capacity=9, model=""));
     level = Level();
     level.name = "test";
@@ -277,7 +241,7 @@ test "snapshots round trip active powerups and rot clocks" {
     assert restored is not None and restored.clock == 0.25;
     muted = effect(player, "silencer");
     assert muted is not None and muted.count == 7;
-    assert len([player->:Empowered:->]) == 3;
+    assert len([player ->:Empowered:->]) == 3;
     try {
         restore(world, level, player, combat, data.replace("POWER quad", "POWER bogus"));
         assert False;

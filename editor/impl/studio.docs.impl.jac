@@ -1,7 +1,3 @@
-"""The studio's open documents, the files opened lately, the selection's
-menu, the console's last lines and how maps are written. Declarations live
-in studio.jac."""
-
 impl Studio.doc_keys -> list[str] {
     return sorted(self.scenes.keys());
 }
@@ -41,7 +37,6 @@ impl Studio.note_recent(path: str) {
     }
     ui = self.ui;
     if ui is not None {
-        # The Library tab lists them: it is filled again when next looked at.
         ui.library.rows = [];
     }
 }
@@ -57,7 +52,13 @@ impl Studio.show_doc(key: str) -> bool {
     }
     if current is not None {
         eye = self.main.eye;
-        self.doc_views[current.game + "/" + current.name] = [eye.x, eye.y, eye.z, self.main.yaw, self.main.pitch];
+        self.doc_views[current.game + "/" + current.name] = [
+            eye.x,
+            eye.y,
+            eye.z,
+            self.main.yaw,
+            self.main.pitch,
+        ];
     }
     if target.name.startswith("studio:") {
         self.show_scene(target);
@@ -88,7 +89,6 @@ impl Studio.save_all -> int {
         if not held.dirty or (held.game == "passion" and not held.name.startswith("studio:")) {
             continue;
         }
-        # Each is saved as the one being edited is.
         self.scene = held;
         self.save();
         if not held.dirty {
@@ -115,7 +115,7 @@ impl Studio.selection_menu(scene: Scene, x: int, y: int) {
         MenuItem(rule=True),
         MenuItem(text="Hide", command="ed_hide", keys="H"),
         MenuItem(text="Hide everything else", command="ed_hide others"),
-        MenuItem(text="Drop to the floor", command="ed_drop", keys="End")
+        MenuItem(text="Drop to the floor", command="ed_drop", keys="End"),
     ];
     if brushes > 0 {
         items.append(MenuItem(rule=True));
@@ -140,8 +140,12 @@ impl Studio.doc_command(scene: Scene, args: list[str]) -> bool {
         for key in self.doc_keys() {
             held = self.scenes[key];
             print(
-                "studio: doc " + key + " dirty=" + ("1" if held.dirty else "0") + " current="
-                    + ("1" if held is scene else "0")
+                "studio: doc "
+                    + key
+                    + " dirty="
+                    + ("1" if held.dirty else "0")
+                    + " current="
+                    + ("1" if held is scene else "0"),
             );
             told.append(held.name + ("*" if held.dirty else ""));
         }
@@ -163,7 +167,6 @@ impl Studio.doc_command(scene: Scene, args: list[str]) -> bool {
             target = keys[(place + (1 if wanted == "next" else -1)) % len(keys)];
         } else {
             for key in keys {
-                # By its whole key, or by the name the title shows.
                 if key == wanted or key.split("/")[-1] == wanted or key.endswith(":" + wanted) {
                     target = key;
                 }
@@ -221,7 +224,9 @@ impl Studio.doc_command(scene: Scene, args: list[str]) -> bool {
         }
         listed: list[MenuItem] = [];
         for (index, path) in enumerate(lately) {
-            listed.append(MenuItem(text=os.path.basename(path), command="ed_recent " + str(index + 1)));
+            listed.append(
+                MenuItem(text=os.path.basename(path), command="ed_recent " + str(index + 1))
+            );
         }
         chooser = MenuPopup(items=listed);
         chooser.open_at(stage, 300, 80);
@@ -267,8 +272,14 @@ impl Studio.doc_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         self.say(
-            "Maps are written " + ("with" if self.map_comments else "without") + " numbered comments, "
-                + ("with whole coordinates only" if self.map_whole else "with coordinates as they are")
+            "Maps are written "
+                + ("with" if self.map_comments else "without")
+                + " numbered comments, "
+                + (
+                    "with whole coordinates only"
+                        if self.map_whole
+                        else "with coordinates as they are"
+                ),
         );
         return True;
     }

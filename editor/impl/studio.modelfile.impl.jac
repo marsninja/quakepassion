@@ -1,7 +1,3 @@
-"""The studio's model files: a model written as each game's own file or as
-a work file that keeps everything, and read from them. Declarations live in
-studio.jac."""
-
 impl Studio.quake_palette -> bytes {
     stock = self.archive;
     if stock is not None {
@@ -15,7 +11,6 @@ impl Studio.quake_palette -> bytes {
             return colours;
         }
     }
-    # Without Quake at hand: greys, so a skin keeps its lights and darks.
     return grey_palette();
 }
 
@@ -32,20 +27,26 @@ impl Studio.model_file_bytes(doc: ModelDoc, path: str) -> bytes {
         data = write_md3(doc);
     } elif kind == "md2" {
         limits = md2_limits(doc);
-        # Its places on the skin are whole texels of the skin in hand.
-        data = write_md2(doc, painted.width if painted is not None else 256, painted.height if painted is not None else 256);
+        data = write_md2(
+            doc,
+            painted.width if painted is not None else 256,
+            painted.height if painted is not None else 256,
+        );
     } elif kind == "mdl" {
         limits = mdl_limits(doc);
         if painted is not None {
-            # The skin in hand goes inside the file, in Quake's own colours.
-            data = write_mdl(doc, painted.width, painted.height, palette_indices(bytes(painted.texels), self.quake_palette()));
+            data = write_mdl(
+                doc,
+                painted.width,
+                painted.height,
+                palette_indices(bytes(painted.texels), self.quake_palette()),
+            );
         } else {
             data = write_mdl(doc);
         }
     } elif kind == "qpm" {
         data = work_text(doc).encode("utf-8");
     } elif kind == "glb" {
-        # Every part as it stands at the frame in hand.
         held: list[tuple[str, Mesh]] = [];
         for each in doc.parts() {
             held.append((each.name, doc.mesh(each)));
@@ -80,8 +81,8 @@ impl Studio.model_file_doc(path: str) -> ModelDoc | None {
             }
         } elif kind == "glb" or kind == "gltf" {
             packed = b"";
-            with open(path, "rb") as file {
-                packed = file.read();
+            with open(path, "rb") as in_file {
+                packed = in_file.read();
             }
             pieces = read_gltf(packed);
             if pieces is not None {
@@ -94,8 +95,8 @@ impl Studio.model_file_doc(path: str) -> ModelDoc | None {
             }
         } elif kind in ["md3", "md2", "mdl"] {
             data = b"";
-            with open(path, "rb") as file {
-                data = file.read();
+            with open(path, "rb") as in_file {
+                data = in_file.read();
             }
             if kind == "md3" {
                 made = doc_from_model(parse_md3(data), label);
@@ -105,9 +106,10 @@ impl Studio.model_file_doc(path: str) -> ModelDoc | None {
                 inside = parse_mdl(data, self.quake_palette());
                 made = doc_from_model(inside, label);
                 if len(inside.surfaces) > 0 and len(inside.surfaces[0].embedded_skins) > 0 {
-                    # The skin an MDL has inside it is the skin in hand.
                     picture = inside.surfaces[0].embedded_skins[0];
-                    self.model_skin = Skin(width=picture.width, height=picture.height, texels=bytearray(picture.pixels));
+                    self.model_skin = Skin(
+                        width=picture.width, height=picture.height, texels=bytearray(picture.pixels)
+                    );
                     self.skin_dabs = 0;
                     self.skin_stale = True;
                 }

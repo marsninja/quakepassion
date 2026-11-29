@@ -1,7 +1,3 @@
-"""The studio's scenes of brushes: building them into levels, opening and
-saving them as maps, and drawing, picking and reshaping their brushes.
-Declarations live in studio.jac."""
-
 impl Studio.is_built_scene -> bool {
     scene = self.scene;
     return scene is not None and scene.name.startswith("studio:");
@@ -18,16 +14,15 @@ impl Studio.build_level(game: str, name: str) -> Bsp | None {
     began = time.time();
     source = scene;
     if self.play_only {
-        # Only what is selected, in a world of its own.
         alone = scene.selection_map();
         if len(alone) == 0 or alone[0].fields.get("classname", "") != "worldspawn" {
             alone = [MapItem(fields={"classname": "worldspawn"}, brushes=[])] + alone;
         }
         source = scene_from_map(scene.game, scene.name, MapFile(items=alone));
     } elif scene.filtered(self.play_build) {
-        # What builds are told to skip is left out; while editing, so is
-        # what is hidden or shown as outlines only.
-        source = scene_from_map(scene.game, scene.name, MapFile(items=scene.built_map(self.play_build)));
+        source = scene_from_map(
+            scene.game, scene.name, MapFile(items=scene.built_map(self.play_build))
+        );
     }
     whole = self.expanded(source);
     self.built_patched = False;
@@ -39,8 +34,6 @@ impl Studio.build_level(game: str, name: str) -> Bsp | None {
             kept = copy;
         }
     }
-    # Built of this before (an undo, a game played and stopped): its light
-    # and cells are taken as they were worked out then.
     self.built_reused = kept is not None and give_bake(made, kept);
     if self.built_reused and kept is not None {
         self.lit_samples = kept.lit_samples;
@@ -48,12 +41,8 @@ impl Studio.build_level(game: str, name: str) -> Bsp | None {
     } else {
         plane_base = len(made.bsp.planes);
         warned = len(made.warnings);
-        # Whatever was being lit was the light of another build.
         self.light_task = None;
         if self.light_background and (self.lit or self.vis_cell > 0.0) {
-            # Shown unbaked now, and lit and cut a slice a frame on a copy of
-            # its own: when that is done it is kept under this build's mark,
-            # and the build that follows takes it.
             aside = compile_scene(whole, self.materials);
             aside_base = len(aside.bsp.planes);
             aside_warned = len(aside.warnings);
@@ -62,17 +51,24 @@ impl Studio.build_level(game: str, name: str) -> Bsp | None {
             self.vis_done = VisReport();
             if job is not None or self.vis_cell > 0.0 {
                 self.light_task = LightTask(
-                    job=job, scene=whole, made=aside, cell=self.vis_cell, mark=mark, plane_base=aside_base,
-                    warned=aside_warned, began=time.time()
+                    job=job,
+                    scene=whole,
+                    made=aside,
+                    cell=self.vis_cell,
+                    mark=mark,
+                    plane_base=aside_base,
+                    warned=aside_warned,
+                    began=time.time(),
                 );
             }
         } else {
             self.lit_samples = bake_light(whole, made, self.luxel) if self.lit else 0;
             if self.vis_cell > 0.0 {
-                # Cut into cells, each with what it can see.
                 self.vis_done = bake_cells(whole, made, self.vis_cell);
             }
-            self.built_copies.append(keep_bake(made, mark, plane_base, warned, self.lit_samples, self.vis_done));
+            self.built_copies.append(
+                keep_bake(made, mark, plane_base, warned, self.lit_samples, self.vis_done)
+            );
             if len(self.built_copies) > 6 {
                 self.built_copies = self.built_copies[1:];
             }
@@ -88,7 +84,6 @@ impl Studio.build_level(game: str, name: str) -> Bsp | None {
         }
     }
     if not started {
-        # A scene still being laid out is looked at from somewhere.
         made.bsp.entities.append(
             MapEntity(fields={"classname": "info_player_start", "origin": "0 0 64"})
         );
@@ -99,7 +94,6 @@ impl Studio.build_level(game: str, name: str) -> Bsp | None {
 impl Studio.scene_path(name: str) -> str {
     folder = os.getenv("QP_SCENES", "");
     if self.project_folder {
-        # A project keeps its scenes with it.
         folder = self.project_folder + "/scenes";
     } elif not folder {
         folder = os.getcwd() + "/scenes";
@@ -113,7 +107,8 @@ impl Studio.new_scene(name: str) {
     world.fields["message"] = name;
     self.apply_game(scene.game);
     scene.add_solid(
-        world, box_sides(Vec3(x=-256.0, y=-256.0, z=-16.0), Vec3(x=256.0, y=256.0, z=0.0), self.material)
+        world,
+        box_sides(Vec3(x=-256.0, y=-256.0, z=-16.0), Vec3(x=256.0, y=256.0, z=0.0), self.material),
     );
     scene.add_item({"classname": "info_player_start", "origin": "0 0 24", "angle": "90"});
     scene.path = self.scene_path(name);
@@ -133,9 +128,9 @@ impl Studio.open_map(path: str) {
     }
     try {
         found = read_map(text);
-        if found.form == "primitives" or len([item for item in found.items if len(item.patches) > 0]) > 0 {
-            # A Quake III map says how a material lies in repeats of its texture: read again
-            # knowing each texture's size, and call the materials what the game's archives do.
+        if found.form == "primitives"
+            or len([item for item in found.items if len(item.patches) > 0]) > 0
+        {
             used = map_materials(found.items);
             found = read_map(text, self.texture_sizes(used, False));
             renames: dict[str, str] = {};
@@ -158,8 +153,14 @@ impl Studio.open_map(path: str) {
     self.note_recent(path);
     self.show_scene(scene);
     self.say(
-        "Opened " + path + ": " + str(len(scene.items())) + " entities, " + str(len(scene.solids())) + " brushes"
-            + (", " + str(found.skipped) + " blocks not read" if found.skipped else "")
+        "Opened "
+            + path
+            + ": "
+            + str(len(scene.items()))
+            + " entities, "
+            + str(len(scene.solids()))
+            + " brushes"
+            + (", " + str(found.skipped) + " blocks not read" if found.skipped else ""),
     );
 }
 
@@ -170,16 +171,20 @@ impl Studio.show_scene(scene: Scene) {
     }
     left = self.scene;
     if left is not None and left is not scene {
-        # Where the camera stands in the document being left, to come back to.
         eye = self.main.eye;
-        self.doc_views[left.game + "/" + left.name] = [eye.x, eye.y, eye.z, self.main.yaw, self.main.pitch];
+        self.doc_views[left.game + "/" + left.name] = [
+            eye.x,
+            eye.y,
+            eye.z,
+            self.main.yaw,
+            self.main.pitch,
+        ];
     }
     if not self.load(scene.game, scene.name) {
         return;
     }
     self.leak = [];
     self.enter(reset_camera=False);
-    # Above and behind the start, looking down at it.
     self.main.eye = Vec3(x=0.0, y=-420.0, z=260.0);
     self.main.yaw = math.pi * 0.5;
     self.main.pitch = -0.5;
@@ -201,7 +206,7 @@ impl Studio.save_scene(path: str = "") {
     if scene is None {
         return;
     }
-    target = path if path else scene.path;
+    target = path or scene.path;
     if not target {
         target = self.scene_path(scene.name[7:]);
     }
@@ -229,7 +234,6 @@ impl Studio.keep_built {
         return;
     }
     if self.previewed and not self.moving {
-        # The drag is over: the level as the scene now has it, finely lit.
         self.previewed = False;
         self.preview_shift = Vec3();
         self.built_geometry = -1;
@@ -237,7 +241,6 @@ impl Studio.keep_built {
     if scene.geometry == self.built_geometry or self.moving or self.resizing {
         return;
     }
-    # A way out found before the brushes changed may not be one now.
     self.leak = [];
     if self.patch_built(scene) {
         self.built_geometry = scene.geometry;
@@ -245,7 +248,6 @@ impl Studio.keep_built {
         return;
     }
     loaded = self.load(scene.game, scene.name, quiet=True);
-    # Loading a level takes the mouse for the game; the studio keeps it free.
     _release();
     if not loaded {
         self.built_geometry = scene.geometry;
@@ -257,14 +259,22 @@ impl Studio.keep_built {
 impl Studio.patch_built(scene: Scene) -> bool {
     app = self.app;
     before = self.live;
-    if app is None or before is None or app.level.bsp is not before.bsp or self.lit or self.vis_cell > 0.0
-        or self.play_only or self.light_task is not None {
+    if app is None
+        or before is None
+        or app.level.bsp is not before.bsp
+        or self.lit
+        or self.vis_cell > 0.0
+        or self.play_only
+        or self.light_task is not None
+    {
         return False;
     }
     began = time.time();
     source = scene;
     if scene.filtered(self.play_build) {
-        source = scene_from_map(scene.game, scene.name, MapFile(items=scene.built_map(self.play_build)));
+        source = scene_from_map(
+            scene.game, scene.name, MapFile(items=scene.built_map(self.play_build))
+        );
     }
     made = compile_scene(self.expanded(source), self.materials);
     changes = level_changes(before.bsp, made.bsp);
@@ -273,10 +283,9 @@ impl Studio.patch_built(scene: Scene) -> bool {
     }
     level = app.level;
     take_changes(before.bsp, made.bsp, changes);
-    # The renderer packs the faces again where they were, and the world's
-    # collision takes the brushes' new planes; if either cannot, the level
-    # is built again whole.
-    if not app.quake.refresh_faces(level, changes.faces) or not refresh_world_hulls(level.collision, level.bsp, changes.brushes) {
+    if not app.quake.refresh_faces(level, changes.faces)
+        or not refresh_world_hulls(level.collision, level.bsp, changes.brushes)
+    {
         return False;
     }
     before.faces_of = made.faces_of;
@@ -285,8 +294,12 @@ impl Studio.patch_built(scene: Scene) -> bool {
     self.built_patched = True;
     self.build_ms = int((time.time() - began) * 1000.0);
     print(
-        "studio: build patched faces=" + str(len(changes.faces)) + " brushes=" + str(len(changes.brushes)) + " ms="
-            + str(self.build_ms)
+        "studio: build patched faces="
+            + str(len(changes.faces))
+            + " brushes="
+            + str(len(changes.brushes))
+            + " ms="
+            + str(self.build_ms),
     );
     return True;
 }
@@ -305,8 +318,6 @@ impl Studio.preview_light(scene: Scene) -> bool {
     if shift.sub(self.preview_shift).length() < 0.5 or time.time() - self.preview_at < 0.25 {
         return True;
     }
-    # The lights put where the drag would leave them, the level lit, and the
-    # lights put back: the scene itself is not changed until the drag ends.
     kept: list[str] = [];
     for item in picked {
         stood = item.origin();
@@ -334,7 +345,9 @@ impl Studio.outline_solids(scene: Scene) {
     self.looks = [];
     for brush in scene.solids() {
         holder = scene.owner_of(brush);
-        if brush.hidden or (holder is not None and (holder.hidden or item_veil(holder) == "hidden")) {
+        if brush.hidden
+            or (holder is not None and (holder.hidden or item_veil(holder) == "hidden"))
+        {
             continue;
         }
         outlines = brush.outlines();
@@ -351,15 +364,25 @@ impl Studio.outline_solids(scene: Scene) {
             if holder is not None {
                 look.dim = item_veil(holder) == "grey";
                 look.locked = item_switched(holder, LOCK_KEY);
-                shade = [part for part in holder.fields.get(TINT_KEY, "").split() if part.isdigit()];
+                shade = [
+                    part
+                    for part in holder.fields.get(TINT_KEY, "").split()
+                    if part.isdigit()
+                ];
                 if len(shade) == 3 {
-                    look.tint = (min(255, int(shade[0])) << 16) | (min(255, int(shade[1])) << 8) | min(255, int(shade[2]));
+                    look.tint = (min(255, int(shade[0])) << 16)
+                        | (min(255, int(shade[1])) << 8)
+                        | min(255, int(shade[2]));
                 }
             }
             if look.tint < 0 and (self.show_triggers or self.show_unseen) {
-                # What it is for, when it is not a wall: shown in that kind's own colour.
-                purpose = brush_kind(holder.classname() if holder is not None else "", [side.material for side in brush.sides]);
-                if (purpose == "trigger" and self.show_triggers) or (purpose in ["clip", "hint"] and self.show_unseen) {
+                purpose = brush_kind(
+                    holder.classname() if holder is not None else "",
+                    [side.material for side in brush.sides],
+                );
+                if (purpose == "trigger" and self.show_triggers)
+                    or (purpose in ["clip", "hint"] and self.show_unseen)
+                {
                     look.tint = kind_tint(purpose);
                 }
             }
@@ -404,12 +427,13 @@ impl Studio.aim(x: int, y: int) -> Aim {
     nearest = 1000000.0;
     for seen in self.looks {
         if self.pick_kind == "entities" {
-            # Clicks pass every brush.
             break;
         }
-        if seen.dim or seen.locked or self.unpickable(seen.low, seen.high)
-            or ray_enters_box(eye, along, seen.low, seen.high) < 0.0 {
-            # A click passes what is shown as outlines only, and what is locked.
+        if seen.dim
+            or seen.locked
+            or self.unpickable(seen.low, seen.high)
+            or ray_enters_box(eye, along, seen.low, seen.high) < 0.0
+        {
             continue;
         }
         entered = ray_enters_brush(seen.solid.sides, eye, along);
@@ -424,8 +448,6 @@ impl Studio.aim(x: int, y: int) -> Aim {
     if under is not None {
         boxed = self.shape_of(under);
         reach = ray_enters_box(eye, along, boxed.low, boxed.high) if boxed is not None else -1.0;
-        # An entity in front of every brush is what the pointer is on; a
-        # brush entity's own brushes come before its box.
         if target.solid is None or (reach >= 0.0 and reach < target.reach - 1.0) {
             target.item = under;
             target.solid = None;
@@ -437,8 +459,6 @@ impl Studio.aim(x: int, y: int) -> Aim {
 }
 
 impl Studio.draw_solids(scene: Scene) {
-    # Every brush's edges, faintly, so a blockout reads its own shape; when
-    # the level itself is not drawn they are all there is of it.
     faint = ink(0xb8b0a4, 255) if self.bare_now else ink(0x000000, 110);
     for seen in self.looks {
         if scene.is_solid_selected(seen.solid) {
@@ -448,10 +468,10 @@ impl Studio.draw_solids(scene: Scene) {
         if veil == 2 {
             continue;
         }
-        # A group's own colour; outlines only are all there is of a grey group.
-        tone = ink(seen.tint, 230) if seen.tint >= 0 else (ink(0x8a8378, 200) if seen.dim else faint);
+        tone = ink(seen.tint, 230)
+            if seen.tint >= 0
+            else (ink(0x8a8378, 200) if seen.dim else faint);
         if veil == 1 {
-            # Outside the band of depth this view is held to.
             tone = ink(0x8a8378, 55);
         }
         for outline in seen.outlines {
@@ -479,16 +499,22 @@ impl Studio.draw_solids(scene: Scene) {
                     wire_line(
                         outline[i].add(self.move_by),
                         outline[(i + 1) % len(outline)].add(self.move_by),
-                        ink(0xff7a18)
+                        ink(0xff7a18),
                     );
                 }
             }
         }
-        if chosen and self.resizing and self.resize_side >= 0 and self.resize_side < len(seen.outlines) {
+        if chosen
+            and self.resizing
+            and self.resize_side >= 0
+            and self.resize_side < len(seen.outlines)
+        {
             pushed = seen.outlines[self.resize_side];
             push = seen.solid.sides[self.resize_side].plane.normal.scale(self.resize_by);
             for i in range(len(pushed)) {
-                wire_line(pushed[i].add(push), pushed[(i + 1) % len(pushed)].add(push), ink(0xff7a18));
+                wire_line(
+                    pushed[i].add(push), pushed[(i + 1) % len(pushed)].add(push), ink(0xff7a18)
+                );
             }
         }
     }
@@ -504,14 +530,12 @@ impl Studio.handles(scene: Scene) -> list[tuple[int, Vec3]] {
     }
     bent = self.patch_now(scene);
     if self.mode == "corner" and bent is not None {
-        # A patch shows the points that bend it.
         control = scene.patch_control(bent);
         if control is not None {
             for (number, point) in enumerate(control) {
                 found.append((number, point));
             }
             if len(control) > 0 {
-                # One more, at their middle: the whole patch goes with it.
                 summed = Vec3();
                 for point in control {
                     summed = summed.add(point);
@@ -526,14 +550,11 @@ impl Studio.handles(scene: Scene) -> list[tuple[int, Vec3]] {
     }
     chosen = scene.selected_solids();
     if len(chosen) != 1 or scene.selection() {
-        # Anything but one lone brush: three arrows from the selection's
-        # middle, one along each axis, to move it by.
         heart = scene.selection_middle();
         if self.mode == "brush" and heart is not None {
             arm = self.camera.span * 0.08
                 if self.camera.span > 0.0
                 else max(24.0, self.camera.eye.sub(heart).length() * 0.12);
-            # Along the world's axes, the selection's own, or the view's.
             ways = self.gizmo_basis(scene);
             found.append((900, heart.add(ways[0].scale(arm))));
             found.append((901, heart.add(ways[1].scale(arm))));
@@ -552,7 +573,6 @@ impl Studio.handles(scene: Scene) -> list[tuple[int, Vec3]] {
         return found;
     }
     if self.mode == "corner" {
-        # Its corners, then the middles of its edges.
         count = 0;
         for corner in brush_corners(chosen[0].sides) {
             found.append((count, corner));
@@ -586,7 +606,6 @@ impl Studio.draw_handles(scene: Scene, area: Rect) {
     }
     if self.mode == "corner" and self.patch_now(scene) is not None {
         knobs = self.handles(scene);
-        # The last is the whole patch's: while it is held every point goes with it.
         whole = self.resizing and len(knobs) > 0 and self.resize_side == knobs[-1][0];
         for (index, spot) in knobs {
             grabbed = self.resizing and index == self.resize_side;
@@ -595,7 +614,6 @@ impl Studio.draw_handles(scene: Scene, area: Rect) {
                 continue;
             }
             if index == knobs[-1][0] {
-                # Larger, and in another colour, so that it is not taken for a point.
                 box = Rect(x=at[0] - 6, y=at[1] - 6, w=13, h=13);
                 canvas.fill(box, canvas.theme.accent if grabbed else ink(0xe5484d));
                 canvas.outline(box, canvas.theme.header);
@@ -628,14 +646,15 @@ impl Studio.draw_handles(scene: Scene, area: Rect) {
             if at is None or centre is None {
                 continue;
             }
-            # An arrow seen end on is no arrow: its handle would sit on the middle.
             if abs(at[0] - centre[0]) + abs(at[1] - centre[1]) < 6 {
                 continue;
             }
             tone = tones[index - 900];
             canvas.line(centre[0], centre[1], at[0], at[1], tone);
             box = Rect(x=at[0] - 4, y=at[1] - 4, w=9, h=9);
-            canvas.fill(box, canvas.theme.accent if self.resizing and index == self.resize_side else tone);
+            canvas.fill(
+                box, canvas.theme.accent if self.resizing and index == self.resize_side else tone
+            );
             canvas.outline(box, canvas.theme.header);
         }
         return;
@@ -656,20 +675,24 @@ impl Studio.draw_handles(scene: Scene, area: Rect) {
             continue;
         }
         grabbed = self.resizing and index == self.resize_side;
-        # An edge's handle is smaller than a corner's or a side's.
         half = 3 if self.mode == "corner" and index >= corners else 4;
         box = Rect(x=at[0] - half, y=at[1] - half, w=2 * half + 1, h=2 * half + 1);
-        tone = canvas.theme.good if self.mode == "corner" and index >= corners else canvas.theme.text;
+        tone = canvas.theme.good
+            if self.mode == "corner" and index >= corners
+            else canvas.theme.text;
         canvas.fill(box, canvas.theme.accent if grabbed else tone);
         canvas.outline(box, canvas.theme.header);
     }
-    # Its size, where its top is.
     seen = self.look_of(brush);
     if seen is None {
         return;
     }
     size = seen.high.sub(seen.low);
-    words = str(int(round(size.x))) + " x " + str(int(round(size.y))) + " x " + str(int(round(size.z)));
+    words = str(int(round(size.x)))
+        + " x "
+        + str(int(round(size.y)))
+        + " x "
+        + str(int(round(size.z)));
     top = self.camera.project(area, Vec3(x=seen.center().x, y=seen.center().y, z=seen.high.z));
     if top is not None {
         wide = canvas.text_width(words, canvas.theme.small) + 8;
@@ -688,9 +711,12 @@ impl Studio.grab_handle(scene: Scene, x: int, y: int) -> bool {
     centre = self.camera.project(area, hub) if hub is not None else None;
     for (index, middle) in self.depth_knobs() + self.handles(scene) {
         at = self.camera.project(area, middle);
-        if index >= 900 and index < 930 and at is not None and centre is not None
-            and abs(at[0] - centre[0]) + abs(at[1] - centre[1]) < 6 {
-            # An arrow seen end on cannot be taken hold of.
+        if index >= 900
+            and index < 930
+            and at is not None
+            and centre is not None
+            and abs(at[0] - centre[0]) + abs(at[1] - centre[1]) < 6
+        {
             continue;
         }
         if at is not None and abs(at[0] - x) <= 7 and abs(at[1] - y) <= 7 {
@@ -701,11 +727,9 @@ impl Studio.grab_handle(scene: Scene, x: int, y: int) -> bool {
             self.box_pull = BoxDrag();
             self.box_said = "";
             self.lay_pull = None;
-            # A mark's handle says nothing until it has been dragged.
             self.turn_by = -1.0 if index >= 940 else 0.0;
             self.size_by = Vec3(x=1.0, y=1.0, z=1.0);
             if index >= 970 and index <= 977 {
-                # An edge of another view's band: the drag starts where it is.
                 banded = self.ports[(index - 970) // 2].camera;
                 self.resize_by = banded.depth_low if (index - 970) % 2 == 0 else banded.depth_high;
             }
@@ -721,8 +745,6 @@ impl Studio.drag_handle(scene: Scene, x: int, y: int, free: bool) {
         return;
     }
     if self.resize_side >= 900 {
-        # An arrow of the selection's own: move along its axis, as far as
-        # the pointer has gone along the arrow as seen.
         hub = scene.selection_middle();
         if hub is None {
             return;
@@ -761,13 +783,14 @@ impl Studio.drag_handle(scene: Scene, x: int, y: int, free: bool) {
         if grabbed is None {
             return;
         }
-        # As a dragged selection goes: in the plane that faces the camera.
-        dragged = self.on_view_plane(x, y, grabbed).sub(self.on_view_plane(self.press_x, self.press_y, grabbed));
+        dragged = self.on_view_plane(x, y, grabbed).sub(
+            self.on_view_plane(self.press_x, self.press_y, grabbed)
+        );
         snap = 1.0 if free else self.grid;
         self.corner_by = Vec3(
             x=float(round(dragged.x / snap)) * snap,
             y=float(round(dragged.y / snap)) * snap,
-            z=float(round(dragged.z / snap)) * snap
+            z=float(round(dragged.z / snap)) * snap,
         );
         return;
     }
@@ -790,7 +813,6 @@ impl Studio.drag_handle(scene: Scene, x: int, y: int, free: bool) {
     if start is None or ahead is None {
         return;
     }
-    # How far the pointer has gone along the side's normal as seen.
     across = float(ahead[0] - start[0]);
     down = float(ahead[1] - start[1]);
     span = across * across + down * down;
@@ -824,13 +846,11 @@ impl Studio.add_shape(scene: Scene, args: list[str], shape: str) {
     trace = app.level.collision.trace_point(eye, eye.add(ahead.scale(1024.0)));
     middle = eye.add(ahead.scale(256.0));
     if trace.fraction < 1.0 and not trace.start_solid {
-        # Resting on what the camera looks at.
         touch = eye.add(ahead.scale(1024.0 * trace.fraction));
         middle = touch.add(
             Vec3(x=trace.normal.x * half.x, y=trace.normal.y * half.y, z=trace.normal.z * half.z)
         );
     }
-    # Let it down onto whatever is beneath it.
     under = app.level.collision.trace_point(middle, middle.sub(Vec3(z=2048.0)));
     if under.fraction < 1.0 and not under.start_solid {
         middle = Vec3(x=middle.x, y=middle.y, z=middle.z - 2048.0 * under.fraction + half.z);
@@ -839,7 +859,7 @@ impl Studio.add_shape(scene: Scene, args: list[str], shape: str) {
     low = Vec3(
         x=float(round((middle.x - half.x) / snap)) * snap,
         y=float(round((middle.y - half.y) / snap)) * snap,
-        z=float(round((middle.z - half.z) / snap)) * snap
+        z=float(round((middle.z - half.z) / snap)) * snap,
     );
     high = low.add(Vec3(x=sizes[0], y=sizes[1], z=sizes[2]));
     sides = box_sides(low, high, self.material);
@@ -873,7 +893,14 @@ impl Studio.list_solids(scene: Scene, rows: list[TreeRow], wanted: str) {
     }
     shown = self.opened.get("brushes", False) or bool(wanted);
     rows.append(
-        TreeRow(key="class:brushes", text="brushes", branch=True, opened=shown, note=str(len(members)), tone="accent")
+        TreeRow(
+            key="class:brushes",
+            text="brushes",
+            branch=True,
+            opened=shown,
+            note=str(len(members)),
+            tone="accent",
+        ),
     );
     if not shown {
         return;
@@ -890,8 +917,8 @@ impl Studio.list_solids(scene: Scene, rows: list[TreeRow], wanted: str) {
                 text=words,
                 depth=1,
                 picked=scene.is_solid_selected(brush),
-                note="#" + str(brush.serial)
-            )
+                note="#" + str(brush.serial),
+            ),
         );
     }
 }
@@ -899,7 +926,9 @@ impl Studio.list_solids(scene: Scene, rows: list[TreeRow], wanted: str) {
 impl Studio.fill_solid_form(scene: Scene, ui: StudioUi) {
     form = ui.form;
     chosen = scene.selected_solids();
-    heading = "brush #" + str(chosen[0].serial) if len(chosen) == 1 else str(len(chosen)) + " brushes";
+    heading = "brush #" + str(chosen[0].serial)
+        if len(chosen) == 1
+        else str(len(chosen)) + " brushes";
     form.adopt(Label(text=heading, tone="accent"));
     first = chosen[0].sides[0].material;
     same = True;
@@ -919,8 +948,8 @@ impl Studio.fill_solid_form(scene: Scene, ui: StudioUi) {
             ghost="" if same else "(mixed)",
             command="ed_material",
             grow=1,
-            hint="Enter gives every side of the selected brushes this material"
-        )
+            hint="Enter gives every side of the selected brushes this material",
+        ),
     );
     if len(chosen) == 1 {
         box = chosen[0].bounds();
@@ -928,29 +957,42 @@ impl Studio.fill_solid_form(scene: Scene, ui: StudioUi) {
             size = box[1].sub(box[0]);
             form.adopt(
                 Label(
-                    text="size   " + str(int(round(size.x))) + " x " + str(int(round(size.y))) + " x "
+                    text="size   "
+                        + str(int(round(size.x)))
+                        + " x "
+                        + str(int(round(size.y)))
+                        + " x "
                         + str(int(round(size.z))),
-                    tone="dim"
-                )
+                    tone="dim",
+                ),
             );
             form.adopt(
                 Label(
-                    text="from   " + str(int(round(box[0].x))) + " " + str(int(round(box[0].y))) + " "
+                    text="from   "
+                        + str(int(round(box[0].x)))
+                        + " "
+                        + str(int(round(box[0].y)))
+                        + " "
                         + str(int(round(box[0].z))),
-                    tone="dim"
-                )
+                    tone="dim",
+                ),
             );
         }
         holder = scene.owner_of(chosen[0]);
-        form.adopt(Label(text="part of   " + (holder.title() if holder is not None else "nothing"), tone="dim"));
+        form.adopt(
+            Label(
+                text="part of   " + (holder.title() if holder is not None else "nothing"),
+                tone="dim",
+            ),
+        );
         form.adopt(
             Label(
                 text="Drag a corner or the middle of an edge."
                     if self.mode == "corner"
                     else "Drag a square to push that side. G: rings that turn, boxes that size.",
                 tone="faint",
-                small=True
-            )
+                small=True,
+            ),
         );
     }
     form.adopt(Spacer(size=6));
@@ -958,41 +1000,88 @@ impl Studio.fill_solid_form(scene: Scene, ui: StudioUi) {
     form.adopt(tie);
     tie.adopt(
         TextField(
-            ghost="func_wall", command="ed_tie", grow=1, hint="Enter hands the selected brushes to a new entity of this class"
-        )
+            ghost="func_wall",
+            command="ed_tie",
+            grow=1,
+            hint="Enter hands the selected brushes to a new entity of this class",
+        ),
     );
-    tie.adopt(PushButton(text="To world", command="ed_tie", hint="Hand the selected brushes back to the world"));
+    tie.adopt(
+        PushButton(
+            text="To world", command="ed_tie", hint="Hand the selected brushes back to the world"
+        ),
+    );
     actions = Box(across=True, gap=4);
     form.adopt(actions);
-    actions.adopt(PushButton(text="Look at", command="ed_focus", grow=1, hint="Move the camera to the selection (F)"));
-    actions.adopt(PushButton(text="Duplicate", command="ed_duplicate", grow=1, hint="Copy the selection (Ctrl+D)"));
-    actions.adopt(PushButton(text="Delete", command="ed_delete", grow=1, hint="Delete the selection (Del)"));
+    actions.adopt(
+        PushButton(
+            text="Look at", command="ed_focus", grow=1, hint="Move the camera to the selection (F)"
+        ),
+    );
+    actions.adopt(
+        PushButton(
+            text="Duplicate", command="ed_duplicate", grow=1, hint="Copy the selection (Ctrl+D)"
+        ),
+    );
+    actions.adopt(
+        PushButton(text="Delete", command="ed_delete", grow=1, hint="Delete the selection (Del)")
+    );
     cuts = Box(across=True, gap=4);
     form.adopt(cuts);
     cuts.adopt(
-        PushButton(text="Carve", command="ed_carve", grow=1, hint="Cut the selected brushes out of every other brush")
+        PushButton(
+            text="Carve",
+            command="ed_carve",
+            grow=1,
+            hint="Cut the selected brushes out of every other brush",
+        ),
     );
     cuts.adopt(
-        PushButton(text="Hollow", command="ed_hollow", grow=1, hint="Turn the selected brushes into shells of walls")
+        PushButton(
+            text="Hollow",
+            command="ed_hollow",
+            grow=1,
+            hint="Turn the selected brushes into shells of walls",
+        ),
     );
     cuts.adopt(
-        PushButton(text="Merge", command="ed_merge", grow=1, hint="Join the selected brushes when together they are convex")
+        PushButton(
+            text="Merge",
+            command="ed_merge",
+            grow=1,
+            hint="Join the selected brushes when together they are convex",
+        ),
     );
     lays = Box(across=True, gap=4);
     form.adopt(lays);
-    lays.adopt(PushButton(text="Fit", command="ed_tex fit", grow=1, hint="Fit the material to every side"));
-    lays.adopt(PushButton(text="Flat", command="ed_tex flat", grow=1, hint="Lay the material flat on every side"));
-    lays.adopt(PushButton(text="Reset", command="ed_tex reset", grow=1, hint="Lay the material as a new brush has it"));
-    # Which handles the selection shows.
+    lays.adopt(
+        PushButton(text="Fit", command="ed_tex fit", grow=1, hint="Fit the material to every side")
+    );
+    lays.adopt(
+        PushButton(
+            text="Flat", command="ed_tex flat", grow=1, hint="Lay the material flat on every side"
+        ),
+    );
+    lays.adopt(
+        PushButton(
+            text="Reset",
+            command="ed_tex reset",
+            grow=1,
+            hint="Lay the material as a new brush has it",
+        ),
+    );
     form.adopt(Spacer(size=6));
     form.adopt(Label(text="Handles", tone="dim"));
     form.adopt(
         Radio(
             labels=["Move", "Turn", "Size", "Box"],
             commands=["ed_gizmo move", "ed_gizmo turn", "ed_gizmo size", "ed_gizmo box"],
-            chosen=["move", "turn", "size", "box"].index(self.gizmo) if self.gizmo in ["move", "turn", "size", "box"] else 0,
-            hint="Arrows that move the selection, rings that turn it, boxes that size it, or one box that does all and shears (G)"
-        )
+            chosen=["move", "turn", "size", "box"].index(self.gizmo)
+                if self.gizmo in ["move", "turn", "size", "box"]
+                else 0,
+            hint="Arrows that move the selection, rings that turn it, boxes that size it, or one "
+                "box that does all and shears (G)",
+        ),
     );
 }
 
@@ -1022,7 +1111,9 @@ impl Studio.scene_command(scene: Scene, args: list[str]) -> bool {
             self.say("ed_clip <x|y|z> <coordinate> [back|front|both]");
             return True;
         }
-        normal = Vec3(x=1.0) if args[1] == "x" else (Vec3(y=1.0) if args[1] == "y" else Vec3(z=1.0));
+        normal = Vec3(x=1.0)
+            if args[1] == "x"
+            else (Vec3(y=1.0) if args[1] == "y" else Vec3(z=1.0));
         if not scene.selected_solids() {
             self.say("Select the brushes to cut");
         } elif not scene.clip_selection(Plane3(normal=normal, dist=at), keep, self.material) {
@@ -1044,7 +1135,9 @@ impl Studio.scene_command(scene: Scene, args: list[str]) -> bool {
         if len(args) > 2 and args[2] in ["x", "y"] {
             about = 0 if args[2] == "x" else 1;
         }
-        if not scene.turn_selection(degrees, self.grid, about, self.pivot_for(scene), self.tex_turns()) {
+        if not scene.turn_selection(
+            degrees, self.grid, about, self.pivot_for(scene), self.tex_turns()
+        ) {
             self.say("Nothing to turn");
         }
         return True;
@@ -1060,18 +1153,26 @@ impl Studio.scene_command(scene: Scene, args: list[str]) -> bool {
             return True;
         }
         if args[1].strip() == "recent" {
-            print("studio: recent materials " + (" ".join(self.recent_materials) if len(self.recent_materials) > 0 else "none"));
+            print(
+                "studio: recent materials "
+                    + (
+                        " ".join(self.recent_materials)
+                            if len(self.recent_materials) > 0
+                            else "none"
+                    ),
+            );
             self.say(
-                str(len(self.recent_materials)) + " materials taken in hand lately (ed_shelf recent shows them)"
-                if len(self.recent_materials) > 0
-                else "No material has been taken in hand yet"
+                str(len(self.recent_materials))
+                    + " materials taken in hand lately (ed_shelf recent shows them)"
+                    if len(self.recent_materials) > 0
+                    else "No material has been taken in hand yet",
             );
             return True;
         }
         self.material = args[1].strip();
         self.materials_changed += 1;
-        # Kept among those lately in hand, the latest first.
-        self.recent_materials = [self.material] + [each for each in self.recent_materials if each != self.material][:23];
+        self.recent_materials = [self.material]
+            + [each for each in self.recent_materials if each != self.material][:23];
         side = int(args[2]) if len(args) > 2 and args[2].isdigit() else -1;
         if side >= 0 and scene.selected_solids() {
             if not scene.paint_selection(self.material, side) {
@@ -1115,41 +1216,48 @@ impl Studio.scene_command(scene: Scene, args: list[str]) -> bool {
 
 impl Studio.list_materials(ui: StudioUi) {
     rows: list[TreeRow] = [];
-    # The words of the filter; what it says of size is the gallery's to answer.
     wanted = " ".join(search_of(self.material_filter).words);
     rows.append(
-        TreeRow(key="scene", text="in this scene", picked=self.shelf == "scene" or not self.shelf, tone="accent")
+        TreeRow(
+            key="scene",
+            text="in this scene",
+            picked=self.shelf == "scene" or not self.shelf,
+            tone="accent",
+        ),
     );
     shelf = self.archive;
     if shelf is None {
         rows.append(TreeRow(key="scene", text="(no game archives found)", tone="faint"));
     } else {
-        # The project's own image files, when it has a folder of them.
         if len(shelf.file_names()) > 0 {
-            rows.append(TreeRow(key="files", text="your files", picked=self.shelf == "files", tone="accent"));
+            rows.append(
+                TreeRow(key="files", text="your files", picked=self.shelf == "files", tone="accent")
+            );
         }
-        # Folders from elsewhere, each under its name: what add-ons bring,
-        # and folders linked to. Then the lists of materials kept by name.
         for label in sorted(shelf.extras.keys()) {
             if len(shelf.extra_names(label)) > 0 {
                 rows.append(
                     TreeRow(
                         key=label,
-                        text=("add-on " if label.startswith("addon:") else "link ") + label.split(":", 1)[-1],
+                        text=("add-on " if label.startswith("addon:") else "link ")
+                            + label.split(":", 1)[-1],
                         picked=self.shelf == label,
-                        tone="accent"
-                    )
+                        tone="accent",
+                    ),
                 );
             }
         }
         for kept_list in sorted(self.all_lists().keys()) {
             rows.append(
-                TreeRow(key="list:" + kept_list, text="list " + kept_list, picked=self.shelf == "list:" + kept_list, tone="accent")
+                TreeRow(
+                    key="list:" + kept_list,
+                    text="list " + kept_list,
+                    picked=self.shelf == "list:" + kept_list,
+                    tone="accent",
+                ),
             );
         }
         for group in shelf.groups() {
-            # A filter looks inside the groups already listed once, so typing
-            # does not read every map.
             if wanted and wanted not in group.lower() {
                 inside = False;
                 if group in shelf.listed {
@@ -1166,12 +1274,22 @@ impl Studio.list_materials(ui: StudioUi) {
             rows.append(TreeRow(key=group, text=group, picked=group == self.shelf));
         }
     }
-    # After the games' own: what was lately in hand, and what a search found.
     if len(self.recent_materials) > 0 {
-        rows.append(TreeRow(key="recent", text="recently used", picked=self.shelf == "recent", tone="accent"));
+        rows.append(
+            TreeRow(
+                key="recent", text="recently used", picked=self.shelf == "recent", tone="accent"
+            ),
+        );
     }
     if len(self.found_materials) > 0 {
-        rows.append(TreeRow(key="found", text="found: " + self.found_words, picked=self.shelf == "found", tone="accent"));
+        rows.append(
+            TreeRow(
+                key="found",
+                text="found: " + self.found_words,
+                picked=self.shelf == "found",
+                tone="accent",
+            ),
+        );
     }
     ui.materials.rows = rows;
     self.fill_gallery(ui);
@@ -1195,7 +1313,6 @@ impl Studio.step_light {
         task.samples = job.finish();
     }
     if task.cell > 0.0 {
-        # Then its cells, a few lines of sight at a time.
         cutting = task.cells;
         if cutting is None and task.scene is not None {
             cutting = cell_job(task.scene, aside, task.cell);
@@ -1217,9 +1334,12 @@ impl Studio.step_light {
     }
     self.light_task = None;
     print(
-        "studio: baked in the background samples=" + str(samples) + " cells=" + str(seen.cells) + " seconds="
-            + str(round(time.time() - task.began, 1))
+        "studio: baked in the background samples="
+            + str(samples)
+            + " cells="
+            + str(seen.cells)
+            + " seconds="
+            + str(round(time.time() - task.began, 1)),
     );
-    # Built again: the build finds this light kept under its mark.
     self.built_geometry = -1;
 }

@@ -1,16 +1,8 @@
-import from engine.world.doors { Door, HasDoor, DoorMember, load_doors }
-import from engine.world.world { World, Player }
-import from engine.world.level { Level }
-import from engine.world.combat { CombatState }
-import from engine.core.savegame { snapshot, restore }
-import from engine.math.vec3 { Vec3 }
-import from tests.door_support { DoorFixture, pair_fixture }
-
 test "start open reverses the authored path and restores both transforms" {
     for game in ["q1", "q2", "q3"] {
         f = DoorFixture();
         f.setup(game, {"spawnflags": "1", "targetname": "remote"});
-        door = [f.world->:HasDoor:->][?:Door][0];
+        door = [f.world ->:HasDoor:->][?:Door][0];
         assert door.rest.z == 88.0 and door.travel.z == -88.0;
         assert f.bsp.faces[0].motion.z == 88.0 and f.collision.offsets[0].z == 88.0;
         assert not f.collision.trace(Vec3(z=24.0), Vec3(z=24.0)).start_solid;
@@ -37,8 +29,8 @@ test "start open applies to every linked member before the first frame" {
             entity.fields["spawnflags"] = "1";
         }
         load_doors(f.world, f.bsp, f.collision);
-        door = [f.world->:HasDoor:->][?:Door][0];
-        member = [door->:DoorMember:->][?:Door][0];
+        door = [f.world ->:HasDoor:->][?:Door][0];
+        member = [door ->:DoorMember:->][?:Door][0];
         assert f.bsp.faces[0].motion.z == 88.0 and f.bsp.faces[1].motion.z == -88.0;
         assert f.collision.offsets[0].z == 88.0 and f.collision.offsets[1].z == -88.0;
         assert member.position == 0.0;
@@ -49,7 +41,7 @@ test "toggle doors wait at either end and reverse mid travel without snapping" {
     for game in ["q1", "q2"] {
         f = DoorFixture();
         f.setup(game, {"spawnflags": "32", "targetname": "remote"});
-        door = [f.world->:HasDoor:->][?:Door][0];
+        door = [f.world ->:HasDoor:->][?:Door][0];
         door.requested = True;
         f.tick(Vec3(x=500.0), 0.5);
         assert door.position == 0.5;
@@ -72,7 +64,7 @@ test "toggle doors wait at either end and reverse mid travel without snapping" {
 test "toggle proximity is debounced across ticks and saves" {
     f = DoorFixture();
     f.setup("q2", {"spawnflags": "32"});
-    door = [f.world->:HasDoor:->][?:Door][0];
+    door = [f.world ->:HasDoor:->][?:Door][0];
     for i in range(10) {
         f.tick(Vec3(x=60.0), 0.05);
     }

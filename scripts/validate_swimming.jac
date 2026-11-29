@@ -1,10 +1,4 @@
-"""Asset-backed liquid detection and collision-aware swimming."""
 import os;
-import from engine.world.level { load_level }
-import from engine.world.world { World, Player }
-import from engine.physics.movement { MovePlayer }
-import from engine.math.vec3 { Vec3 }
-import from scripts.swim_support { swim_points }
 
 with entry {
     game = os.getenv("QP_GAME", "q1");
@@ -31,9 +25,7 @@ with entry {
         for i in range(30) {
             state = level.immersion(player.pos);
             player spawn MovePlayer(
-                collision=level.collision,
-                water_depth=state.depth,
-                swim_wish=Vec3(z=1.0)
+                collision=level.collision, water_depth=state.depth, swim_wish=Vec3(z=1.0)
             );
         }
         assert player.pos.z > before.z;

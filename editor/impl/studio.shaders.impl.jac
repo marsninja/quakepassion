@@ -1,6 +1,3 @@
-"""Quake III shader scripts opened, changed a line or a stage at a time,
-checked and saved. Declarations live in studio.jac."""
-
 impl Studio.shader_path(name: str) -> str {
     if name.startswith("/") {
         return name;
@@ -23,9 +20,18 @@ impl Studio.shader_in_hand -> ShaderText | None {
 
 impl Studio.shader_words -> str {
     shader = self.shader_in_hand();
-    return "studio: shaders file=" + os.path.basename(self.shader_file) + " count=" + str(len(self.shader_list)) + " now="
-        + (shader.name if shader is not None else "-") + " lines=" + str(len(shader.lines) if shader is not None else 0)
-        + " stages=" + str(len(shader.stages) if shader is not None else 0) + " edited=" + ("1" if self.shader_dirty else "0");
+    return "studio: shaders file="
+        + os.path.basename(self.shader_file)
+        + " count="
+        + str(len(self.shader_list))
+        + " now="
+        + (shader.name if shader is not None else "-")
+        + " lines="
+        + str(len(shader.lines) if shader is not None else 0)
+        + " stages="
+        + str(len(shader.stages) if shader is not None else 0)
+        + " edited="
+        + ("1" if self.shader_dirty else "0");
 }
 
 impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
@@ -46,7 +52,6 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
             }
         }
         read = read_shaders(text);
-        # The script in hand stays open beside it (or, when it is this one, is taken again).
         if path != self.shader_file {
             self.park_shader();
             self.shaders_parked = [held for held in self.shaders_parked if held.file != path];
@@ -57,18 +62,27 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
         self.shader_now = 0 if len(read[0]) > 0 else -1;
         self.shader_dirty = False;
         self.say(
-            os.path.basename(path) + ": " + str(len(read[0])) + " shaders" + (", " + str(len(read[1])) + " faults in how it is put together" if read[1] else "")
-            if text
-            else os.path.basename(path) + " is new: ed_shader new <name> adds a shader to it"
+            os.path.basename(path)
+                + ": "
+                + str(len(read[0]))
+                + " shaders"
+                + (
+                    ", " + str(len(read[1])) + " faults in how it is put together"
+                        if read[1]
+                        else ""
+                )
+                if text
+                else os.path.basename(path) + " is new: ed_shader new <name> adds a shader to it",
         );
         print(self.shader_words());
         return True;
     }
     if how == "take" {
-        # The script the asset explorer shows, to change a copy of.
         seen = self.asset_now;
         known = self.asset_index;
-        whole = known.read(seen.game, seen.name) if seen is not None and known is not None else None;
+        whole = known.read(seen.game, seen.name)
+            if seen is not None and known is not None
+            else None;
         if seen is None or whole is None or not seen.name.lower().endswith(".shader") {
             self.say("ed_shader take: show a .shader file in the asset explorer first");
             return True;
@@ -80,23 +94,42 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
         self.shader_broken = read[1];
         self.shader_now = 0 if len(read[0]) > 0 else -1;
         self.shader_dirty = True;
-        self.say("Took " + str(len(read[0])) + " shaders from " + seen.name + ", to be saved as " + self.shader_file);
+        self.say(
+            "Took "
+                + str(len(read[0]))
+                + " shaders from "
+                + seen.name
+                + ", to be saved as "
+                + self.shader_file,
+        );
         print(self.shader_words());
         return True;
     }
     if not self.shader_file {
-        self.say("No shader script is open (ed_shader open <file>, or ed_shader take for the one the explorer shows)");
+        self.say(
+            "No shader script is open (ed_shader open <file>, or ed_shader take for the one the "
+            "explorer shows)",
+        );
         return True;
     }
     if not how {
         for (number, each) in enumerate(self.shader_list) {
             print(
-                "studio: shader " + str(number) + " " + each.name + " lines=" + str(len(each.lines)) + " stages="
-                    + str(len(each.stages)) + (" in hand" if number == self.shader_now else "")
+                "studio: shader "
+                    + str(number)
+                    + " "
+                    + each.name
+                    + " lines="
+                    + str(len(each.lines))
+                    + " stages="
+                    + str(len(each.stages))
+                    + (" in hand" if number == self.shader_now else ""),
             );
         }
         print(self.shader_words());
-        self.say(os.path.basename(self.shader_file) + ": " + str(len(self.shader_list)) + " shaders");
+        self.say(
+            os.path.basename(self.shader_file) + ": " + str(len(self.shader_list)) + " shaders"
+        );
         return True;
     }
     if how == "pick" and len(args) > 2 {
@@ -113,15 +146,16 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
             self.say("The script has a shader called " + args[2] + " already");
             return True;
         }
-        # A picture lit by the level's light: what most walls are.
         self.shader_list.append(
             ShaderText(
                 name=args[2],
                 stages=[
                     ShaderStage(lines=["map $lightmap", "rgbGen identity"]),
-                    ShaderStage(lines=["map " + args[2] + ".tga", "blendFunc filter", "rgbGen identity"])
-                ]
-            )
+                    ShaderStage(
+                        lines=["map " + args[2] + ".tga", "blendFunc filter", "rgbGen identity"]
+                    ),
+                ],
+            ),
         );
         self.shader_now = len(self.shader_list) - 1;
         self.shader_dirty = True;
@@ -147,11 +181,17 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
         panel = self.ui;
         if panel is not None {
             if not rows {
-                rows.append(TreeRow(key="none", text="Nothing is wrong with the script.", tone="faint"));
+                rows.append(
+                    TreeRow(key="none", text="Nothing is wrong with the script.", tone="faint")
+                );
             }
             panel.checks.rows = rows;
         }
-        self.say(str(len(found)) + " things the game would trip on (the Checks tab lists them)" if found else "Nothing is wrong with the script");
+        self.say(
+            str(len(found)) + " things the game would trip on (the Checks tab lists them)"
+                if found
+                else "Nothing is wrong with the script",
+        );
         return True;
     }
     if how == "save" {
@@ -167,7 +207,6 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
         }
         self.shader_file = path;
         self.shader_dirty = False;
-        # As written, it is put together soundly.
         self.shader_broken = [];
         print("studio: saved shaders " + path + " count=" + str(len(self.shader_list)));
         self.say("Saved " + path);
@@ -185,8 +224,15 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
         if refused {
             self.say("ed_shader preview: " + refused);
         } else {
-            print("studio: shader preview " + shader_name_now + " stages=" + str(len(self.shader_drawer.stages) if self.shader_drawer is not None else 0));
-            self.say("The shader is drawn on a square in the explorer, as the game draws a model with it");
+            print(
+                "studio: shader preview "
+                    + shader_name_now
+                    + " stages="
+                    + str(len(self.shader_drawer.stages) if self.shader_drawer is not None else 0),
+            );
+            self.say(
+                "The shader is drawn on a square in the explorer, as the game draws a model with it"
+            );
         }
         return True;
     }
@@ -205,8 +251,6 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
         print(self.shader_words());
         return True;
     }
-    # A directive that a shader or a stage may have several of is told
-    # apart by its next word.
     several = ["surfaceparm", "tcmod", "deformvertexes"];
     if (how == "set" or how == "unset") and len(args) > 2 {
         key = args[2];
@@ -220,7 +264,9 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
     if how == "stage" and len(args) > 2 {
         what = args[2];
         if what == "add" {
-            shader.stages.append(ShaderStage(lines=["map " + (args[3] if len(args) > 3 else "$whiteimage")]));
+            shader.stages.append(
+                ShaderStage(lines=["map " + (args[3] if len(args) > 3 else "$whiteimage")])
+            );
         } elif what.isdigit() and int(what) < len(shader.stages) and len(args) > 3 {
             layer = shader.stages[int(what)];
             act = args[3];
@@ -231,7 +277,11 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
                 layer.lines = with_directive(layer.lines, key, value, also);
             } elif act == "drop" {
                 shader.stages.pop(int(what));
-            } elif act == "move" and len(args) > 4 and args[4].isdigit() and int(args[4]) < len(shader.stages) {
+            } elif act == "move"
+                and len(args) > 4
+                and args[4].isdigit()
+                and int(args[4]) < len(shader.stages)
+            {
                 moved_stage = shader.stages.pop(int(what));
                 shader.stages.insert(int(args[4]), moved_stage);
             } else {
@@ -246,6 +296,9 @@ impl Studio.shader_command(scene: Scene, args: list[str]) -> bool {
         print(self.shader_words());
         return True;
     }
-    self.say("ed_shader [open <file>|take|new <name>|pick <name>|show|set <key> <value>|unset <key>|stage ...|drop|check|save]");
+    self.say(
+        "ed_shader [open <file>|take|new <name>|pick <name>|show|set <key> <value>|unset "
+        "<key>|stage ...|drop|check|save]",
+    );
     return True;
 }

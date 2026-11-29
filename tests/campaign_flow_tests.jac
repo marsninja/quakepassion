@@ -1,79 +1,18 @@
-"""Campaign level flow: activation chains that skip unsupported targets, exits
-with their own targets, Q2 elevators, monster teleporters and pushes, removable
-walls, and the messages and sounds of doors and keys."""
-import from engine.world.doors {
-    Door,
-    HasDoor,
-    DoorTick,
-    load_doors,
-    connect_targets,
-    key_text,
-    mover_voices
-}
-import from engine.world.exits { LevelExit, HasExit, ExitTick, load_exits }
-import from engine.world.triggers { load_triggers, TouchTrigger, HasTrigger }
-import from engine.world.trains { Train, HasTrain, TrainTick, load_trains }
-import from engine.world.brushes { BrushObject, HasBrush, BrushTick, load_brushes }
-import from engine.world.traversal {
-    Traversal,
-    Destination,
-    HasTraversal,
-    ArrivesAt,
-    TraversalTick,
-    TeleportMonsters
-}
-import from engine.world.signals { Signal, HasSignal, Targets, Fire, chain_notes }
-import from engine.world.combat { Opponent, HasOpponent, CombatState }
-import from engine.world.world { World, Player }
-import from engine.world.inventory { AdjustInventory, quantity }
-import from engine.physics.collision { CollisionMap }
-import from engine.formats.bsp { MapEntity, Model, Face }
-import from engine.math.vec3 { Vec3 }
-import from tests.door_support { DoorFixture }
-import from tests.trigger_support { trigger_fixture, touch }
+def flow_box(center: Vec3 = Vec3()) -> CollisionMap;
 
-
-def flow_box(center: Vec3 = Vec3()) -> CollisionMap {
-    volume = CollisionMap();
-    volume.add_brush(
-        [
-            Vec3(x=1.0),
-            Vec3(x=-1.0),
-            Vec3(y=1.0),
-            Vec3(y=-1.0),
-            Vec3(z=1.0),
-            Vec3(z=-1.0)
-        ],
-        [8.0, 8.0, 8.0, 8.0, 8.0, 8.0],
-        Vec3(),
-        Vec3(),
-        center
-    );
-    volume.reindex();
-    return volume;
-}
-
-def signal_of(world: World, index: int) -> Signal {
-    for signal in [world->:HasSignal:->][?:Signal] {
-        if index in signal.entities {
-            return signal;
-        }
-    }
-    raise ValueError("no signal for entity " + str(index));
-}
+def signal_of(world: World, index: int) -> Signal;
 
 test "chains skip targets without a use and keep firing the rest" {
     for game in ["q1", "q2"] {
         fixture = trigger_fixture(game);
         fixture.world = World();
-        # A second recipient of the trigger's target has no use here.
         fixture.bsp.entities.append(
             MapEntity(fields={"classname": "misc_mystery", "targetname": "gate"})
         );
         load_doors(fixture.world, fixture.bsp, fixture.collision);
         relay = signal_of(fixture.world, 1);
         assert relay.enabled;
-        door = [fixture.world->:HasDoor:->][?:Door][0];
+        door = [fixture.world ->:HasDoor:->][?:Door][0];
         assert door.enabled and not door.automatic;
         relay spawn Fire(emit=False);
         fixture.tick(Vec3(x=500.0), 0.01);
@@ -95,17 +34,16 @@ test "Q2 changelevels with targets, delays and flags still load" {
                 "target": "jail1",
                 "delay": "2",
                 "spawnflags": "1",
-                "map": "eou1_.cin+*bunk1$start"
-            }
-        )
+                "map": "eou1_.cin+*bunk1$start",
+            },
+        ),
     );
     load_exits(fixture.world, fixture.bsp);
     load_doors(fixture.world, fixture.bsp, fixture.collision);
     load_triggers(fixture.world, fixture.bsp);
-    exits = [fixture.world->:HasExit:->][?:LevelExit];
+    exits = [fixture.world ->:HasExit:->][?:LevelExit];
     assert len(exits) == 1;
     touch(fixture, Vec3(x=100.0, z=24.0), Vec3(x=300.0, z=24.0));
-    # use_target_changelevel ignores the exit's own delay.
     hit = fixture.world spawn ExitTick(start=Vec3(), finish=Vec3(), dt=0.01);
     assert hit.request == "eou1_.cin+*bunk1$start" and hit.intermission;
 }
@@ -137,17 +75,36 @@ test "Q2 trigger_elevator sends its idle train to the caller's path corner" {
     fixture.setup(
         "q2", {"classname": "func_train", "target": "low", "targetname": "lift", "speed": "64"}
     );
-    fixture.bsp.entities.extend(
-        [
-            MapEntity(fields={"classname": "path_corner", "targetname": "low", "origin": "0 0 0", "wait": "-1"}),
-            MapEntity(fields={"classname": "path_corner", "targetname": "high", "origin": "0 0 64", "wait": "-1"}),
-            MapEntity(fields={"classname": "trigger_elevator", "targetname": "call", "target": "lift"}),
-            MapEntity(fields={"classname": "trigger_relay", "targetname": "press", "target": "call", "pathtarget": "high"})
-        ]
-    );
+    fixture.bsp.entities.extend([
+        MapEntity(
+            fields={
+                "classname": "path_corner",
+                "targetname": "low",
+                "origin": "0 0 0",
+                "wait": "-1",
+            },
+        ),
+        MapEntity(
+            fields={
+                "classname": "path_corner",
+                "targetname": "high",
+                "origin": "0 0 64",
+                "wait": "-1",
+            },
+        ),
+        MapEntity(fields={"classname": "trigger_elevator", "targetname": "call", "target": "lift"}),
+        MapEntity(
+            fields={
+                "classname": "trigger_relay",
+                "targetname": "press",
+                "target": "call",
+                "pathtarget": "high",
+            },
+        ),
+    ]);
     load_trains(fixture.world, fixture.bsp, fixture.collision);
     connect_targets(fixture.world, fixture.bsp);
-    train = [fixture.world->:HasTrain:->][?:Train][0];
+    train = [fixture.world ->:HasTrain:->][?:Train][0];
     for i in range(10) {
         fixture.world spawn TrainTick(bsp=fixture.bsp, collision=fixture.collision, dt=0.1);
     }
@@ -177,7 +134,6 @@ test "monsters use named Q1 teleporters just after their use and die on the play
     moved = world spawn TeleportMonsters(collision=CollisionMap(), dt=0.01, player=far);
     assert moved.arrivals == 1;
     assert fiend.pos.x == 500.0 and fiend.yaw == 1.5 and fiend.alert == 1.0;
-    # A second monster arriving on the player's spot explodes itself.
     other = Opponent(pos=Vec3(z=22.0), health=100);
     world +>:HasOpponent:+> other;
     fiend.pos = Vec3(x=900.0, z=22.0);
@@ -196,11 +152,9 @@ test "a fast monster crossing a thin teleporter between ticks still uses it" {
     world +>:HasOpponent:+> fiend;
     world spawn TeleportMonsters(collision=CollisionMap(), dt=0.01);
     assert fiend.pos.x == -60.0;
-    # A leap carries it from one side of the 16-unit trigger to the other.
     fiend.pos = Vec3(x=60.0, z=22.0);
     moved = world spawn TeleportMonsters(collision=CollisionMap(), dt=0.01);
     assert moved.arrivals == 1 and fiend.pos.y == 900.0;
-    # Placed far away (a respawn or another teleport) is not a sweep.
     runner = Opponent(pos=Vec3(x=-600.0, z=22.0), health=100);
     world +>:HasOpponent:+> runner;
     world spawn TeleportMonsters(collision=CollisionMap(), dt=0.5);
@@ -230,11 +184,13 @@ test "plain walls keep an identity so killtargets remove them" {
         fixture = DoorFixture();
         fixture.setup(game, {"classname": "func_wall", "targetname": "block", "spawnflags": "0"});
         fixture.bsp.entities.append(
-            MapEntity(fields={"classname": "trigger_relay", "targetname": "open", "killtarget": "block"})
+            MapEntity(
+                fields={"classname": "trigger_relay", "targetname": "open", "killtarget": "block"}
+            ),
         );
         load_brushes(fixture.world, fixture.bsp, fixture.collision);
         connect_targets(fixture.world, fixture.bsp);
-        walls = [fixture.world->:HasBrush:->][?:BrushObject];
+        walls = [fixture.world ->:HasBrush:->][?:BrushObject];
         assert len(walls) == 1 and walls[0].active;
         signal_of(fixture.world, 1) spawn Fire(emit=False);
         fixture.world spawn BrushTick(
@@ -248,23 +204,22 @@ test "plain walls keep an identity so killtargets remove them" {
 test "door touch messages, key wording and mover sounds follow the originals" {
     fixture = DoorFixture();
     fixture.setup("q1", {"targetname": "far", "message": "This door opens elsewhere..."});
-    door = [fixture.world->:HasDoor:->][?:Door][0];
+    door = [fixture.world ->:HasDoor:->][?:Door][0];
     player = Player(pos=Vec3(x=-20.0, z=46.0), health=100);
     told = fixture.world spawn DoorTick(
         bsp=fixture.bsp,
         collision=fixture.collision,
         player_origin=Vec3(x=-20.0, z=24.0),
         dt=0.01,
-        player=player
+        player=player,
     );
-    assert told.message == "This door opens elsewhere..."
-        and told.cues == ["sound/misc/talk.wav"];
+    assert told.message == "This door opens elsewhere..." and told.cues == ["sound/misc/talk.wav"];
     again = fixture.world spawn DoorTick(
         bsp=fixture.bsp,
         collision=fixture.collision,
         player_origin=Vec3(x=-20.0, z=24.0),
         dt=0.01,
-        player=player
+        player=player,
     );
     assert not again.message;
     door.requested = True;
@@ -276,17 +231,22 @@ test "door touch messages, key wording and mover sounds follow the originals" {
     assert key_text("q1", "key_silver", 0) == "You need the silver key";
     assert key_text("q1", "key_gold", 1) == "You need the gold runekey";
     assert key_text("q1", "key_silver", 2) == "You need the silver keycard";
-    assert mover_voices("q1", "func_door", {"sounds": "1"})
-        == ["", "doors/doormv1.wav", "doors/drclos4.wav"];
-    assert mover_voices("q2", "func_door", {})
-        == ["doors/dr1_strt.wav", "doors/dr1_mid.wav", "doors/dr1_end.wav"];
+    assert mover_voices("q1", "func_door", {"sounds": "1"}) == [
+        "",
+        "doors/doormv1.wav",
+        "doors/drclos4.wav",
+    ];
+    assert mover_voices("q2", "func_door", {}) == [
+        "doors/dr1_strt.wav",
+        "doors/dr1_mid.wav",
+        "doors/dr1_end.wav",
+    ];
     assert mover_voices("q2", "func_door", {"sounds": "1"}) == ["", "", ""];
     assert mover_voices("q1", "func_plat", {})[1] == "plats/medplat1.wav";
     assert mover_voices("q2", "func_button", {})[0] == "switches/butn2.wav";
-    # The moving loop runs while the door travels and the stop plays at rest.
     sounding = DoorFixture();
     sounding.setup("q2", {"targetname": "far"});
-    mover = [sounding.world->:HasDoor:->][?:Door][0];
+    mover = [sounding.world ->:HasDoor:->][?:Door][0];
     loop = mover.move_voice;
     assert loop is not None;
     mover.requested = True;
@@ -302,15 +262,21 @@ test "door touch messages, key wording and mover sounds follow the originals" {
 }
 
 test "Q3 doors and buttons sound as they set off, turn back and arrive" {
-    assert mover_voices("q3", "func_door", {})
-        == ["movers/doors/dr1_strt.wav", "", "movers/doors/dr1_end.wav"];
-    assert mover_voices("q3", "func_plat", {})
-        == ["movers/plats/pt1_strt.wav", "", "movers/plats/pt1_end.wav"];
+    assert mover_voices("q3", "func_door", {}) == [
+        "movers/doors/dr1_strt.wav",
+        "",
+        "movers/doors/dr1_end.wav",
+    ];
+    assert mover_voices("q3", "func_plat", {}) == [
+        "movers/plats/pt1_strt.wav",
+        "",
+        "movers/plats/pt1_end.wav",
+    ];
     assert mover_voices("q3", "func_button", {}) == ["movers/switches/butn2.wav", "", ""];
     assert mover_voices("q3", "func_train", {"noise": "sound/world/fan.wav"}) == ["", "", ""];
     sounding = DoorFixture();
     sounding.setup("q3", {"targetname": "far"});
-    mover = [sounding.world->:HasDoor:->][?:Door][0];
+    mover = [sounding.world ->:HasDoor:->][?:Door][0];
     start = mover.start_voice;
     stop = mover.stop_voice;
     assert start is not None and stop is not None and mover.move_voice is None;
@@ -319,7 +285,6 @@ test "Q3 doors and buttons sound as they set off, turn back and arrive" {
     sounding.tick(Vec3(x=500.0), 0.01);
     sounding.tick(Vec3(x=500.0), 0.01);
     assert mover.state == "opening" and start.requests == 1 and stop.requests == 0;
-    # Use_BinaryMover turning a moving door back plays its start sound again.
     mover.state = "closing";
     sounding.tick(Vec3(x=500.0), 0.01);
     assert start.requests == 2 and stop.requests == 0;
@@ -334,12 +299,10 @@ test "Q2 trigger_key names the missing item and debounces its message" {
     key = Signal(relay=True, key="key_data_cd", once=True);
     player = Player();
     first = key spawn Fire(emit=False, inventory=player.inventory);
-    assert first.message == "You need the Data CD"
-        and first.cues == ["sound/misc/keytry.wav"];
+    assert first.message == "You need the Data CD" and first.cues == ["sound/misc/keytry.wav"];
     second = key spawn Fire(emit=False, inventory=player.inventory);
     assert not second.message;
     player.inventory spawn AdjustInventory(kind="key_data_cd", amount=1);
     used = key spawn Fire(emit=False, inventory=player.inventory);
-    assert "sound/misc/keyuse.wav" in used.cues
-        and quantity(player.inventory, "key_data_cd") == 0;
+    assert "sound/misc/keyuse.wav" in used.cues and quantity(player.inventory, "key_data_cd") == 0;
 }

@@ -1,16 +1,5 @@
-"""Render the original Q2 gladiator rail windup in a supplied campaign map."""
 import os;
 import math;
-import from engine.assets.library { AssetLibrary }
-import from engine.core.app { App }
-import from engine.core.clock { Clock }
-import from engine.render.renderer { Renderer }
-import from engine.world.world { World, move_to_area }
-import from engine.world.level { load_level, spawn_player }
-import from engine.world.combat { Opponent, HasOpponent, CombatTick }
-import from engine.world.models { ModelResource, HasModelResource, attach_model }
-import from engine.math.vec3 { Vec3 }
-import from games.enemies { enemy_rule }
 
 with entry {
     directory = os.getenv("HOME", "") + "/quake-assets/baseq2";
@@ -23,9 +12,7 @@ with entry {
     found = False;
     for i in range(16) {
         angle = float(i) * math.pi / 8.0;
-        origin = player.pos.add(
-            Vec3(x=math.cos(angle) * 160.0, y=math.sin(angle) * 160.0)
-        );
+        origin = player.pos.add(Vec3(x=math.cos(angle) * 160.0, y=math.sin(angle) * 160.0));
         ray = level.collision.trace_point(player.pos, origin);
         if not ray.start_solid and ray.fraction == 1.0 {
             enemy.pos = origin;
@@ -40,9 +27,7 @@ with entry {
     library.open(directory);
     try {
         loaded = library.model(rule.model);
-        resource = ModelResource(
-            name="gladiator-rail", model=loaded.model, skins=loaded.skins
-        );
+        resource = ModelResource(name="gladiator-rail", model=loaded.model, skins=loaded.skins);
         world +>:HasModelResource:+> resource;
         enemy.visual = attach_model(enemy, resource);
         enemy.visual.offset = Vec3(z=-level.collision.eye_height);
@@ -58,27 +43,18 @@ with entry {
     renderer = Renderer();
     renderer.open_window();
     app = App(
-        world=world,
-        player=player,
-        level=level,
-        renderer=renderer,
-        clock=Clock(),
-        smoke=True
+        world=world, player=player, level=level, renderer=renderer, clock=Clock(), smoke=True
     );
     app.renderer.cvars.novis.assign("1");
     app.quake.upload(level);
     app.models.upload(world);
-    world spawn CombatTick(
-        player=player, collision=level.collision, state=app.combat, dt=0.2
-    );
+    world spawn CombatTick(player=player, collision=level.collision, state=app.combat, dt=0.2);
     assert not enemy.attack_melee and player.health == 100;
     for i in range(3) {
         app.render_frame();
     }
     renderer.screenshot("qp_gladiator_windup.png");
-    world spawn CombatTick(
-        player=player, collision=level.collision, state=app.combat, dt=0.1
-    );
+    world spawn CombatTick(player=player, collision=level.collision, state=app.combat, dt=0.1);
     assert player.health == 50 and enemy.attack_event == 1;
     for i in range(3) {
         app.render_frame();

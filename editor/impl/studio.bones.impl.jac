@@ -1,8 +1,3 @@
-"""The studio's bones for a model being edited: made and jointed, given
-points to carry by weight, turned by command or by dragging an end, spread
-between frames, and shown with the points they carry in their colours.
-Declarations live in studio.jac."""
-
 def:priv bone_numbers(words: list[str]) -> list[float] {
     found: list[float] = [];
     for word in words {
@@ -16,7 +11,9 @@ def:priv bone_numbers(words: list[str]) -> list[float] {
 }
 
 def:priv bone_number(value: float) -> str {
-    return str(int(round(value))) if abs(value - float(round(value))) < 0.005 else str(round(value, 2));
+    return str(int(round(value)))
+        if abs(value - float(round(value))) < 0.005
+        else str(round(value, 2));
 }
 
 def:priv bone_spot(point: Vec3) -> str {
@@ -30,7 +27,6 @@ impl Studio.bone_in_hand -> Bone | None {
     }
     held = doc.bone(self.bone_now) if self.bone_now else None;
     if held is None and len(doc.bones()) > 0 {
-        # With none chosen (or the chosen one gone), the last made.
         held = doc.bones()[-1];
         self.bone_now = held.name;
     }
@@ -51,17 +47,30 @@ impl Studio.bone_lines -> list[str] {
     part = doc.part();
     in_hand = self.bone_in_hand();
     lines.append(
-        "studio: bones " + str(len(doc.bones())) + " hand=" + (in_hand.name if in_hand is not None else "-") + " colours="
-            + ("1" if self.bones_tinted else "0")
+        "studio: bones "
+            + str(len(doc.bones()))
+            + " hand="
+            + (in_hand.name if in_hand is not None else "-")
+            + " colours="
+            + ("1" if self.bones_tinted else "0"),
     );
     for held in doc.bones() {
         above = doc.bone_parent(held);
         at = min(doc.frame, len(held.heads) - 1);
         had = doc.grip(held, part) if part is not None else None;
         lines.append(
-            "studio: bone " + held.name + " parent=" + (above.name if above is not None else "-") + " head="
-                + (bone_spot(held.heads[at]) if at >= 0 else "-") + " tail=" + (bone_spot(held.tails[at]) if at >= 0 else "-")
-                + " tint=" + tint_word(held.tint) + " carries=" + str(len(had.points) if had is not None else 0)
+            "studio: bone "
+                + held.name
+                + " parent="
+                + (above.name if above is not None else "-")
+                + " head="
+                + (bone_spot(held.heads[at]) if at >= 0 else "-")
+                + " tail="
+                + (bone_spot(held.tails[at]) if at >= 0 else "-")
+                + " tint="
+                + tint_word(held.tint)
+                + " carries="
+                + str(len(had.points) if had is not None else 0),
         );
     }
     return lines;
@@ -87,7 +96,6 @@ impl Studio.bone_event(event: UiEvent) -> bool {
                 self.bone_held = held.name;
                 self.bone_press_x = event.x;
                 self.bone_press_y = event.y;
-                # The click that ends this press is the bone's, not a pick of what lies under it.
                 self.model_travel = 1000;
             }
         }
@@ -102,10 +110,11 @@ impl Studio.bone_event(event: UiEvent) -> bool {
         return False;
     }
     if event.kind == "drag" {
-        # How far round the bone's joint the pointer has gone, as seen.
         joint = through.project(area, taken.heads[doc.frame]);
         if joint is not None {
-            began = math.atan2(float(self.bone_press_y - joint[1]), float(self.bone_press_x - joint[0]));
+            began = math.atan2(
+                float(self.bone_press_y - joint[1]), float(self.bone_press_x - joint[0])
+            );
             now = math.atan2(float(event.y - joint[1]), float(event.x - joint[0]));
             gone_round = math.degrees(now - began);
             while gone_round > 180.0 {
@@ -124,7 +133,6 @@ impl Studio.bone_event(event: UiEvent) -> bool {
         self.bone_held = "";
         self.bone_now = name;
         if self.bone_swept != 0.0 {
-            # The view looks along the line the bone was turned about.
             doc.swing_bone(name, through.forward(), self.bone_swept);
             print("studio: bone dragged " + name + " " + bone_number(self.bone_swept));
         } else {
@@ -154,25 +162,27 @@ impl Studio.draw_bones {
         tail = held.tails[doc.frame];
         tone = ink(held.tint);
         wire_line(head, tail, tone);
-        # A cross at the joint, a box at the end it is turned by.
         for way in [Vec3(x=tick), Vec3(y=tick), Vec3(z=tick)] {
             wire_line(head.sub(way), head.add(way), tone);
         }
         reach = tick * (1.6 if held.name == self.bone_now else 1.0);
         wire_box(
-            tail.sub(Vec3(x=reach, y=reach, z=reach)), tail.add(Vec3(x=reach, y=reach, z=reach)),
-            ink(0xffffff) if held.name == self.bone_now else tone
+            tail.sub(Vec3(x=reach, y=reach, z=reach)),
+            tail.add(Vec3(x=reach, y=reach, z=reach)),
+            ink(0xffffff) if held.name == self.bone_now else tone,
         );
         if held.name == self.bone_held and self.bone_swept != 0.0 {
-            # Where the drag would leave it.
-            wire_line(head, point_swung(tail, head, self.model_camera.forward(), self.bone_swept), ink(0xff7a18));
+            wire_line(
+                head,
+                point_swung(tail, head, self.model_camera.forward(), self.bone_swept),
+                ink(0xff7a18),
+            );
         }
     }
     part = doc.part();
     if not self.bones_tinted or part is None {
         return;
     }
-    # Each point in the colours of the bones that carry it.
     spots = doc.mesh(part).points;
     for (index, tint) in enumerate(doc.point_tints(part)) {
         if index < len(spots) {
@@ -187,7 +197,9 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
     }
     doc = self.model_doc;
     if doc is None {
-        self.say("No model is being edited (ed_model new <kind>, ed_model edit, ed_model open <file>)");
+        self.say(
+            "No model is being edited (ed_model new <kind>, ed_model edit, ed_model open <file>)"
+        );
         return True;
     }
     how = args[1] if len(args) > 1 else "";
@@ -197,14 +209,26 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
         for line in self.bone_lines() {
             print(line);
         }
-        self.say(str(len(doc.bones())) + " bones" if len(doc.bones()) > 0 else "The model has no bones (ed_bone add <name> <head> <tail>)");
+        self.say(
+            str(len(doc.bones())) + " bones"
+                if len(doc.bones()) > 0
+                else "The model has no bones (ed_bone add <name> <head> <tail>)",
+        );
         return True;
     }
     if how == "add" and len(args) > 2 and len(numbers) >= 6 {
         above = args[9] if len(args) > 9 else "";
-        made = doc.add_bone(args[2], Vec3(x=numbers[0], y=numbers[1], z=numbers[2]), Vec3(x=numbers[3], y=numbers[4], z=numbers[5]), above);
+        made = doc.add_bone(
+            args[2],
+            Vec3(x=numbers[0], y=numbers[1], z=numbers[2]),
+            Vec3(x=numbers[3], y=numbers[4], z=numbers[5]),
+            above,
+        );
         if made is None {
-            self.say("ed_bone add: a bone needs a name of its own, of one word, and a bone that is there to hang from");
+            self.say(
+                "ed_bone add: a bone needs a name of its own, of one word, and a bone that is "
+                "there to hang from",
+            );
         } else {
             self.bone_now = made.name;
             self.say("Bone " + made.name + (" hangs from " + above if above else ""));
@@ -213,9 +237,16 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
     }
     if how == "chain" and len(args) > 2 and len(numbers) >= 3 {
         in_hand = self.bone_in_hand();
-        made = doc.continue_bone(in_hand.name, args[2], Vec3(x=numbers[0], y=numbers[1], z=numbers[2])) if in_hand is not None else None;
+        made = doc.continue_bone(
+            in_hand.name, args[2], Vec3(x=numbers[0], y=numbers[1], z=numbers[2])
+        )
+            if in_hand is not None
+            else None;
         if made is None or in_hand is None {
-            self.say("ed_bone chain <name> <x> <y> <z>: carries on from the bone in hand, under a name of its own");
+            self.say(
+                "ed_bone chain <name> <x> <y> <z>: carries on from the bone in hand, under a name "
+                "of its own",
+            );
         } else {
             self.bone_now = made.name;
             self.say("Bone " + made.name + " carries on from " + in_hand.name);
@@ -235,21 +266,37 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
     if how == "auto" {
         given = doc.hold_nearest();
         print("studio: bones took " + str(given));
-        self.say("Every point given to the bone nearest it: " + str(given) if given > 0 else "The model has no bones to give points to");
+        self.say(
+            "Every point given to the bone nearest it: " + str(given)
+                if given > 0
+                else "The model has no bones to give points to",
+        );
         return True;
     }
     if how == "colours" or how == "colors" {
         word = args[2] if len(args) > 2 else "";
         self.bones_tinted = (not self.bones_tinted) if word not in ["on", "off"] else word == "on";
-        self.say("Points are shown in their bones' colours" if self.bones_tinted else "Points are not coloured by bone");
+        self.say(
+            "Points are shown in their bones' colours"
+                if self.bones_tinted
+                else "Points are not coloured by bone",
+        );
         return True;
     }
     if how == "spread" {
         ends = bone_numbers(args[2:]);
         if len(ends) < 2 or not doc.spread_frames(int(ends[0]), int(ends[1])) {
-            self.say("ed_bone spread <first frame> <last frame>: two frames with frames between them");
+            self.say(
+                "ed_bone spread <first frame> <last frame>: two frames with frames between them"
+            );
         } else {
-            self.say("Frames " + str(int(ends[0]) + 1) + " to " + str(int(ends[1]) - 1) + " set evenly between the two");
+            self.say(
+                "Frames "
+                    + str(int(ends[0]) + 1)
+                    + " to "
+                    + str(int(ends[1]) - 1)
+                    + " set evenly between the two",
+            );
         }
         return True;
     }
@@ -273,7 +320,9 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
                 self.say("Read the bones of " + path);
             }
         } except OSError {
-            self.say("ed_bone " + how + ": could not " + ("write " if how == "save" else "read ") + path);
+            self.say(
+                "ed_bone " + how + ": could not " + ("write " if how == "save" else "read ") + path
+            );
         }
         return True;
     }
@@ -282,11 +331,21 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
         for index in picked_now {
             shares = doc.point_shares(index);
             print(
-                "studio: weight " + str(index) + " "
-                    + (" ".join([name + ":" + bone_number(share) for (name, share) in shares]) if len(shares) > 0 else "none")
+                "studio: weight "
+                    + str(index)
+                    + " "
+                    + (
+                        " ".join([name + ":" + bone_number(share) for (name, share) in shares])
+                            if len(shares) > 0
+                            else "none"
+                    ),
             );
         }
-        self.say(str(len(picked_now)) + " picked points' weights listed" if len(picked_now) > 0 else "Pick points first (ed_pick)");
+        self.say(
+            str(len(picked_now)) + " picked points' weights listed"
+                if len(picked_now) > 0
+                else "Pick points first (ed_pick)",
+        );
         return True;
     }
     if how == "release" {
@@ -294,7 +353,11 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
         whose = "" if len(args) > 2 and args[2] == "all" else self.bone_now;
         freed = doc.release_points(list(picked_now), whose);
         print("studio: bones freed " + str(freed));
-        self.say(str(freed) + " points let go" if freed > 0 else "None of the picked points was carried" + (" by " + whose if whose else ""));
+        self.say(
+            str(freed) + " points let go"
+                if freed > 0
+                else "None of the picked points was carried" + (" by " + whose if whose else ""),
+        );
         return True;
     }
     in_hand = self.bone_in_hand();
@@ -305,9 +368,15 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
     if how == "hold" {
         picked_now = part.picked_points if part is not None else [];
         weight = bone_numbers(args[2:]);
-        taken = doc.hold_points(in_hand.name, list(picked_now), weight[0] if len(weight) > 0 else 1.0);
+        taken = doc.hold_points(
+            in_hand.name, list(picked_now), weight[0] if len(weight) > 0 else 1.0
+        );
         print("studio: bones took " + str(taken));
-        self.say(in_hand.name + " carries " + str(taken) + " more points" if taken > 0 else "Pick points for the bone to carry first (ed_pick)");
+        self.say(
+            in_hand.name + " carries " + str(taken) + " more points"
+                if taken > 0
+                else "Pick points for the bone to carry first (ed_pick)",
+        );
     } elif how == "tint" and len(args) > 2 and word_tint(args[2]) >= 0 {
         doc.tint_bone(in_hand.name, word_tint(args[2]));
     } elif how == "turn" and len(args) > 3 and args[2] in ["x", "y", "z"] and len(numbers) > 0 {
@@ -321,7 +390,12 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
             self.say("Nothing to move");
         }
     } elif how == "end" and len(args) > 2 and args[2] in ["head", "tail"] and len(numbers) >= 3 {
-        doc.set_bone_end(in_hand.name, args[2] == "tail", Vec3(x=numbers[0], y=numbers[1], z=numbers[2]), len(args) > 6 and args[6] == "all");
+        doc.set_bone_end(
+            in_hand.name,
+            args[2] == "tail",
+            Vec3(x=numbers[0], y=numbers[1], z=numbers[2]),
+            len(args) > 6 and args[6] == "all",
+        );
     } elif how == "drop" {
         gone = args[2] if len(args) > 2 else in_hand.name;
         if not doc.drop_bone(gone) {
@@ -332,7 +406,10 @@ impl Studio.bone_command(scene: Scene, args: list[str]) -> bool {
         }
     } else {
         self.say(
-            "ed_bone [list] | add <name> <head xyz> <tail xyz> [parent] | chain <name> <tail xyz> | pick <name> | hold [weight] | release [all] | auto | weights | tint <rrggbb> | turn <x|y|z> <degrees> | move <dx dy dz> | end <head|tail> <xyz> [all] | drop [name] | spread <first> <last> | colours [on|off] | save|load [file]"
+            "ed_bone [list] | add <name> <head xyz> <tail xyz> [parent] | chain <name> <tail xyz> "
+            "| pick <name> | hold [weight] | release [all] | auto | weights | tint <rrggbb> | turn "
+            "<x|y|z> <degrees> | move <dx dy dz> | end <head|tail> <xyz> [all] | drop [name] | "
+            "spread <first> <last> | colours [on|off] | save|load [file]",
         );
     }
     return True;

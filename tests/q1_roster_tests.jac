@@ -1,38 +1,4 @@
-import from games.enemies { enemy_rule }
-import from engine.world.world { World, Player }
-import from engine.world.combat {
-    Opponent,
-    HasOpponent,
-    Projectile,
-    HasProjectile,
-    CombatState,
-    CombatTick,
-    ProjectileTick,
-    damage_opponent,
-    choose_attack,
-    ensure_profiles,
-    begin_attack,
-    advance_attack,
-    attack_event_count
-}
-import from engine.world.particles { HasTrail, ShotTrail }
-import from engine.world.speakers { Speaker, HasSpeaker }
-import from engine.world.level { Level }
-import from engine.core.savegame { snapshot, restore }
-import from engine.physics.collision { CollisionMap }
-import from engine.math.vec3 { Vec3 }
-
-def floor_map() -> CollisionMap {
-    collision = CollisionMap();
-    collision.add_box(
-        Vec3(x=-2000.0, y=-2000.0, z=-10.0),
-        Vec3(x=2000.0, y=2000.0, z=0.0),
-        Vec3(),
-        Vec3(),
-        Vec3()
-    );
-    return collision;
-}
+def floor_map -> CollisionMap;
 
 test "scrag flies toward the player without falling and fires two spikes" {
     rule = enemy_rule("q1", "monster_wizard");
@@ -40,28 +6,22 @@ test "scrag flies toward the player without falling and fires two spikes" {
     world = World();
     collision = floor_map();
     player = Player(pos=Vec3(x=700.0, z=22.0));
-    enemy = Opponent(
-        rule=rule, pos=Vec3(z=200.0), walk_speed=rule.speed, attack_wait=5.0
-    );
+    enemy = Opponent(rule=rule, pos=Vec3(z=200.0), walk_speed=rule.speed, attack_wait=5.0);
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
     for i in range(120) {
-        world spawn CombatTick(
-            player=player, collision=collision, state=state, dt=0.01
-        );
+        world spawn CombatTick(player=player, collision=collision, state=state, dt=0.01);
     }
-    assert enemy.pos.x > 50.0 , str(enemy.pos.x);
-    assert enemy.pos.z > 60.0 and enemy.pos.z < 200.0 , str(enemy.pos.z);
+    assert enemy.pos.x > 50.0, str(enemy.pos.x);
+    assert enemy.pos.z > 60.0 and enemy.pos.z < 200.0, str(enemy.pos.z);
     assert not enemy.grounded;
     enemy.attack_wait = 0.0;
     enemy.decision_wait = 0.0;
     world spawn CombatTick(player=player, collision=collision, state=state, dt=0.35);
-    assert len([world->:HasProjectile:->]) == 1;
+    assert len([world ->:HasProjectile:->]) == 1;
     world spawn CombatTick(player=player, collision=collision, state=state, dt=0.5);
-    shots = [world->:HasProjectile:->][?:Projectile];
-    assert len(shots) == 2
-        and shots[0].damage == 9
-        and shots[0].effect == "q1_wizspike";
+    shots = [world ->:HasProjectile:->][?:Projectile];
+    assert len(shots) == 2 and shots[0].damage == 9 and shots[0].effect == "q1_wizspike";
 }
 
 test "fiend leaps beyond claw range and damages on contact" {
@@ -70,9 +30,7 @@ test "fiend leaps beyond claw range and damages on contact" {
     world = World();
     collision = floor_map();
     player = Player(pos=Vec3(x=180.0, z=22.0));
-    enemy = Opponent(
-        rule=rule, pos=Vec3(z=22.01), grounded=True, attack_wait=0.0, shot_random=5
-    );
+    enemy = Opponent(rule=rule, pos=Vec3(z=22.01), grounded=True, attack_wait=0.0, shot_random=5);
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
     assert choose_attack(enemy, 180.0) == 1;
@@ -81,14 +39,12 @@ test "fiend leaps beyond claw range and damages on contact" {
     world spawn CombatTick(player=player, collision=collision, state=state, dt=0.3);
     assert enemy.leaping and enemy.velocity.x > 500.0 and not enemy.grounded;
     for i in range(40) {
-        world spawn CombatTick(
-            player=player, collision=collision, state=state, dt=0.01
-        );
+        world spawn CombatTick(player=player, collision=collision, state=state, dt=0.01);
         if player.health < 100 {
             break;
         }
     }
-    assert player.health >= 50 and player.health <= 60 , str(player.health);
+    assert player.health >= 50 and player.health <= 60, str(player.health);
     assert not enemy.leaping and player.velocity.x > 0.0;
 }
 
@@ -101,9 +57,7 @@ test "fiend claws when close and leap is not chosen inside claw range" {
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
     assert choose_attack(enemy, 70.0) == 0;
-    world spawn CombatTick(
-        player=player, collision=CollisionMap(), state=state, dt=0.5
-    );
+    world spawn CombatTick(player=player, collision=CollisionMap(), state=state, dt=0.5);
     assert enemy.attack_melee and player.health >= 85 and player.health <= 90;
 }
 
@@ -119,9 +73,7 @@ test "shambler lightning is an instant beam blocked by walls and blasts hurt it 
         enemy = Opponent(rule=rule, attack_wait=0.0);
         world +>:HasOpponent:+> enemy;
         state = CombatState(game="q1");
-        world spawn CombatTick(
-            player=player, collision=collision, state=state, dt=0.65
-        );
+        world spawn CombatTick(player=player, collision=collision, state=state, dt=0.65);
         assert enemy.attack_profile == 3 and player.health == 100;
         if blocked {
             collision.add_box(
@@ -129,15 +81,15 @@ test "shambler lightning is an instant beam blocked by walls and blasts hurt it 
                 Vec3(x=151.0, y=200.0, z=200.0),
                 Vec3(),
                 Vec3(),
-                Vec3()
+                Vec3(),
             );
         }
         world spawn CombatTick(player=player, collision=collision, state=state, dt=0.3);
-        trails = [world->:HasTrail:->][?:ShotTrail];
+        trails = [world ->:HasTrail:->][?:ShotTrail];
         if blocked {
             assert player.health == 100 and not trails;
         } else {
-            assert player.health == 70 , str(player.health);
+            assert player.health == 70, str(player.health);
             assert len(trails) == 3 and trails[0].kind == "lightning";
         }
     }
@@ -161,9 +113,7 @@ test "shambler close attacks are chosen by weight and all three hit in reach" {
     enemy = Opponent(rule=rule, attack_wait=0.0, shot_random=7);
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
-    world spawn CombatTick(
-        player=player, collision=CollisionMap(), state=state, dt=1.25
-    );
+    world spawn CombatTick(player=player, collision=CollisionMap(), state=state, dt=1.25);
     assert player.health < 100 and enemy.attack_melee;
 }
 
@@ -187,9 +137,7 @@ test "zombie resets health on pain ignores grazes and goes down from heavy hits"
     damage_opponent(enemy, 30);
     assert enemy.pain_down and abs(enemy.pain_wait - 8.0) < 0.001;
     saved = snapshot(world, level, player, state);
-    world spawn CombatTick(
-        player=player, collision=level.collision, state=state, dt=0.5
-    );
+    world spawn CombatTick(player=player, collision=level.collision, state=state, dt=0.5);
     assert enemy.pain_down and abs(enemy.pain_wait - 7.5) < 0.001;
     restore(world, level, player, state, saved);
     assert enemy.pain_down and abs(enemy.pain_wait - 8.0) < 0.001;
@@ -205,15 +153,11 @@ test "zombie throws flesh with gravity from one of three sequences" {
     enemy = Opponent(rule=rule, attack_wait=0.0, shot_random=3);
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
-    world spawn CombatTick(
-        player=player, collision=CollisionMap(), state=state, dt=1.05
-    );
+    world spawn CombatTick(player=player, collision=CollisionMap(), state=state, dt=1.05);
     assert enemy.attack_profile >= 0 and enemy.attack_profile <= 2;
-    assert not [world->:HasProjectile:->];
-    world spawn CombatTick(
-        player=player, collision=CollisionMap(), state=state, dt=0.35
-    );
-    shots = [world->:HasProjectile:->][?:Projectile];
+    assert not [world ->:HasProjectile:->];
+    world spawn CombatTick(player=player, collision=CollisionMap(), state=state, dt=0.35);
+    shots = [world ->:HasProjectile:->][?:Projectile];
     assert len(shots) == 1 and shots[0].gravity and shots[0].damage == 10;
     assert abs(shots[0].velocity.z - 200.0) < 0.001;
 }
@@ -228,27 +172,21 @@ test "vore pod homes toward the player and survives a save" {
     enemy = Opponent(rule=rule, attack_wait=0.0);
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
-    world spawn CombatTick(
-        player=player, collision=level.collision, state=state, dt=0.85
-    );
-    pods = [world->:HasProjectile:->][?:Projectile];
+    world spawn CombatTick(player=player, collision=level.collision, state=state, dt=0.85);
+    pods = [world ->:HasProjectile:->][?:Projectile];
     assert len(pods) == 1 and pods[0].homing == 250.0 and pods[0].splash == 40;
     player.pos = Vec3(x=300.0, y=300.0);
-    world spawn ProjectileTick(
-        player=player, collision=level.collision, state=state, dt=0.25
-    );
-    assert pods[0].velocity.y > 100.0 , str(pods[0].velocity.y);
+    world spawn ProjectileTick(player=player, collision=level.collision, state=state, dt=0.25);
+    assert pods[0].velocity.y > 100.0, str(pods[0].velocity.y);
     assert abs(pods[0].velocity.length() - 250.0) < 0.01;
     saved = snapshot(world, level, player, state);
     restore(world, level, player, state, saved);
-    restored = [world->:HasProjectile:->][?:Projectile];
+    restored = [world ->:HasProjectile:->][?:Projectile];
     assert len(restored) == 1 and restored[0].homing == 250.0 and restored[0].hostile;
     for i in range(20) {
-        world spawn ProjectileTick(
-            player=player, collision=level.collision, state=state, dt=0.1
-        );
+        world spawn ProjectileTick(player=player, collision=level.collision, state=state, dt=0.1);
     }
-    assert player.health < 100 and not [world->:HasProjectile:->];
+    assert player.health < 100 and not [world ->:HasProjectile:->];
 }
 
 test "spawn hops at the player and explodes when killed" {
@@ -257,9 +195,7 @@ test "spawn hops at the player and explodes when killed" {
     world = World();
     collision = floor_map();
     player = Player(pos=Vec3(x=150.0, z=22.0));
-    enemy = Opponent(
-        rule=rule, pos=Vec3(z=22.01), grounded=True, attack_wait=0.0, health=80
-    );
+    enemy = Opponent(rule=rule, pos=Vec3(z=22.01), grounded=True, attack_wait=0.0, health=80);
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
     world spawn CombatTick(player=player, collision=collision, state=state, dt=0.45);
@@ -271,8 +207,8 @@ test "spawn hops at the player and explodes when killed" {
     player.pos = Vec3(x=40.0, z=22.0);
     world spawn CombatTick(player=player, collision=collision, state=state, dt=0.01);
     assert not enemy.pending_explosion;
-    assert player.health < 100 , str(player.health);
-    assert other.health < 80 , str(other.health);
+    assert player.health < 100, str(player.health);
+    assert other.health < 80, str(other.health);
 }
 
 test "rotfish only swims while submerged and bites three times per pass" {
@@ -281,25 +217,19 @@ test "rotfish only swims while submerged and bites three times per pass" {
     world = World();
     collision = floor_map();
     player = Player(pos=Vec3(x=300.0, z=40.0));
-    enemy = Opponent(
-        rule=rule, pos=Vec3(z=60.0), walk_speed=rule.speed, attack_wait=5.0
-    );
+    enemy = Opponent(rule=rule, pos=Vec3(z=60.0), walk_speed=rule.speed, attack_wait=5.0);
     enemy.water_depth = 3;
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
     for i in range(60) {
-        world spawn CombatTick(
-            player=player, collision=collision, state=state, dt=0.01
-        );
+        world spawn CombatTick(player=player, collision=collision, state=state, dt=0.01);
     }
-    assert enemy.pos.x > 30.0 and enemy.pos.z > 40.0 , str(enemy.pos.z);
+    assert enemy.pos.x > 30.0 and enemy.pos.z > 40.0, str(enemy.pos.z);
     dry = Opponent(rule=rule, pos=Vec3(x=-200.0, z=60.0), walk_speed=rule.speed);
     dry.water_depth = 0;
     world +>:HasOpponent:+> dry;
     for i in range(30) {
-        world spawn CombatTick(
-            player=player, collision=collision, state=state, dt=0.01
-        );
+        world spawn CombatTick(player=player, collision=collision, state=state, dt=0.01);
     }
     assert dry.pos.z < 60.0;
     biter = Opponent(rule=rule, pos=Vec3(x=270.0, z=40.0), attack_wait=0.0);
@@ -323,13 +253,9 @@ test "sight pain and death cues use registered speakers" {
     }
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
-    world spawn CombatTick(
-        player=player, collision=CollisionMap(), state=state, dt=0.01
-    );
+    world spawn CombatTick(player=player, collision=CollisionMap(), state=state, dt=0.01);
     assert enemy.speakers[0].requests == 1;
-    world spawn CombatTick(
-        player=player, collision=CollisionMap(), state=state, dt=0.2
-    );
+    world spawn CombatTick(player=player, collision=CollisionMap(), state=state, dt=0.2);
     assert enemy.speakers[0].requests == 1;
     damage_opponent(enemy, 250);
     assert enemy.speakers[1].requests == 1 and enemy.pain_wait > 0.0;
@@ -345,39 +271,28 @@ test "mid leap save restores motion and reproduces the uninterrupted trajectory 
     level.bsp.game = "q1";
     level.collision = floor_map();
     player = Player(pos=Vec3(x=180.0, z=22.0));
-    enemy = Opponent(
-        rule=rule, pos=Vec3(z=22.01), grounded=True, attack_wait=0.0, shot_random=5
-    );
+    enemy = Opponent(rule=rule, pos=Vec3(z=22.01), grounded=True, attack_wait=0.0, shot_random=5);
     world +>:HasOpponent:+> enemy;
     state = CombatState(game="q1");
-    world spawn CombatTick(
-        player=player, collision=level.collision, state=state, dt=0.05
-    );
-    world spawn CombatTick(
-        player=player, collision=level.collision, state=state, dt=0.3
-    );
+    world spawn CombatTick(player=player, collision=level.collision, state=state, dt=0.05);
+    world spawn CombatTick(player=player, collision=level.collision, state=state, dt=0.3);
     assert enemy.leaping and not enemy.grounded;
     velocity = enemy.velocity.add(Vec3());
     saved = snapshot(world, level, player, state);
     for i in range(40) {
-        world spawn CombatTick(
-            player=player, collision=level.collision, state=state, dt=0.01
-        );
+        world spawn CombatTick(player=player, collision=level.collision, state=state, dt=0.01);
     }
     expected_health = player.health;
     expected_pos = enemy.pos.add(Vec3());
     expected_velocity = enemy.velocity.add(Vec3());
     assert expected_health < 100;
-    # Simulate a fresh/resting actor before loading the airborne state.
     enemy.velocity = Vec3();
     enemy.grounded = True;
     restore(world, level, player, state, saved);
     assert enemy.leaping and not enemy.grounded;
     assert enemy.velocity.sub(velocity).length() < 0.000001;
     for i in range(40) {
-        world spawn CombatTick(
-            player=player, collision=level.collision, state=state, dt=0.01
-        );
+        world spawn CombatTick(player=player, collision=level.collision, state=state, dt=0.01);
     }
     assert player.health == expected_health;
     assert enemy.pos.sub(expected_pos).length() < 0.001;
@@ -390,7 +305,6 @@ test "the shambler chains its swings and throws a fourth bolt on Nightmare" {
     names = [profile.name for profile in rule.attacks];
     left = rule.attacks[names.index("swingl")];
     right = rule.attacks[names.index("swingr")];
-    # sham_swingl9 and sham_swingr9: `if (random() < 0.5)` the other swing.
     assert left.chain == "swingr" and right.chain == "swingl";
     assert left.chain_chance == 0.5 and right.chain_chance == 0.5;
     assert rule.attacks[names.index("smash")].chain == "";
@@ -411,7 +325,6 @@ test "the shambler chains its swings and throws a fourth bolt on Nightmare" {
         }
     }
     assert chained > 30 and chained < 70;
-    # sham_magic6, 9 and 10 cast the bolt; sham_magic11 again on skill 3.
     for skill in [1, 3] {
         caster = Opponent(rule=rule, game="q1", skill=skill);
         ensure_profiles(caster);
