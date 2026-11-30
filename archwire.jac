@@ -72,9 +72,9 @@ graph layers {
 
     layer studio { editor.camera | editor.project | editor.studio | editor.userland.*; }
 
-    layer programs { launch | main | webmain | site.*; }
+    layer programs { launch | main | webmain | site.* | tools.*; }
 
-    layer checks { tests.* | scripts.* | repros.*; }
+    layer checks { tests.*; }
 }
 
 graph spaces {
@@ -86,629 +86,13 @@ graph spaces {
 
     space assets: native { site.assets; }
 
-    space aas_smoke: native { entry scripts.aas_smoke; }
-
-    space alias_models_smoke: native { entry scripts.alias_models_smoke; }
-
-    space area_portal_smoke: native { entry scripts.area_portal_smoke; }
-
-    space arena_ladder_walkthrough: native { entry scripts.arena_ladder_walkthrough; }
-
-    space arena_match_smoke: native { entry scripts.arena_match_smoke; }
-
-    space arena_navigation_smoke: native { entry scripts.arena_navigation_smoke; }
-
-    space arena_screens_smoke: native { entry scripts.arena_screens_smoke; }
-
-    space attack_timing_smoke: native { entry scripts.attack_timing_smoke; }
-
-    space audit_campaigns: native { entry scripts.audit_campaigns; }
-
-    space berserker_render_smoke: native { entry scripts.berserker_render_smoke; }
-
-    space bot_bodies_smoke: native { entry scripts.bot_bodies_smoke; }
-
-    space bot_combat_smoke: native { entry scripts.bot_combat_smoke; }
-
-    space bot_files_smoke: native { entry scripts.bot_files_smoke; }
-
-    space bot_fire_probe: native { entry scripts.bot_fire_probe; }
-
-    space bot_frag_run: native { entry scripts.bot_frag_run; }
-
-    space bot_jump_smoke: native { entry scripts.bot_jump_smoke; }
-
-    space bot_obstacle_smoke: native { entry scripts.bot_obstacle_smoke; }
-
-    space bot_render_profile: native { entry scripts.bot_render_profile; }
-
-    space bot_rocket_jump_smoke: native { entry scripts.bot_rocket_jump_smoke; }
-
-    space bot_think_profile: native { entry scripts.bot_think_profile; }
-
-    space bot_travel_smoke: native { entry scripts.bot_travel_smoke; }
-
-    space bot_travel_types_smoke: native { entry scripts.bot_travel_types_smoke; }
-
-    space campaign_flow_smoke: native { entry scripts.campaign_flow_smoke; }
-
-    space campaign_smoke: native { entry scripts.campaign_smoke; }
-
-    space campaign_walkthrough: native { entry scripts.campaign_walkthrough; }
-
-    space chain_audit: native { entry scripts.chain_audit; }
-
-    space chick_render_smoke: native { entry scripts.chick_render_smoke; }
-
-    space chthon_render_smoke: native { entry scripts.chthon_render_smoke; }
-
-    space chthon_smoke: native { entry scripts.chthon_smoke; }
-
-    space cinematic_smoke: native { entry scripts.cinematic_smoke; }
-
-    space combat_smoke: native { entry scripts.combat_smoke; }
-
-    space crouch_smoke: native { entry scripts.crouch_smoke; }
-
-    space door_smoke: native { entry scripts.door_smoke; }
-
-    space effects_gallery: native { entry scripts.effects_gallery; }
-
-    space embed_script_library: native { entry scripts.embed_script_library; }
-
-    space enemy_mover_smoke: native { entry scripts.enemy_mover_smoke; }
-
-    space enemy_roster_smoke: native { entry scripts.enemy_roster_smoke; }
-
-    space enemy_stance_smoke: native { entry scripts.enemy_stance_smoke; }
-
-    space engagement_probe: native { entry scripts.engagement_probe; }
-
-    space exits_smoke: native { entry scripts.exits_smoke; }
-
-    space feedback_render_smoke: native { entry scripts.feedback_render_smoke; }
-
-    space finale_smoke: native { entry scripts.finale_smoke; }
-
-    space flares_smoke: native { entry scripts.flares_smoke; }
-
-    space fog_smoke: native { entry scripts.fog_smoke; }
-
-    space frame_spike_probe: native { entry scripts.frame_spike_probe; }
-
-    space gameplay_smoke: native { entry scripts.gameplay_smoke; }
-
-    space generated_bake: native { entry scripts.generated_bake; }
-
-    space generated_coverage: native { entry scripts.generated_coverage; }
-
-    space gladiator_render_smoke: native { entry scripts.gladiator_render_smoke; }
-
-    space gpu_smoke: native { entry scripts.gpu_smoke; }
-
-    space health_smoke: native { entry scripts.health_smoke; }
-
-    space hell_knight_render_smoke: native { entry scripts.hell_knight_render_smoke; }
-
-    space hud_icons_smoke: native { entry scripts.hud_icons_smoke; }
-
-    space impact_marks_smoke: native { entry scripts.impact_marks_smoke; }
-
-    space infantry_render_smoke: native { entry scripts.infantry_render_smoke; }
-
-    space level_change_leak_probe: native { entry scripts.level_change_leak_probe; }
-
-    space level_flow_smoke: native { entry scripts.level_flow_smoke; }
-
-    space level_proof: native { entry scripts.level_proof; }
-
-    space loading_screen_smoke: native { entry scripts.loading_screen_smoke; }
-
-    space map_sweep: native { entry scripts.map_sweep; }
-
-    space mechanics_smoke: native { entry scripts.mechanics_smoke; }
-
-    space menu_smoke: native { entry scripts.menu_smoke; }
-
-    space model_gpu_smoke: native { entry scripts.model_gpu_smoke; }
-
-    space model_scene_smoke: native { entry scripts.model_scene_smoke; }
-
-    space model_shader_smoke: native { entry scripts.model_shader_smoke; }
-
-    space models_smoke: native { entry scripts.models_smoke; }
-
-    space monster_hull_smoke: native { entry scripts.monster_hull_smoke; }
-
-    space monsters_smoke: native { entry scripts.monsters_smoke; }
-
-    space mover_flags_smoke: native { entry scripts.mover_flags_smoke; }
-
-    space muzzle_flash_smoke: native { entry scripts.muzzle_flash_smoke; }
-
-    space navigation_smoke: native { entry scripts.navigation_smoke; }
-
-    space ogre_render_smoke: native { entry scripts.ogre_render_smoke; }
-
-    space pain_render_smoke: native { entry scripts.pain_render_smoke; }
-
-    space passion_blueprint: native { entry scripts.passion_blueprint; }
-
-    space passion_forge: native { entry scripts.passion_forge; }
-
-    space passion_kits: native { entry scripts.passion_kits; }
-
-    space passion_look: native { entry scripts.passion_look; }
-
-    space patch_lod_smoke: native { entry scripts.patch_lod_smoke; }
-
-    space persistence_smoke: native { entry scripts.persistence_smoke; }
-
-    space pickups_app_smoke: native { entry scripts.pickups_app_smoke; }
-
-    space pickups_smoke: native { entry scripts.pickups_smoke; }
-
-    space platform_smoke: native { entry scripts.platform_smoke; }
-
-    space platform_walk_smoke: native { entry scripts.platform_walk_smoke; }
-
-    space player_death_smoke: native { entry scripts.player_death_smoke; }
-
-    space player_feedback_smoke: native { entry scripts.player_feedback_smoke; }
-
-    space point_trace_smoke: native { entry scripts.point_trace_smoke; }
-
-    space portal_smoke: native { entry scripts.portal_smoke; }
-
-    space powerups_smoke: native { entry scripts.powerups_smoke; }
-
-    space presentation_smoke: native { entry scripts.presentation_smoke; }
-
-    space profile_campaign_maps: native { entry scripts.profile_campaign_maps; }
-
-    space profile_gameplay: native { entry scripts.profile_gameplay; }
-
-    space profile_model_lighting: native { entry scripts.profile_model_lighting; }
-
-    space profile_navigation: native { entry scripts.profile_navigation; }
-
-    space projectile_scene_smoke: native { entry scripts.projectile_scene_smoke; }
-
-    space q2_attack_smoke: native { entry scripts.q2_attack_smoke; }
-
-    space q2_presentation_smoke: native { entry scripts.q2_presentation_smoke; }
-
-    space q3dm12_live_player_crash_repro: native { entry scripts.q3dm12_live_player_crash_repro; }
-
-    space render_benchmark: native { entry scripts.render_benchmark; }
-
-    space rocket_jump_probe: native { entry scripts.rocket_jump_probe; }
-
-    space roster_smoke: native { entry scripts.roster_smoke; }
-
-    space rune_smoke: native { entry scripts.rune_smoke; }
-
-    space shoot_door_smoke: native { entry scripts.shoot_door_smoke; }
-
-    space speaker_smoke: native { entry scripts.speaker_smoke; }
-
-    space swimming_smoke: native { entry scripts.swimming_smoke; }
-
-    space train_smoke: native { entry scripts.train_smoke; }
-
-    space traversal_smoke: native { entry scripts.traversal_smoke; }
-
-    space turret_smoke: native { entry scripts.turret_smoke; }
-
-    space ui_gallery: native { entry scripts.ui_gallery; }
-
-    space validate_alias_models: native { entry scripts.validate_alias_models; }
-
-    space validate_brush_objects: native { entry scripts.validate_brush_objects; }
-
-    space validate_buttons: native { entry scripts.validate_buttons; }
-
-    space validate_collision_index: native { entry scripts.validate_collision_index; }
-
-    space validate_doors: native { entry scripts.validate_doors; }
-
-    space validate_events: native { entry scripts.validate_events; }
-
-    space validate_exits: native { entry scripts.validate_exits; }
-
-    space validate_gameplay: native { entry scripts.validate_gameplay; }
-
-    space validate_hazards: native { entry scripts.validate_hazards; }
-
-    space validate_item_clip: native { entry scripts.validate_item_clip; }
-
-    space validate_ladders: native { entry scripts.validate_ladders; }
-
-    space validate_menu: native { entry scripts.validate_menu; }
-
-    space validate_models: native { entry scripts.validate_models; }
-
-    space validate_monster_clip: native { entry scripts.validate_monster_clip; }
-
-    space validate_movement: native { entry scripts.validate_movement; }
-
-    space validate_patches: native { entry scripts.validate_patches; }
-
-    space validate_platforms: native { entry scripts.validate_platforms; }
-
-    space validate_progress: native { entry scripts.validate_progress; }
-
-    space validate_quake: native { entry scripts.validate_quake; }
-
-    space validate_secret_doors: native { entry scripts.validate_secret_doors; }
-
-    space validate_studio: native { entry scripts.validate_studio; }
-
-    space validate_swimming: native { entry scripts.validate_swimming; }
-
-    space validate_trains: native { entry scripts.validate_trains; }
-
-    space validate_traversal: native { entry scripts.validate_traversal; }
-
-    space validate_triggers: native { entry scripts.validate_triggers; }
-
-    space viewweapon_smoke: native { entry scripts.viewweapon_smoke; }
-
-    space weapon_audio_smoke: native { entry scripts.weapon_audio_smoke; }
-
-    space weapon_smoke: native { entry scripts.weapon_smoke; }
-
-    space weapon_switch_smoke: native { entry scripts.weapon_switch_smoke; }
-
-    space world_features_smoke: native { entry scripts.world_features_smoke; }
-
-    space native_image: native { entry scripts.repros.native_image; }
-
-    space native_sorted_set: native { entry scripts.repros.native_sorted_set; }
-
-    space native_struct_bytes: native { entry scripts.repros.native_struct_bytes; }
-
-    space native_zipfile: native { entry scripts.repros.native_zipfile; }
-
-    space native_bot_powerup_shells: native { entry repros.native_bot_powerup_shells; }
-
-    space native_decode_errors: native { entry repros.native_decode_errors; }
-
-    space native_expanduser: native { entry repros.native_expanduser; }
-
-    space native_file_listdir: native { entry repros.native_file_listdir; }
-
-    space native_layout_cache: native { entry repros.native_layout_cache; }
-
-    space native_monotonic_clock: native { entry repros.native_monotonic_clock; }
-
-    space native_os_replace: native { entry repros.native_os_replace; }
-
-    space native_oserror_handler: native { entry repros.native_oserror_handler; }
-
-    space native_path_read_bytes: native { entry repros.native_path_read_bytes; }
-
-    space native_quake_asset_ops: native { entry repros.native_quake_asset_ops; }
-
-    space native_set_bytes: native { entry repros.native_set_bytes; }
-
-    space native_splitlines: native { entry repros.native_splitlines; }
-
-    space native_visit_list: native { entry repros.native_visit_list; }
+    space tools: native { entry tools.main; }
 
     app qp { run qp; }
 
     app web { run assets; serve site, qpweb; }
 
-    app aas_smoke { run aas_smoke; }
-
-    app alias_models_smoke { run alias_models_smoke; }
-
-    app area_portal_smoke { run area_portal_smoke; }
-
-    app arena_ladder_walkthrough { run arena_ladder_walkthrough; }
-
-    app arena_match_smoke { run arena_match_smoke; }
-
-    app arena_navigation_smoke { run arena_navigation_smoke; }
-
-    app arena_screens_smoke { run arena_screens_smoke; }
-
-    app attack_timing_smoke { run attack_timing_smoke; }
-
-    app audit_campaigns { run audit_campaigns; }
-
-    app berserker_render_smoke { run berserker_render_smoke; }
-
-    app bot_bodies_smoke { run bot_bodies_smoke; }
-
-    app bot_combat_smoke { run bot_combat_smoke; }
-
-    app bot_files_smoke { run bot_files_smoke; }
-
-    app bot_fire_probe { run bot_fire_probe; }
-
-    app bot_frag_run { run bot_frag_run; }
-
-    app bot_jump_smoke { run bot_jump_smoke; }
-
-    app bot_obstacle_smoke { run bot_obstacle_smoke; }
-
-    app bot_render_profile { run bot_render_profile; }
-
-    app bot_rocket_jump_smoke { run bot_rocket_jump_smoke; }
-
-    app bot_think_profile { run bot_think_profile; }
-
-    app bot_travel_smoke { run bot_travel_smoke; }
-
-    app bot_travel_types_smoke { run bot_travel_types_smoke; }
-
-    app campaign_flow_smoke { run campaign_flow_smoke; }
-
-    app campaign_smoke { run campaign_smoke; }
-
-    app campaign_walkthrough { run campaign_walkthrough; }
-
-    app chain_audit { run chain_audit; }
-
-    app chick_render_smoke { run chick_render_smoke; }
-
-    app chthon_render_smoke { run chthon_render_smoke; }
-
-    app chthon_smoke { run chthon_smoke; }
-
-    app cinematic_smoke { run cinematic_smoke; }
-
-    app combat_smoke { run combat_smoke; }
-
-    app crouch_smoke { run crouch_smoke; }
-
-    app door_smoke { run door_smoke; }
-
-    app effects_gallery { run effects_gallery; }
-
-    app embed_script_library { run embed_script_library; }
-
-    app enemy_mover_smoke { run enemy_mover_smoke; }
-
-    app enemy_roster_smoke { run enemy_roster_smoke; }
-
-    app enemy_stance_smoke { run enemy_stance_smoke; }
-
-    app engagement_probe { run engagement_probe; }
-
-    app exits_smoke { run exits_smoke; }
-
-    app feedback_render_smoke { run feedback_render_smoke; }
-
-    app finale_smoke { run finale_smoke; }
-
-    app flares_smoke { run flares_smoke; }
-
-    app fog_smoke { run fog_smoke; }
-
-    app frame_spike_probe { run frame_spike_probe; }
-
-    app gameplay_smoke { run gameplay_smoke; }
-
-    app generated_bake { run generated_bake; }
-
-    app generated_coverage { run generated_coverage; }
-
-    app gladiator_render_smoke { run gladiator_render_smoke; }
-
-    app gpu_smoke { run gpu_smoke; }
-
-    app health_smoke { run health_smoke; }
-
-    app hell_knight_render_smoke { run hell_knight_render_smoke; }
-
-    app hud_icons_smoke { run hud_icons_smoke; }
-
-    app impact_marks_smoke { run impact_marks_smoke; }
-
-    app infantry_render_smoke { run infantry_render_smoke; }
-
-    app level_change_leak_probe { run level_change_leak_probe; }
-
-    app level_flow_smoke { run level_flow_smoke; }
-
-    app level_proof { run level_proof; }
-
-    app loading_screen_smoke { run loading_screen_smoke; }
-
-    app map_sweep { run map_sweep; }
-
-    app mechanics_smoke { run mechanics_smoke; }
-
-    app menu_smoke { run menu_smoke; }
-
-    app model_gpu_smoke { run model_gpu_smoke; }
-
-    app model_scene_smoke { run model_scene_smoke; }
-
-    app model_shader_smoke { run model_shader_smoke; }
-
-    app models_smoke { run models_smoke; }
-
-    app monster_hull_smoke { run monster_hull_smoke; }
-
-    app monsters_smoke { run monsters_smoke; }
-
-    app mover_flags_smoke { run mover_flags_smoke; }
-
-    app muzzle_flash_smoke { run muzzle_flash_smoke; }
-
-    app navigation_smoke { run navigation_smoke; }
-
-    app ogre_render_smoke { run ogre_render_smoke; }
-
-    app pain_render_smoke { run pain_render_smoke; }
-
-    app passion_blueprint { run passion_blueprint; }
-
-    app passion_forge { run passion_forge; }
-
-    app passion_kits { run passion_kits; }
-
-    app passion_look { run passion_look; }
-
-    app patch_lod_smoke { run patch_lod_smoke; }
-
-    app persistence_smoke { run persistence_smoke; }
-
-    app pickups_app_smoke { run pickups_app_smoke; }
-
-    app pickups_smoke { run pickups_smoke; }
-
-    app platform_smoke { run platform_smoke; }
-
-    app platform_walk_smoke { run platform_walk_smoke; }
-
-    app player_death_smoke { run player_death_smoke; }
-
-    app player_feedback_smoke { run player_feedback_smoke; }
-
-    app point_trace_smoke { run point_trace_smoke; }
-
-    app portal_smoke { run portal_smoke; }
-
-    app powerups_smoke { run powerups_smoke; }
-
-    app presentation_smoke { run presentation_smoke; }
-
-    app profile_campaign_maps { run profile_campaign_maps; }
-
-    app profile_gameplay { run profile_gameplay; }
-
-    app profile_model_lighting { run profile_model_lighting; }
-
-    app profile_navigation { run profile_navigation; }
-
-    app projectile_scene_smoke { run projectile_scene_smoke; }
-
-    app q2_attack_smoke { run q2_attack_smoke; }
-
-    app q2_presentation_smoke { run q2_presentation_smoke; }
-
-    app q3dm12_live_player_crash_repro { run q3dm12_live_player_crash_repro; }
-
-    app render_benchmark { run render_benchmark; }
-
-    app rocket_jump_probe { run rocket_jump_probe; }
-
-    app roster_smoke { run roster_smoke; }
-
-    app rune_smoke { run rune_smoke; }
-
-    app shoot_door_smoke { run shoot_door_smoke; }
-
-    app speaker_smoke { run speaker_smoke; }
-
-    app swimming_smoke { run swimming_smoke; }
-
-    app train_smoke { run train_smoke; }
-
-    app traversal_smoke { run traversal_smoke; }
-
-    app turret_smoke { run turret_smoke; }
-
-    app ui_gallery { run ui_gallery; }
-
-    app validate_alias_models { run validate_alias_models; }
-
-    app validate_brush_objects { run validate_brush_objects; }
-
-    app validate_buttons { run validate_buttons; }
-
-    app validate_collision_index { run validate_collision_index; }
-
-    app validate_doors { run validate_doors; }
-
-    app validate_events { run validate_events; }
-
-    app validate_exits { run validate_exits; }
-
-    app validate_gameplay { run validate_gameplay; }
-
-    app validate_hazards { run validate_hazards; }
-
-    app validate_item_clip { run validate_item_clip; }
-
-    app validate_ladders { run validate_ladders; }
-
-    app validate_menu { run validate_menu; }
-
-    app validate_models { run validate_models; }
-
-    app validate_monster_clip { run validate_monster_clip; }
-
-    app validate_movement { run validate_movement; }
-
-    app validate_patches { run validate_patches; }
-
-    app validate_platforms { run validate_platforms; }
-
-    app validate_progress { run validate_progress; }
-
-    app validate_quake { run validate_quake; }
-
-    app validate_secret_doors { run validate_secret_doors; }
-
-    app validate_studio { run validate_studio; }
-
-    app validate_swimming { run validate_swimming; }
-
-    app validate_trains { run validate_trains; }
-
-    app validate_traversal { run validate_traversal; }
-
-    app validate_triggers { run validate_triggers; }
-
-    app viewweapon_smoke { run viewweapon_smoke; }
-
-    app weapon_audio_smoke { run weapon_audio_smoke; }
-
-    app weapon_smoke { run weapon_smoke; }
-
-    app weapon_switch_smoke { run weapon_switch_smoke; }
-
-    app world_features_smoke { run world_features_smoke; }
-
-    app native_image { run native_image; }
-
-    app native_sorted_set { run native_sorted_set; }
-
-    app native_struct_bytes { run native_struct_bytes; }
-
-    app native_zipfile { run native_zipfile; }
-
-    app native_bot_powerup_shells { run native_bot_powerup_shells; }
-
-    app native_decode_errors { run native_decode_errors; }
-
-    app native_expanduser { run native_expanduser; }
-
-    app native_file_listdir { run native_file_listdir; }
-
-    app native_layout_cache { run native_layout_cache; }
-
-    app native_monotonic_clock { run native_monotonic_clock; }
-
-    app native_os_replace { run native_os_replace; }
-
-    app native_oserror_handler { run native_oserror_handler; }
-
-    app native_path_read_bytes { run native_path_read_bytes; }
-
-    app native_quake_asset_ops { run native_quake_asset_ops; }
-
-    app native_set_bytes { run native_set_bytes; }
-
-    app native_splitlines { run native_splitlines; }
-
-    app native_visit_list { run native_visit_list; }
+    app tools { run tools; }
 }
 
 graph import {
@@ -734,7 +118,8 @@ graph import {
         | levels
         | application
         | studio
-        | checks;
+        | checks
+        | programs;
     edge Physics: physics --> formats | world | nav | level | render | geometry | passion | checks;
     edge Formats: formats --> assets
         | world
@@ -755,7 +140,8 @@ graph import {
         | levels
         | application
         | studio
-        | checks;
+        | checks
+        | programs;
     edge Assets: assets --> world
         | render
         | audio
@@ -795,7 +181,14 @@ graph import {
         | checks;
     edge Nav: nav --> level;
     edge Input: input --> level | document | application | studio | checks;
-    edge Level: level --> tools | rosters | passion | levels | application | studio | checks;
+    edge Level: level --> tools
+        | rosters
+        | passion
+        | levels
+        | application
+        | studio
+        | checks
+        | programs;
     edge Render: render --> rosters | procgen | application | studio | programs | checks;
     edge Audio: audio --> application | checks;
     edge Geometry: geometry --> mapfiles | compile | document | tools | passion | studio | checks;
@@ -805,12 +198,12 @@ graph import {
     edge Classes: classes --> document | studio | checks;
     edge Document: document --> compile | tools | passion | studio | checks;
     edge Explorer: explorer --> tools | passion | studio | checks;
-    edge Ui: ui --> tools | studio | checks;
+    edge Ui: ui --> tools | studio | checks | programs;
     edge Tools: tools --> studio | programs | checks;
-    edge Rosters: rosters --> passion | application | studio | checks;
+    edge Rosters: rosters --> passion | application | studio | checks | programs;
     edge Passion: passion --> procgen | levels | application | programs | checks;
-    edge Procgen: procgen --> application | programs | checks;
-    edge Levels: levels --> application | studio | programs | checks;
+    edge Procgen: procgen --> application | programs;
+    edge Levels: levels --> application | studio | programs;
     edge Application: application --> studio | programs | checks;
     edge Studio: studio --> programs | checks;
     edge Engine: engine --> application | studio | programs | checks | workshop | games;
@@ -1650,7 +1043,7 @@ graph import {
     editor.tools.install ++> launch { studio_tools }
     editor.tools.paths ++> tests.studio_paths_tests { path_of }
     editor.ui.canvas ++> [
-        scripts.ui_gallery { ScreenCanvas, Color },
+        tools.ui_gallery { ScreenCanvas, Color },
         tests.studio_camera_tests { Rect },
         tests.studio_controls_tests { TraceCanvas, Rect },
         tests.studio_floater_tests { TraceCanvas, Rect, rects_outside, Theme, light_theme },
@@ -1664,7 +1057,7 @@ graph import {
         tests.studio_dock_tests { dock_place },
     ]
     editor.ui.input ++> [
-        scripts.ui_gallery { UiSource, UiStep, script_click, script_drag },
+        tools.ui_gallery { UiSource, UiStep, script_click, script_drag },
         tests.studio_controls_tests { UiSource, UiStep, script_click },
         tests.studio_floater_tests { UiSource, script_click, script_drag },
         tests.studio_flyover_tests { UiSource, UiStep },
@@ -1685,7 +1078,7 @@ graph import {
         list_first,
     }
     editor.ui.widget ++> [
-        scripts.ui_gallery { Stage },
+        tools.ui_gallery { Stage },
         tests.studio_controls_tests { Stage },
         tests.studio_floater_tests { Stage },
         tests.studio_flyover_tests { Stage },
@@ -1694,7 +1087,7 @@ graph import {
         tests.ui_tests { Widget, Stage },
     ]
     editor.ui.widgets ++> [
-        scripts.ui_gallery {
+        tools.ui_gallery {
             Box,
             Label,
             Header,
@@ -1760,7 +1153,6 @@ graph import {
         games.levels { AssetCatalog },
         games.opponents { AssetCatalog },
         games.passion.sky { AssetCatalog },
-        scripts.weapon_smoke { AssetCatalog },
     ]
     engine.assets.content ++> [
         editor.studio { shelf, pack_folder, folders_path, set_folders, keep_folder },
@@ -1768,10 +1160,10 @@ graph import {
         games.passion.essence { game_directory },
         games.procgen.bake { playing, pack_path, assets_root, archive_paths },
         launch { play_pack, pack_start_map },
-        scripts.generated_bake { shelf, pack_path },
-        scripts.generated_coverage { shelf, pack_path },
-        scripts.map_sweep { play_pack },
-        scripts.passion_kits { game_directory },
+        tools.generated_bake { shelf, pack_path },
+        tools.generated_coverage { shelf, pack_path },
+        tests.acceptance.map_sweep_tests { play_pack },
+        tools.passion_kits { game_directory },
         tests.studio_readout_tests { read_folders, folders_text },
     ]
     engine.assets.generated ++> [
@@ -1787,33 +1179,12 @@ graph import {
         games.hud_art { AssetLibrary },
         games.opponents { AssetLibrary },
         games.procgen.manifest { AssetLibrary },
-        scripts.aas_smoke { AssetLibrary },
-        scripts.arena_ladder_walkthrough { AssetLibrary },
-        scripts.attack_timing_smoke { AssetLibrary },
-        scripts.audit_campaigns { AssetLibrary },
-        scripts.berserker_render_smoke { AssetLibrary },
-        scripts.bot_files_smoke { AssetLibrary },
-        scripts.chick_render_smoke { AssetLibrary },
-        scripts.cinematic_smoke { AssetLibrary },
-        scripts.enemy_roster_smoke { AssetLibrary },
-        scripts.gladiator_render_smoke { AssetLibrary },
-        scripts.hell_knight_render_smoke { AssetLibrary },
-        scripts.hud_icons_smoke { AssetLibrary },
-        scripts.infantry_render_smoke { AssetLibrary },
-        scripts.model_gpu_smoke { AssetLibrary },
-        scripts.model_scene_smoke { AssetLibrary },
-        scripts.model_shader_smoke { AssetLibrary, ModelAsset },
-        scripts.ogre_render_smoke { AssetLibrary },
-        scripts.pain_render_smoke { AssetLibrary },
-        scripts.presentation_smoke { AssetLibrary },
-        scripts.q2_attack_smoke { AssetLibrary },
-        scripts.roster_smoke { AssetLibrary },
-        scripts.shoot_door_smoke { AssetLibrary },
+        tests.acceptance.arena_ladder_walkthrough_tests { AssetLibrary },
+        tools.audit_campaigns { AssetLibrary },
         tests.cinematic_tests { AssetLibrary },
         tests.format_compat_tests { AssetLibrary },
     ]
     engine.assets.materials ++> [
-        scripts.validate_alias_models { material_name },
         tests.fog_tests { model_materials },
         tests.format_compat_tests { material_name },
         tests.model_material_tests { material_name, model_materials },
@@ -1821,10 +1192,6 @@ graph import {
     engine.assets.pak ++> [
         editor.formats.archive { parse_pak },
         games.passion.blueprint { open_pak, PakArchive },
-        scripts.alias_models_smoke { open_pak, PakArchive },
-        scripts.models_smoke { open_pak, PakArchive },
-        scripts.validate_alias_models { open_pak, PakArchive },
-        scripts.validate_models { open_pak, PakArchive },
         tests.cinematic_tests { PakArchive, PakEntry },
         tests.phase2_pak_tests { parse_pak, open_pak, HEADER_SIZE, ENTRY_SIZE, NAME_SIZE },
         tests.studio_archive_tests { parse_pak },
@@ -1833,17 +1200,11 @@ graph import {
     engine.assets.pk3 ++> [
         editor.studio { Pk3Assets },
         games.arena_character { default_texture },
-        scripts.alias_models_smoke { Pk3Assets },
-        scripts.validate_alias_models { Pk3Assets },
-        scripts.validate_patches { Pk3Assets },
         tests.format_compat_tests { Pk3Assets, file_key },
         tests.model_material_tests { Pk3Assets, default_texture },
         tests.phase3_formats_tests { Pk3Assets },
     ]
     engine.audio.feedback ++> [
-        scripts.cinematic_smoke { Feedback },
-        scripts.speaker_smoke { Feedback, IsMusicStreamPlaying },
-        scripts.weapon_audio_smoke { Feedback },
         tests.cinematic_tests { Feedback },
         tests.hand_grenade_tests { q2_client_sound },
         tests.passion_arsenal_tests { named_game, unnamed },
@@ -1883,56 +1244,20 @@ graph import {
     engine.core.app ++> [
         editor.studio { App },
         launch { App, HostCvars },
-        scripts.arena_ladder_walkthrough { App },
-        scripts.arena_screens_smoke { App },
-        scripts.berserker_render_smoke { App },
-        scripts.bot_bodies_smoke { App },
-        scripts.bot_render_profile { App },
-        scripts.campaign_smoke { App },
-        scripts.campaign_walkthrough { App },
-        scripts.chick_render_smoke { App },
-        scripts.chthon_render_smoke { App },
-        scripts.cinematic_smoke { App },
-        scripts.combat_smoke { App },
-        scripts.crouch_smoke { App },
-        scripts.door_smoke { App },
-        scripts.effects_gallery { App },
-        scripts.exits_smoke { App },
-        scripts.feedback_render_smoke { App },
-        scripts.frame_spike_probe { App },
-        scripts.gameplay_smoke { App },
-        scripts.gladiator_render_smoke { App },
-        scripts.health_smoke { App },
-        scripts.hell_knight_render_smoke { App },
-        scripts.impact_marks_smoke { App },
-        scripts.infantry_render_smoke { App },
-        scripts.input_events { App },
-        scripts.level_change_leak_probe { App },
-        scripts.level_flow_smoke { App },
-        scripts.loading_screen_smoke { App },
-        scripts.map_sweep { App },
-        scripts.menu_smoke { App },
-        scripts.muzzle_flash_smoke { App },
-        scripts.ogre_render_smoke { App },
-        scripts.pain_render_smoke { App },
-        scripts.passion_look { App },
-        scripts.persistence_smoke { App },
-        scripts.pickups_app_smoke { App },
-        scripts.platform_smoke { App },
-        scripts.player_death_smoke { App },
-        scripts.player_feedback_smoke { App },
-        scripts.profile_campaign_maps { App },
-        scripts.profile_gameplay { App },
-        scripts.profile_model_lighting { App, RenderTimes },
-        scripts.profile_navigation { App },
-        scripts.q2_presentation_smoke { App },
-        scripts.render_benchmark { App },
-        scripts.swimming_smoke { App },
-        scripts.traversal_smoke { App },
+        tests.acceptance.arena_ladder_walkthrough_tests { App },
+        tools.bot_render_profile { App },
+        tests.acceptance.campaign_walkthrough_tests { App },
+        tools.effects_gallery { App },
+        tests.acceptance.map_sweep_tests { App },
+        tools.passion_look { App },
+        tools.profile_campaign_maps { App },
+        tools.profile_gameplay { App },
+        tools.profile_model_lighting { App, RenderTimes },
+        tools.profile_navigation { App },
+        tools.render_benchmark { App },
         webmain { App },
     ]
     engine.core.campaign ++> [
-        scripts.campaign_smoke { Visited, MapState },
         tests.campaign_tests {
             Campaign,
             Remember,
@@ -1944,56 +1269,21 @@ graph import {
         },
     ]
     engine.core.cinematic ++> [
-        scripts.cinematic_smoke { CinematicPlayer },
         tests.cinematic_tests { CinematicPlayer, open_film },
     ]
     engine.core.clock ++> [
         launch { Clock },
-        scripts.arena_ladder_walkthrough { Clock },
-        scripts.arena_screens_smoke { Clock },
-        scripts.berserker_render_smoke { Clock },
-        scripts.bot_bodies_smoke { Clock },
-        scripts.bot_render_profile { Clock },
-        scripts.campaign_smoke { Clock },
-        scripts.campaign_walkthrough { Clock },
-        scripts.chick_render_smoke { Clock },
-        scripts.chthon_render_smoke { Clock },
-        scripts.cinematic_smoke { Clock },
-        scripts.combat_smoke { Clock },
-        scripts.crouch_smoke { Clock },
-        scripts.door_smoke { Clock },
-        scripts.effects_gallery { Clock },
-        scripts.exits_smoke { Clock },
-        scripts.feedback_render_smoke { Clock },
-        scripts.frame_spike_probe { Clock },
-        scripts.gameplay_smoke { Clock },
-        scripts.gladiator_render_smoke { Clock },
-        scripts.health_smoke { Clock },
-        scripts.hell_knight_render_smoke { Clock },
-        scripts.impact_marks_smoke { Clock },
-        scripts.infantry_render_smoke { Clock },
-        scripts.level_change_leak_probe { Clock },
-        scripts.level_flow_smoke { Clock },
-        scripts.loading_screen_smoke { Clock },
-        scripts.map_sweep { Clock },
-        scripts.menu_smoke { Clock },
-        scripts.muzzle_flash_smoke { Clock },
-        scripts.ogre_render_smoke { Clock },
-        scripts.pain_render_smoke { Clock },
-        scripts.passion_look { Clock },
-        scripts.persistence_smoke { Clock },
-        scripts.pickups_app_smoke { Clock },
-        scripts.platform_smoke { Clock },
-        scripts.player_death_smoke { Clock },
-        scripts.player_feedback_smoke { Clock },
-        scripts.profile_campaign_maps { Clock },
-        scripts.profile_gameplay { Clock },
-        scripts.profile_model_lighting { Clock },
-        scripts.profile_navigation { Clock },
-        scripts.q2_presentation_smoke { Clock },
-        scripts.render_benchmark { Clock },
-        scripts.swimming_smoke { Clock },
-        scripts.traversal_smoke { Clock },
+        tests.acceptance.arena_ladder_walkthrough_tests { Clock },
+        tools.bot_render_profile { Clock },
+        tests.acceptance.campaign_walkthrough_tests { Clock },
+        tools.effects_gallery { Clock },
+        tests.acceptance.map_sweep_tests { Clock },
+        tools.passion_look { Clock },
+        tools.profile_campaign_maps { Clock },
+        tools.profile_gameplay { Clock },
+        tools.profile_model_lighting { Clock },
+        tools.profile_navigation { Clock },
+        tools.render_benchmark { Clock },
         tests.phase1_tests { Clock },
         tests.render_interpolation_tests { Clock },
     ]
@@ -2001,96 +1291,24 @@ graph import {
     engine.core.menu ++> [
         editor.studio { game_directory },
         launch { game_directory },
-        scripts.aas_smoke { game_directory },
-        scripts.area_portal_smoke { game_directory },
-        scripts.arena_ladder_walkthrough { game_directory },
-        scripts.arena_match_smoke { game_directory },
-        scripts.arena_navigation_smoke { game_directory },
-        scripts.arena_screens_smoke { game_directory },
-        scripts.bot_bodies_smoke { game_directory },
-        scripts.bot_combat_smoke { game_directory },
-        scripts.bot_files_smoke { game_directory },
-        scripts.bot_fire_probe { game_directory },
-        scripts.bot_frag_run { game_directory },
-        scripts.bot_jump_smoke { game_directory },
-        scripts.bot_obstacle_smoke { game_directory },
-        scripts.bot_rocket_jump_smoke { game_directory },
-        scripts.bot_think_profile { game_directory },
-        scripts.bot_travel_smoke { game_directory },
-        scripts.bot_travel_types_smoke { game_directory },
-        scripts.campaign_flow_smoke { game_directory },
-        scripts.campaign_walkthrough { game_directory },
-        scripts.chain_audit { LevelMenu, game_directory },
-        scripts.cinematic_smoke { game_directory },
-        scripts.combat_smoke { game_directory },
-        scripts.crouch_smoke { game_directory },
-        scripts.door_smoke { game_directory },
-        scripts.enemy_roster_smoke { game_directory },
-        scripts.engagement_probe { game_directory },
-        scripts.exits_smoke { game_directory },
-        scripts.flares_smoke { game_directory },
-        scripts.fog_smoke { game_directory },
-        scripts.frame_spike_probe { game_directory },
-        scripts.health_smoke { game_directory },
-        scripts.hud_icons_smoke { game_directory },
-        scripts.impact_marks_smoke { game_directory },
-        scripts.level_change_leak_probe { game_directory },
-        scripts.loading_screen_smoke { game_directory },
-        scripts.map_sweep { LevelMenu },
-        scripts.mechanics_smoke { game_directory },
-        scripts.menu_smoke { game_directory },
-        scripts.monster_hull_smoke { game_directory },
-        scripts.monsters_smoke { game_directory },
-        scripts.muzzle_flash_smoke { game_directory },
-        scripts.patch_lod_smoke { game_directory },
-        scripts.pickups_smoke { game_directory },
-        scripts.platform_smoke { game_directory },
-        scripts.platform_walk_smoke { game_directory },
-        scripts.player_feedback_smoke { game_directory },
-        scripts.point_trace_smoke { game_directory },
-        scripts.portal_smoke { game_directory },
-        scripts.powerups_smoke { game_directory },
-        scripts.presentation_smoke { game_directory },
-        scripts.profile_campaign_maps { game_directory },
-        scripts.profile_gameplay { game_directory },
-        scripts.profile_model_lighting { game_directory },
-        scripts.projectile_scene_smoke { game_directory },
-        scripts.q3dm12_live_player_crash_repro { game_directory },
-        scripts.render_benchmark { game_directory },
-        scripts.rocket_jump_probe { game_directory },
-        scripts.swimming_smoke { game_directory },
-        scripts.traversal_smoke { game_directory },
-        scripts.turret_smoke { game_directory },
-        scripts.validate_collision_index { game_directory },
-        scripts.validate_item_clip { game_directory },
-        scripts.viewweapon_smoke { game_directory },
-        scripts.weapon_switch_smoke { game_directory },
-        scripts.world_features_smoke { game_directory },
+        tests.acceptance.arena_ladder_walkthrough_tests { game_directory },
+        tools.bot_frag_run { game_directory },
+        tools.bot_think_profile { game_directory },
+        tests.acceptance.campaign_walkthrough_tests { game_directory },
+        tools.chain_audit { LevelMenu, game_directory },
+        tests.acceptance.map_sweep_tests { LevelMenu },
+        tools.profile_campaign_maps { game_directory },
+        tools.profile_gameplay { game_directory },
+        tools.profile_model_lighting { game_directory },
+        tools.render_benchmark { game_directory },
         tests.content_pack_tests { loose_maps },
         tests.level_menu_tests { map_names, is_q1_level },
     ]
     engine.core.preferences ++> [
         launch { Preferences },
-        scripts.menu_smoke { Preferences },
-        scripts.persistence_smoke { Preferences },
         tests.console_bindings_tests { Preferences, legacy_settings },
     ]
     engine.core.savegame ++> [
-        scripts.chthon_smoke { snapshot, restore },
-        scripts.combat_smoke { snapshot, restore, write_save, read_save },
-        scripts.finale_smoke { snapshot, restore },
-        scripts.menu_smoke { write_save, read_save },
-        scripts.pain_render_smoke { snapshot, restore },
-        scripts.persistence_smoke { read_save, write_save },
-        scripts.rune_smoke { snapshot, restore },
-        scripts.train_smoke { snapshot, restore },
-        scripts.validate_brush_objects { snapshot, restore },
-        scripts.validate_events { snapshot, restore },
-        scripts.validate_hazards { snapshot, restore },
-        scripts.validate_progress { snapshot, restore },
-        scripts.validate_secret_doors { snapshot, restore },
-        scripts.validate_trains { snapshot, restore },
-        scripts.weapon_smoke { snapshot, restore },
         tests.area_portal_tests { snapshot, restore },
         tests.arena_match_tests { snapshot, restore },
         tests.attack_timing_tests { snapshot, restore },
@@ -2165,18 +1383,6 @@ graph import {
             TRAVEL_ELEVATOR,
         },
         games.passion.verify { TRAVEL_TELEPORT, TRAVEL_ELEVATOR },
-        scripts.aas_smoke {
-            parse_aas,
-            TFL_DEFAULT,
-            TFL_ROCKETJUMP,
-            TRAVEL_ROCKETJUMP,
-            TRAVEL_FUNCBOB,
-            TRAVEL_ELEVATOR,
-        },
-        scripts.bot_jump_smoke { TRAVEL_JUMP },
-        scripts.bot_obstacle_smoke { TFL_DEFAULT },
-        scripts.bot_rocket_jump_smoke { TFL_DEFAULT, TFL_ROCKETJUMP, TRAVEL_ROCKETJUMP },
-        scripts.bot_travel_types_smoke { TRAVEL_FUNCBOB, TRAVEL_ELEVATOR, TRAVEL_ROCKETJUMP },
         tests.arena_navigation_tests { TRAVEL_WALK },
         tests.bot_ai_tests { TRAVEL_WALK, TFL_DEFAULT, TFL_ROCKETJUMP },
         tests.bot_obstacle_tests { Aas, AREACONTENTS_MOVER, TRAVEL_WALK, TFL_DEFAULT },
@@ -2215,11 +1421,7 @@ graph import {
         games.arena_character { AnimatedModel, AnimatedSurface },
         games.opponents { AnimationFrame },
         games.procgen.models { AnimatedModel },
-        repros.native_bot_powerup_shells { AnimatedModel },
-        scripts.alias_models_smoke { AnimatedModel },
-        scripts.model_gpu_smoke { AnimatedModel, AnimatedSurface },
-        scripts.projectile_scene_smoke { SHADER_CULL_NONE },
-        scripts.validate_models { pose },
+        tests.compiler_regressions_tests { AnimatedModel },
         tests.area_portal_tests { AnimatedModel },
         tests.character_tests { ModelTag },
         tests.finale_tests { AnimatedModel },
@@ -2286,7 +1488,6 @@ graph import {
             read_synonyms,
             read_match_templates,
         },
-        scripts.bot_files_smoke { WeightDice },
         tests.arena_navigation_tests { ItemInfo },
         tests.bot_ai_tests {
             ItemInfo,
@@ -2361,15 +1562,8 @@ graph import {
         games.passion.blueprint { Bsp },
         games.passion.sky { Texture },
         games.procgen.manifest { i32_at },
-        scripts.alias_models_smoke { Texture },
-        scripts.area_portal_smoke { model_bounds, mover_origin },
-        scripts.audit_campaigns { i32_at, require_range, parse_entities },
-        scripts.door_smoke { model_bounds },
-        scripts.model_gpu_smoke { FogVolume },
-        scripts.passion_kits { Bsp, Face },
-        scripts.shoot_door_smoke { i32_at, parse_entities },
-        scripts.validate_movement { Face },
-        scripts.validate_triggers { model_bounds },
+        tools.audit_campaigns { i32_at, require_range, parse_entities },
+        tools.passion_kits { Bsp, Face },
         tests.area_portal_tests { Bsp, MapEntity, AreaLink, Leaf, Model },
         tests.bot_ai_tests { MapEntity, Bsp },
         tests.bot_obstacle_tests { Bsp, Model, MapEntity },
@@ -2454,8 +1648,6 @@ graph import {
     engine.formats.q1.model ++> [
         editor.studio { parse_mdl },
         games.procgen.models { parse_mdl },
-        scripts.alias_models_smoke { parse_mdl },
-        scripts.validate_alias_models { parse_mdl },
         tests.model_lighting_tests { parse_mdl },
         tests.model_tests { parse_mdl },
         tests.studio_modelfile_tests { parse_mdl },
@@ -2489,8 +1681,6 @@ graph import {
         editor.studio { parse_md2 },
         games.hud_art { parse_pcx },
         games.procgen.models { parse_md2 },
-        scripts.models_smoke { parse_md2, parse_pcx },
-        scripts.validate_models { parse_md2, parse_pcx },
         tests.model_lighting_tests { parse_md2 },
         tests.model_tests { parse_md2, parse_pcx },
         tests.studio_model_tests { parse_md2 },
@@ -2501,7 +1691,6 @@ graph import {
         tests.model_tests { parse_sp2 },
     ]
     engine.formats.q3.bsp ++> [
-        scripts.validate_patches { parse_q3 },
         tests.curve_tests { tessellate },
         tests.patch_collision_tests { tessellate },
         tests.phase3_formats_tests { tessellate, parse_q3 },
@@ -2526,8 +1715,6 @@ graph import {
         editor.studio { parse_md3 },
         games.arena_character { parse_md3 },
         games.procgen.models { parse_md3 },
-        scripts.alias_models_smoke { parse_md3 },
-        scripts.validate_alias_models { parse_md3 },
         tests.format_compat_tests { parse_md3 },
         tests.model_tests { parse_md3 },
         tests.studio_model_tests { parse_md3 },
@@ -2550,14 +1737,7 @@ graph import {
     ]
     engine.input.input ++> [
         editor.studio { _capture, _release, mouse_captured },
-        scripts.campaign_walkthrough { Intent },
-        scripts.cinematic_smoke { Intent },
-        scripts.exits_smoke { Intent },
-        scripts.gameplay_smoke { _capture, _release },
-        scripts.level_flow_smoke { Intent },
-        scripts.menu_smoke { mouse_captured, _capture },
-        scripts.player_death_smoke { _capture, _release },
-        scripts.q2_presentation_smoke { Intent },
+        tests.acceptance.campaign_walkthrough_tests { Intent },
         tests.console_bindings_tests { Controls },
     ]
     engine.input.keys ++> [
@@ -2647,7 +1827,7 @@ graph import {
             opener_places,
         },
         games.passion.verify { LevelGraph, Place, Move, graph_places },
-        scripts.passion_forge { write_graph },
+        tools.passion_forge { write_graph },
         tests.level_graph_support {
             LevelGraph,
             Place,
@@ -2685,7 +1865,7 @@ graph import {
         games.passion.essence { prove_level, prune_traps },
         games.passion.generate { prove_level, explain_proof, prune_traps },
         games.passion.transform { prove, prove_level },
-        scripts.level_proof { prove_level, explain_proof },
+        tools.level_proof { prove_level, explain_proof },
         tests.level_graph_tests { prove, prove_level, prune_traps },
     ]
     engine.level.routes ++> [
@@ -2699,9 +1879,7 @@ graph import {
         games.passion.embed { AABB },
         games.passion.sculpt { AABB },
         games.passion.transform { AABB },
-        repros.native_bot_powerup_shells { AABB },
-        scripts.model_scene_smoke { AABB },
-        scripts.swim_support { AABB },
+        tests.compiler_regressions_tests { AABB },
         tests.area_portal_tests { AABB },
         tests.bot_obstacle_tests { AABB },
         tests.bot_travel_tests { AABB },
@@ -2737,7 +1915,6 @@ graph import {
     ]
     engine.math.orientation ++> [
         editor.model.assembly { Basis },
-        scripts.model_gpu_smoke { model_basis },
         tests.character_tests { Basis },
         tests.orientation_tests { model_basis },
         tests.render_interpolation_tests { blend_basis, model_basis },
@@ -2820,100 +1997,16 @@ graph import {
         games.procgen.sculpt { Vec3 },
         games.procgen.shapes { Vec3 },
         games.weapons { Vec3 },
-        repros.native_bot_powerup_shells { Vec3 },
-        scripts.aas_smoke { Vec3 },
-        scripts.alias_models_smoke { Vec3 },
-        scripts.area_portal_smoke { Vec3 },
-        scripts.arena_ladder_walkthrough { Vec3 },
-        scripts.arena_match_smoke { Vec3 },
-        scripts.arena_navigation_smoke { Vec3 },
-        scripts.arena_screens_smoke { Vec3 },
-        scripts.attack_timing_smoke { Vec3 },
-        scripts.berserker_render_smoke { Vec3 },
-        scripts.bot_bodies_smoke { Vec3 },
-        scripts.bot_combat_smoke { Vec3 },
-        scripts.bot_fire_probe { Vec3 },
-        scripts.bot_frag_run { Vec3 },
-        scripts.bot_jump_smoke { Vec3 },
-        scripts.bot_obstacle_smoke { Vec3 },
-        scripts.bot_rocket_jump_smoke { Vec3 },
-        scripts.bot_think_profile { Vec3 },
-        scripts.bot_travel_smoke { Vec3 },
-        scripts.bot_travel_types_smoke { Vec3 },
-        scripts.campaign_flow_smoke { Vec3 },
-        scripts.campaign_smoke { Vec3 },
-        scripts.campaign_walkthrough { Vec3 },
-        scripts.chick_render_smoke { Vec3 },
-        scripts.chthon_render_smoke { Vec3 },
-        scripts.chthon_smoke { Vec3 },
-        scripts.combat_smoke { Vec3 },
-        scripts.crouch_smoke { Vec3 },
-        scripts.door_smoke { Vec3 },
-        scripts.effects_gallery { Vec3, forward_from, right_from },
-        scripts.enemy_mover_smoke { Vec3 },
-        scripts.enemy_stance_smoke { Vec3 },
-        scripts.engagement_probe { Vec3 },
-        scripts.feedback_render_smoke { Vec3 },
-        scripts.finale_smoke { Vec3 },
-        scripts.flares_smoke { Vec3, forward_from },
-        scripts.fog_smoke { Vec3, forward_from },
-        scripts.gladiator_render_smoke { Vec3 },
-        scripts.gpu_smoke { Vec3 },
-        scripts.hell_knight_render_smoke { Vec3 },
-        scripts.hud_icons_smoke { Vec3 },
-        scripts.impact_marks_smoke { Vec3, forward_from },
-        scripts.infantry_render_smoke { Vec3 },
-        scripts.level_flow_smoke { Vec3 },
-        scripts.mechanics_smoke { Vec3 },
-        scripts.model_gpu_smoke { Vec3 },
-        scripts.model_scene_smoke { Vec3 },
-        scripts.model_shader_smoke { Vec3 },
-        scripts.models_smoke { Vec3 },
-        scripts.monster_hull_smoke { Vec3 },
-        scripts.monsters_smoke { Vec3 },
-        scripts.mover_flags_smoke { Vec3 },
-        scripts.muzzle_flash_smoke { Vec3 },
-        scripts.navigation_smoke { Vec3 },
-        scripts.ogre_render_smoke { Vec3 },
-        scripts.pain_render_smoke { Vec3 },
-        scripts.passion_kits { Vec3 },
-        scripts.passion_look { Vec3 },
-        scripts.patch_lod_smoke { Vec3, forward_from },
-        scripts.pickups_app_smoke { Vec3 },
-        scripts.pickups_smoke { Vec3 },
-        scripts.platform_smoke { Vec3 },
-        scripts.platform_walk_smoke { Vec3 },
-        scripts.player_death_smoke { Vec3 },
-        scripts.player_feedback_smoke { Vec3, forward_from },
-        scripts.point_trace_smoke { Vec3 },
-        scripts.portal_smoke { Vec3, forward_from },
-        scripts.powerups_smoke { Vec3 },
-        scripts.profile_campaign_maps { Vec3 },
-        scripts.projectile_scene_smoke { Vec3 },
-        scripts.q2_attack_smoke { Vec3 },
-        scripts.q3dm12_live_player_crash_repro { Vec3 },
-        scripts.render_benchmark { Vec3, forward_from, right_from },
-        scripts.rocket_jump_probe { Vec3 },
-        scripts.shoot_door_smoke { Vec3 },
-        scripts.swim_support { Vec3 },
-        scripts.train_smoke { Vec3 },
-        scripts.traversal_smoke { Vec3 },
-        scripts.turret_smoke { Vec3 },
-        scripts.validate_brush_objects { Vec3 },
-        scripts.validate_buttons { Vec3 },
-        scripts.validate_collision_index { Vec3 },
-        scripts.validate_doors { Vec3 },
-        scripts.validate_hazards { Vec3 },
-        scripts.validate_item_clip { Vec3 },
-        scripts.validate_ladders { Vec3 },
-        scripts.validate_monster_clip { Vec3 },
-        scripts.validate_movement { Vec3 },
-        scripts.validate_platforms { Vec3 },
-        scripts.validate_swimming { Vec3 },
-        scripts.validate_traversal { Vec3 },
-        scripts.validate_triggers { Vec3 },
-        scripts.weapon_smoke { Vec3 },
-        scripts.world_features_smoke { Vec3, forward_from },
+        tests.compiler_regressions_tests { Vec3 },
+        tests.acceptance.arena_ladder_walkthrough_tests { Vec3 },
+        tools.bot_frag_run { Vec3 },
+        tools.bot_think_profile { Vec3 },
+        tests.acceptance.campaign_walkthrough_tests { Vec3 },
+        tools.effects_gallery { Vec3, forward_from, right_from },
+        tools.passion_kits { Vec3 },
+        tools.passion_look { Vec3 },
+        tools.profile_campaign_maps { Vec3 },
+        tools.render_benchmark { Vec3, forward_from, right_from },
         tests.actor_body_integration_tests { Vec3 },
         tests.area_portal_tests { Vec3 },
         tests.arena_contact_index_tests { Vec3 },
@@ -3103,19 +2196,8 @@ graph import {
     ]
     engine.physics.collision ++> [
         games.passion.generate { CollisionMap },
-        scripts.arena_ladder_walkthrough { CollisionMap },
-        scripts.arena_screens_smoke { CollisionMap },
-        scripts.attack_timing_smoke { CollisionMap },
-        scripts.bot_bodies_smoke { CollisionMap },
-        scripts.campaign_walkthrough { CollisionMap },
-        scripts.door_smoke { Sweep },
-        scripts.enemy_stance_smoke { CollisionMap },
-        scripts.navigation_smoke { CollisionMap },
-        scripts.platform_smoke { Sweep },
-        scripts.q2_attack_smoke { CollisionMap },
-        scripts.validate_collision_index { CollisionMap },
-        scripts.validate_monster_clip { CollisionMap },
-        scripts.validate_movement { CollisionMap },
+        tests.acceptance.arena_ladder_walkthrough_tests { CollisionMap },
+        tests.acceptance.campaign_walkthrough_tests { CollisionMap },
         tests.actor_body_integration_tests { CollisionMap },
         tests.arena_contact_index_tests { CollisionMap },
         tests.arena_match_tests { CollisionMap },
@@ -3202,9 +2284,6 @@ graph import {
     ]
     engine.render.cubes ++> tests.model_gpu_tests { unit_cube_corners }
     engine.render.effects ++> [
-        scripts.flares_smoke { EffectQuads },
-        scripts.portal_smoke { EffectScene },
-        scripts.projectile_scene_smoke { EffectScene },
         tests.effect_quads_tests {
             EffectQuads,
             EffectScene,
@@ -3224,53 +2303,24 @@ graph import {
         tests.shadow_tests { EffectScene, UploadedSprite, sight_cone },
     ]
     engine.render.flares ++> [
-        scripts.flares_smoke { FlareRenderer },
-        scripts.portal_smoke { FlareRenderer },
         tests.flare_tests { FlareCvars, ViewLens, flare_reach, flare_fog },
     ]
     engine.render.gpu ++> [
-        scripts.flares_smoke { read_depth },
-        scripts.gpu_smoke {
-            GpuMesh,
-            GpuProgram,
-            VertexAttribute,
-            GL_FLOAT,
-            GL_UNSIGNED_BYTE,
-            view_projection,
-            upload_float_texture,
-            pack_floats,
-            pack_indices,
-        },
         tests.flare_tests { Matrix },
     ]
     engine.render.hud ++> [
         games.hud_art { HudRenderer },
         games.q2_layouts { InventoryRow, pad_number },
-        scripts.hud_icons_smoke { HudRenderer, HudStatus },
-        scripts.presentation_smoke { HudRenderer, HudStatus },
         tests.hud_head_tests { HudStatus, StatusHead },
         tests.loading_screen_tests { loading_plaque_place },
         tests.q2_presentation_tests { layout_tokens },
     ]
     engine.render.hud_models ++> [
         games.hud_art { HudModels },
-        scripts.hud_icons_smoke { HudModels },
     ]
     engine.render.models ++> [
         editor.studio { ModelRenderer },
         games.hud_art { ModelRenderer },
-        scripts.alias_models_smoke { ModelRenderer },
-        scripts.mechanics_smoke { ModelScene },
-        scripts.model_gpu_smoke { ModelRenderer },
-        scripts.model_scene_smoke { ModelScene },
-        scripts.model_shader_smoke { ModelRenderer },
-        scripts.models_smoke { ModelRenderer },
-        scripts.monster_hull_smoke { ModelScene },
-        scripts.monsters_smoke { ModelScene },
-        scripts.pickups_smoke { ModelScene },
-        scripts.portal_smoke { ModelScene },
-        scripts.powerups_smoke { ModelScene },
-        scripts.turret_smoke { ModelScene },
         tests.fog_tests { model_fog },
         tests.lightfx_render_tests { MODEL_PLAIN_STEPS },
         tests.model_gpu_tests {
@@ -3287,22 +2337,8 @@ graph import {
         tests.render_culling_tests { sphere_in_view },
     ]
     engine.render.particles ++> tests.lightfx_render_tests { pack_particle, PARTICLE_STRIDE }
-    engine.render.portal ++> scripts.portal_smoke { PortalTarget, draw_portal_view }
     engine.render.quake ++> [
-        scripts.flares_smoke { QuakeRenderer },
-        scripts.fog_smoke { QuakeRenderer, fog_density },
-        scripts.mechanics_smoke { QuakeRenderer },
-        scripts.model_gpu_smoke { upload_fog_image },
-        scripts.monster_hull_smoke { QuakeRenderer },
-        scripts.monsters_smoke { QuakeRenderer },
-        scripts.patch_lod_smoke { QuakeRenderer },
-        scripts.pickups_smoke { QuakeRenderer },
-        scripts.portal_smoke { QuakeRenderer },
-        scripts.powerups_smoke { QuakeRenderer },
-        scripts.presentation_smoke { QuakeRenderer },
-        scripts.repros.native_image { LoadImageFromMemory, UnloadImage },
-        scripts.turret_smoke { QuakeRenderer },
-        scripts.world_features_smoke { QuakeRenderer },
+        tests.compiler_regressions_tests { LoadImageFromMemory, UnloadImage },
         tests.fog_tests { fog_density, fog_coords, apply_tcmods, fog_adjustment, stage_affine },
         tests.lightfx_render_tests { sky_turn, sky_matrix, packed_tcmods },
         tests.loose_ends_tests { QuakeRenderer },
@@ -3319,73 +2355,17 @@ graph import {
     engine.render.renderer ++> [
         editor.studio { Color, Vector3, DrawCubeWires, DrawLine3D },
         launch { Renderer },
-        scripts.alias_models_smoke { Renderer },
-        scripts.arena_ladder_walkthrough { Renderer },
-        scripts.arena_screens_smoke { Renderer },
-        scripts.berserker_render_smoke { Renderer },
-        scripts.bot_bodies_smoke { Renderer },
-        scripts.bot_render_profile { Renderer },
-        scripts.campaign_smoke { Renderer },
-        scripts.campaign_walkthrough { Renderer },
-        scripts.chick_render_smoke { Renderer },
-        scripts.chthon_render_smoke { Renderer },
-        scripts.cinematic_smoke { Renderer },
-        scripts.combat_smoke { Renderer },
-        scripts.crouch_smoke { Renderer },
-        scripts.door_smoke { Renderer },
-        scripts.effects_gallery { Renderer },
-        scripts.exits_smoke { Renderer },
-        scripts.feedback_render_smoke { Renderer },
-        scripts.flares_smoke { Renderer },
-        scripts.fog_smoke { Renderer },
-        scripts.frame_spike_probe { Renderer },
-        scripts.gameplay_smoke { Renderer },
-        scripts.gladiator_render_smoke { Renderer },
-        scripts.gpu_smoke { Renderer },
-        scripts.health_smoke { Renderer },
-        scripts.hell_knight_render_smoke { Renderer },
-        scripts.hud_icons_smoke { Renderer },
-        scripts.impact_marks_smoke { Renderer },
-        scripts.infantry_render_smoke { Renderer },
-        scripts.level_change_leak_probe { Renderer },
-        scripts.level_flow_smoke { Renderer },
-        scripts.loading_screen_smoke { Renderer },
-        scripts.map_sweep { Renderer },
-        scripts.mechanics_smoke { Renderer },
-        scripts.menu_smoke { Renderer },
-        scripts.model_gpu_smoke { Renderer },
-        scripts.model_scene_smoke { Renderer },
-        scripts.model_shader_smoke { Renderer },
-        scripts.models_smoke { Renderer },
-        scripts.monster_hull_smoke { Renderer },
-        scripts.monsters_smoke { Renderer },
-        scripts.muzzle_flash_smoke { Renderer },
-        scripts.ogre_render_smoke { Renderer },
-        scripts.pain_render_smoke { Renderer },
-        scripts.passion_look { Renderer },
-        scripts.patch_lod_smoke { Renderer },
-        scripts.persistence_smoke { Renderer },
-        scripts.pickups_app_smoke { Renderer },
-        scripts.pickups_smoke { Renderer },
-        scripts.platform_smoke { Renderer },
-        scripts.player_death_smoke { Renderer },
-        scripts.player_feedback_smoke { Renderer },
-        scripts.portal_smoke { Renderer },
-        scripts.powerups_smoke { Renderer },
-        scripts.presentation_smoke { Renderer },
-        scripts.profile_campaign_maps { Renderer },
-        scripts.profile_gameplay { Renderer },
-        scripts.profile_model_lighting { Renderer },
-        scripts.profile_navigation { Renderer },
-        scripts.projectile_scene_smoke { Renderer },
-        scripts.q2_presentation_smoke { Renderer },
-        scripts.render_benchmark { Renderer },
-        scripts.swimming_smoke { Renderer },
-        scripts.traversal_smoke { Renderer },
-        scripts.turret_smoke { Renderer },
-        scripts.viewweapon_smoke { Renderer },
-        scripts.weapon_switch_smoke { Renderer },
-        scripts.world_features_smoke { Renderer },
+        tests.acceptance.arena_ladder_walkthrough_tests { Renderer },
+        tools.bot_render_profile { Renderer },
+        tests.acceptance.campaign_walkthrough_tests { Renderer },
+        tools.effects_gallery { Renderer },
+        tests.acceptance.map_sweep_tests { Renderer },
+        tools.passion_look { Renderer },
+        tools.profile_campaign_maps { Renderer },
+        tools.profile_gameplay { Renderer },
+        tools.profile_model_lighting { Renderer },
+        tools.profile_navigation { Renderer },
+        tools.render_benchmark { Renderer },
         tests.console_bindings_tests { Renderer, SMOKE_VIDEO },
     ]
     engine.render.view_feedback ++> [
@@ -3395,8 +2375,6 @@ graph import {
         tests.view_sway_tests { ViewFeedback, third_person_view },
     ]
     engine.render.view_sway ++> [
-        scripts.viewweapon_smoke { ViewPlacement },
-        scripts.weapon_switch_smoke { ViewPlacement },
         tests.view_sway_tests {
             ViewBase,
             Q1ViewSway,
@@ -3407,13 +2385,7 @@ graph import {
             view_sway_for,
         },
     ]
-    engine.render.viewweapon ++> [
-        scripts.viewweapon_smoke { ViewWeapon },
-        scripts.weapon_switch_smoke { ViewWeapon },
-    ]
     engine.render.world_mesh ++> [
-        scripts.patch_lod_smoke { grid_lines, CURVE_LOD_ERROR },
-        scripts.validate_patches { grid_lines, grid_steps },
         tests.curve_tests {
             lod_error_for_volume,
             grid_lines,
@@ -3455,8 +2427,6 @@ graph import {
         },
     ]
     engine.world.area_portals ++> [
-        scripts.area_portal_smoke { AreaPortalTick, OpensPortal, HasAreaPortal },
-        scripts.muzzle_flash_smoke { HasAreaPortal, OpensPortal },
         tests.area_portal_tests {
             HasAreaPortal,
             OpensPortal,
@@ -3470,32 +2440,17 @@ graph import {
     ]
     engine.world.arena ++> [
         games.opponents { ArenaMatch, HasMatch, Competes, SpawnPoint, HasSpawn, ChooseSpawn },
-        scripts.arena_ladder_walkthrough {
+        tests.acceptance.arena_ladder_walkthrough_tests {
             ArenaMatch,
             Competes,
             match_of,
             standings,
             competitor_name,
         },
-        scripts.arena_match_smoke { MatchTick, SpawnPoint, HasSpawn, match_of, standings },
-        scripts.arena_screens_smoke { MatchTick, Competes, match_of, join_match },
-        scripts.bot_bodies_smoke { MatchTick, match_of, Competes, show_award },
-        scripts.bot_combat_smoke { MatchTick, match_of, standings },
-        scripts.bot_fire_probe { MatchTick, match_of },
-        scripts.bot_frag_run { MatchTick, Competes, match_of, standings },
-        scripts.bot_jump_smoke { match_of },
-        scripts.bot_obstacle_smoke { match_of },
-        scripts.bot_rocket_jump_smoke { match_of },
-        scripts.bot_think_profile { MatchTick, match_of },
-        scripts.bot_travel_smoke { MatchTick, match_of, standings },
-        scripts.bot_travel_types_smoke { MatchTick, match_of },
-        scripts.cinematic_smoke { Competes, match_of },
-        scripts.effects_gallery { match_of },
-        scripts.frame_spike_probe { match_of },
-        scripts.gameplay_smoke { match_of, Competes },
-        scripts.player_death_smoke { match_of },
-        scripts.q3dm12_live_player_crash_repro { MatchTick, match_of },
-        scripts.render_benchmark { match_of },
+        tools.bot_frag_run { MatchTick, Competes, match_of, standings },
+        tools.bot_think_profile { MatchTick, match_of },
+        tools.effects_gallery { match_of },
+        tools.render_benchmark { match_of },
         tests.arena_match_tests {
             ArenaMatch,
             HasMatch,
@@ -3525,33 +2480,8 @@ graph import {
         tests.telefrag_tests { SpawnPoint, HasSpawn, ChooseSpawn },
     ]
     engine.world.arena_navigation ++> [
-        scripts.aas_smoke { prepare_arena_links },
-        scripts.arena_match_smoke { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.arena_navigation_smoke { prepare_arena_links, ArenaNavigationTick },
-        scripts.arena_screens_smoke { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_bodies_smoke { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_combat_smoke { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_fire_probe { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_frag_run { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_jump_smoke { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_obstacle_smoke { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_rocket_jump_smoke {
-            ArenaNavigationTick,
-            ArenaContactIndex,
-            prepare_arena_links,
-        },
-        scripts.bot_think_profile { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_travel_smoke { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
-        scripts.bot_travel_types_smoke {
-            ArenaNavigationTick,
-            ArenaContactIndex,
-            prepare_arena_links,
-        },
-        scripts.q3dm12_live_player_crash_repro {
-            ArenaNavigationTick,
-            ArenaContactIndex,
-            prepare_arena_links,
-        },
+        tools.bot_frag_run { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
+        tools.bot_think_profile { ArenaNavigationTick, ArenaContactIndex, prepare_arena_links },
         tests.arena_contact_index_tests { ArenaContactIndex, ArenaNavigationTick },
         tests.arena_navigation_tests {
             ArenaNavigationTick,
@@ -3561,9 +2491,6 @@ graph import {
         tests.item_drop_tests { ArenaContactIndex },
     ]
     engine.world.body_queue ++> [
-        scripts.arena_screens_smoke { Corpse, HasCorpse, damage_corpse },
-        scripts.bot_bodies_smoke { Corpse, HasCorpse },
-        scripts.player_death_smoke { Corpse, HasCorpse, NoDropSpace, HasNoDrop, in_no_drop },
         tests.gib_tests {
             Corpse,
             HasCorpse,
@@ -3578,20 +2505,9 @@ graph import {
         tests.shadow_tests { Corpse, HasCorpse },
     ]
     engine.world.bot_ai ++> [
-        scripts.arena_match_smoke { BotTactics },
-        scripts.arena_screens_smoke { BotTactics },
-        scripts.bot_bodies_smoke { BotTactics },
-        scripts.bot_combat_smoke { BotTactics },
-        scripts.bot_fire_probe { BotTactics },
-        scripts.bot_frag_run { BotTactics },
-        scripts.bot_jump_smoke { BotTactics },
-        scripts.bot_obstacle_smoke { BotTactics },
-        scripts.bot_render_profile { BotTactics },
-        scripts.bot_rocket_jump_smoke { BotTactics },
-        scripts.bot_think_profile { BotTactics },
-        scripts.bot_travel_smoke { BotTactics },
-        scripts.bot_travel_types_smoke { BotTactics },
-        scripts.q3dm12_live_player_crash_repro { BotTactics },
+        tools.bot_frag_run { BotTactics },
+        tools.bot_render_profile { BotTactics },
+        tools.bot_think_profile { BotTactics },
         tests.bot_ai_tests { BotTactics, BotThink, AINode, Leads, build_bot_brain },
         tests.bot_obstacle_tests { BotTactics, BotThink, bot_brain },
         tests.bot_tactics_tests { BotTactics },
@@ -3599,8 +2515,6 @@ graph import {
     engine.world.bot_character ++> [
         games.botfiles { BotCharacter },
         games.opponents { bot_skill, bot_handicap },
-        scripts.bot_jump_smoke { BotState },
-        scripts.bot_obstacle_smoke { BotState },
         tests.bot_ai_tests { BotCharacter, bot_travel_flags },
         tests.bot_obstacle_tests { ActivateGoal, ActivateState },
         tests.bot_tactics_tests {
@@ -3638,11 +2552,12 @@ graph import {
     ]
     engine.world.bot_goals ++> [
         games.opponents { BotItems, HasBotItems, init_camp_spots },
-        scripts.aas_smoke { BotItems, HasBotItems, LevelItem, HasLevelItem },
-        scripts.arena_ladder_walkthrough { BotItems, HasBotItems, LevelItem, HasLevelItem },
-        scripts.bot_jump_smoke { BotGoal },
-        scripts.bot_obstacle_smoke { LevelItem, HasLevelItem, BotGoal, bot_items },
-        scripts.bot_rocket_jump_smoke { LevelItem, HasLevelItem, BotGoal, bot_items },
+        tests.acceptance.arena_ladder_walkthrough_tests {
+            BotItems,
+            HasBotItems,
+            LevelItem,
+            HasLevelItem,
+        },
         tests.arena_navigation_tests { BotItems, HasBotItems, LevelItem, HasLevelItem },
         tests.bot_ai_tests {
             BotItems,
@@ -3660,20 +2575,19 @@ graph import {
         tests.bot_obstacle_tests { BotItems, HasBotItems, BotGoal, add_level_item },
     ]
     engine.world.bot_obstacles ++> [
-        scripts.bot_obstacle_smoke { FindActivator, brush_model },
         tests.bot_obstacle_tests { FindActivator, activate_weapon },
     ]
     engine.world.bot_routes ++> [
         editor.studio { NavMesh, HasNavMesh, build_navmesh },
         editor.tools.host { NavMesh },
         games.opponents { build_navmesh },
-        scripts.aas_smoke { build_navmesh, plan_route },
-        scripts.arena_ladder_walkthrough { NavMesh, HasNavMesh, Passage, Exits, area_travel_time },
-        scripts.bot_jump_smoke { NavMesh, HasNavMesh, Passage, Exits, plan_route, jump_run_start },
-        scripts.bot_obstacle_smoke { NavMesh, HasNavMesh, predict_mover, area_travel_time },
-        scripts.bot_rocket_jump_smoke { NavMesh, HasNavMesh, plan_route },
-        scripts.bot_travel_smoke { NavMesh, HasNavMesh },
-        scripts.bot_travel_types_smoke { NavMesh, HasNavMesh },
+        tests.acceptance.arena_ladder_walkthrough_tests {
+            NavMesh,
+            HasNavMesh,
+            Passage,
+            Exits,
+            area_travel_time,
+        },
         tests.arena_navigation_tests { build_navmesh },
         tests.bot_ai_tests { NavMesh, HasNavMesh, build_navmesh },
         tests.bot_obstacle_tests { NavMesh, build_navmesh, predict_mover, plan_route, UNREACHED },
@@ -3699,7 +2613,6 @@ graph import {
     ]
     engine.world.bot_tactics ++> [
         games.opponents { Q3_FIRE_SOUNDS, Arms, hold_weapon },
-        scripts.bot_fire_probe { turn_between },
         tests.bot_tactics_tests {
             choose_weapon,
             change_view,
@@ -3713,7 +2626,7 @@ graph import {
         },
     ]
     engine.world.bot_travel ++> [
-        scripts.arena_ladder_walkthrough { mover_box, on_mover, bob_position },
+        tests.acceptance.arena_ladder_walkthrough_tests { mover_box, on_mover, bob_position },
         tests.bot_obstacle_tests { FollowRoute, TravelResult, check_blocked },
         tests.bot_tactics_tests { predict_jump },
         tests.bot_travel_tests {
@@ -3734,30 +2647,14 @@ graph import {
         },
     ]
     engine.world.bot_weights ++> [
-        scripts.bot_files_smoke {
-            INVENTORY_HEALTH,
-            INVENTORY_MACHINEGUN,
-            INVENTORY_BULLETS,
-            INVENTORY_LIGHTNING,
-            INVENTORY_LIGHTNINGAMMO,
-            INVENTORY_ROCKETLAUNCHER,
-            INVENTORY_ROCKETS,
-            INVENTORY_GAUNTLET,
-            ENEMY_HORIZONTAL_DIST,
-            BOT_INVENTORY_SIZE,
-            best_fight_weapon,
-        },
         tests.bot_ai_tests { bot_inventory },
         tests.bot_tactics_tests { bot_inventory, battle_inventory },
     ]
     engine.world.brushes ++> [
-        scripts.validate_brush_objects { BrushObject, HasBrush, BrushTick, ShootBrush },
         tests.brush_object_tests { BrushObject, HasBrush, BrushTick, ShootBrush, load_brushes },
         tests.campaign_flow_tests { BrushObject, HasBrush, BrushTick, load_brushes },
     ]
     engine.world.chthon ++> [
-        scripts.chthon_render_smoke { boss_pose },
-        scripts.chthon_smoke { ChthonTick, LightningEvent, HasLightning, Electrode },
         tests.chthon_tests {
             ChthonTick,
             LightningEvent,
@@ -3786,174 +2683,17 @@ graph import {
         editor.studio { Opponent, HasOpponent },
         games.opponents { Opponent, HasOpponent, Drops, Bloodied, Sheds, ensure_profiles, arm_bot },
         games.weapons { CombatState },
-        repros.native_bot_powerup_shells { Opponent },
-        scripts.arena_ladder_walkthrough { Opponent, HasOpponent },
-        scripts.arena_match_smoke { Opponent, HasOpponent, CombatState, CombatTick },
-        scripts.arena_navigation_smoke { Opponent, HasOpponent },
-        scripts.arena_screens_smoke {
-            Opponent,
-            HasOpponent,
-            CombatTick,
-            ProjectileTick,
-            damage_opponent,
-        },
-        scripts.attack_timing_smoke {
-            Opponent,
-            HasOpponent,
-            HasProjectile,
-            Projectile,
-            CombatState,
-            CombatTick,
-        },
-        scripts.berserker_render_smoke { Opponent, HasOpponent, CombatTick },
-        scripts.bot_bodies_smoke { Opponent, HasOpponent, CombatTick, ProjectileTick },
-        scripts.bot_combat_smoke { Opponent, HasOpponent, CombatState, CombatTick, ProjectileTick },
-        scripts.bot_fire_probe { Opponent, HasOpponent, CombatState, CombatTick, ProjectileTick },
-        scripts.bot_frag_run { Opponent, HasOpponent, CombatState, CombatTick, ProjectileTick },
-        scripts.bot_jump_smoke { Opponent, HasOpponent, CombatState, CombatTick, ProjectileTick },
-        scripts.bot_obstacle_smoke {
-            Opponent,
-            HasOpponent,
-            CombatState,
-            CombatTick,
-            ProjectileTick,
-        },
-        scripts.bot_render_profile { Opponent, HasOpponent, CombatTick },
-        scripts.bot_rocket_jump_smoke {
-            Opponent,
-            HasOpponent,
-            CombatState,
-            CombatTick,
-            ProjectileTick,
-        },
-        scripts.bot_think_profile {
-            Opponent,
-            HasOpponent,
-            CombatState,
-            CombatTick,
-            ProjectileTick,
-        },
-        scripts.bot_travel_smoke { Opponent, HasOpponent, CombatState, CombatTick },
-        scripts.bot_travel_types_smoke {
-            Opponent,
-            HasOpponent,
-            CombatState,
-            CombatTick,
-            ProjectileTick,
-        },
-        scripts.campaign_flow_smoke { Opponent, HasOpponent, CombatState, damage_opponent },
-        scripts.campaign_smoke { Opponent, HasOpponent, select_weapon, weapon_input },
-        scripts.chick_render_smoke { Opponent, HasOpponent, CombatTick },
-        scripts.chthon_render_smoke { Opponent, HasOpponent },
-        scripts.chthon_smoke { Opponent, HasOpponent, CombatState, damage_opponent },
-        scripts.combat_smoke {
-            Opponent,
-            HasOpponent,
-            CombatTick,
-            Projectile,
-            HasProjectile,
-            ProjectileTick,
-            fire_weapon,
-            select_weapon,
-        },
-        scripts.effects_gallery { Projectile, HasProjectile },
-        scripts.enemy_mover_smoke { Opponent, HasOpponent },
-        scripts.enemy_stance_smoke { Opponent, HasOpponent, CombatTick, CombatState, Aim },
-        scripts.engagement_probe { CombatState, CombatTick, ProjectileTick, Opponent, HasOpponent },
-        scripts.feedback_render_smoke { fire_weapon, Opponent, HasOpponent, CombatTick },
-        scripts.finale_smoke { Opponent, HasOpponent, CombatState },
-        scripts.gameplay_smoke { Opponent, HasOpponent, selected_weapon },
-        scripts.gladiator_render_smoke { Opponent, HasOpponent, CombatTick },
-        scripts.hell_knight_render_smoke { Opponent, HasOpponent, CombatTick },
-        scripts.impact_marks_smoke { fire_weapon, ProjectileTick, HasProjectile, weapon_rule },
-        scripts.infantry_render_smoke { Opponent, HasOpponent, CombatTick },
-        scripts.map_sweep { Opponent, HasOpponent },
-        scripts.mechanics_smoke { CombatState, ProjectileTick },
-        scripts.monster_hull_smoke {
-            CombatState,
-            CombatTick,
-            Opponent,
-            HasOpponent,
-            monster_collision,
-            leaving_of,
-        },
-        scripts.monsters_smoke {
-            CombatState,
-            CombatTick,
-            ProjectileTick,
-            Opponent,
-            HasOpponent,
-            damage_opponent,
-            provoked,
-        },
-        scripts.muzzle_flash_smoke {
-            Opponent,
-            HasOpponent,
-            ensure_profiles,
-            begin_attack,
-            advance_attack,
-            muzzle_flash_age,
-        },
-        scripts.navigation_smoke { Opponent, HasOpponent, CombatTick, CombatState },
-        scripts.ogre_render_smoke { Opponent, HasOpponent, CombatTick },
-        scripts.pain_render_smoke { Opponent, HasOpponent, CombatTick, damage_opponent },
-        scripts.persistence_smoke { Opponent, HasOpponent },
-        scripts.player_death_smoke {
-            Opponent,
-            HasOpponent,
-            Projectile,
-            HasProjectile,
-            damage_opponent,
-        },
-        scripts.player_feedback_smoke { fire_weapon, select_weapon },
-        scripts.profile_campaign_maps { CombatTick, Opponent, HasOpponent },
-        scripts.profile_gameplay { CombatTick },
-        scripts.profile_navigation { CombatTick, HasOpponent, Opponent },
-        scripts.projectile_scene_smoke { Projectile, HasProjectile },
-        scripts.q2_attack_smoke {
-            Opponent,
-            HasOpponent,
-            HasProjectile,
-            CombatState,
-            CombatTick,
-            attack_pose_time,
-        },
-        scripts.q3dm12_live_player_crash_repro {
-            Opponent,
-            HasOpponent,
-            CombatState,
-            CombatTick,
-            ProjectileTick,
-        },
-        scripts.render_benchmark { Projectile, HasProjectile },
-        scripts.rocket_jump_probe {
-            CombatState,
-            CombatTick,
-            ProjectileTick,
-            weapon_input,
-            select_weapon,
-        },
-        scripts.rune_smoke { CombatState },
-        scripts.train_smoke { CombatState },
-        scripts.turret_smoke { Opponent, Projectile, HasProjectile, damage_opponent },
-        scripts.validate_brush_objects { CombatState },
-        scripts.validate_events { CombatState },
-        scripts.validate_hazards { CombatState },
-        scripts.validate_progress { CombatState },
-        scripts.validate_secret_doors { CombatState },
-        scripts.validate_trains { CombatState },
-        scripts.viewweapon_smoke { CombatState },
-        scripts.weapon_smoke {
-            CombatState,
-            Opponent,
-            HasOpponent,
-            HasProjectile,
-            ProjectileTick,
-            fire_weapon,
-            weapon_input,
-            select_weapon,
-        },
-        scripts.weapon_switch_smoke { CombatState, change_weapon, weapon_rule },
+        tests.compiler_regressions_tests { Opponent },
+        tests.acceptance.arena_ladder_walkthrough_tests { Opponent, HasOpponent },
+        tools.bot_frag_run { Opponent, HasOpponent, CombatState, CombatTick, ProjectileTick },
+        tools.bot_render_profile { Opponent, HasOpponent, CombatTick },
+        tools.bot_think_profile { Opponent, HasOpponent, CombatState, CombatTick, ProjectileTick },
+        tools.effects_gallery { Projectile, HasProjectile },
+        tests.acceptance.map_sweep_tests { Opponent, HasOpponent },
+        tools.profile_campaign_maps { CombatTick, Opponent, HasOpponent },
+        tools.profile_gameplay { CombatTick },
+        tools.profile_navigation { CombatTick, HasOpponent, Opponent },
+        tools.render_benchmark { Projectile, HasProjectile },
         tests.actor_body_integration_tests { Opponent, HasOpponent, CombatState, fire_weapon },
         tests.area_portal_tests { CombatState },
         tests.arena_contact_index_tests { Opponent, HasOpponent },
@@ -4332,9 +3072,6 @@ graph import {
         },
     ]
     engine.world.damage ++> [
-        scripts.menu_smoke { Damage },
-        scripts.player_death_smoke { Damage },
-        scripts.q2_presentation_smoke { Damage },
         tests.gameplay_tests { Damage, Heal },
         tests.player_death_tests { Damage },
         tests.player_feedback_tests { Damage, Heal },
@@ -4343,8 +3080,6 @@ graph import {
     ]
     engine.world.demise ++> [
         games.deaths { DeathRule, BodyForm, Mortality, HasMortality },
-        scripts.gameplay_smoke { Mortality, HasMortality, mortality_of },
-        scripts.player_death_smoke { Mortality, HasMortality, mortality_of, body_struck },
         tests.player_death_tests {
             LieDead,
             mortality_of,
@@ -4357,31 +3092,10 @@ graph import {
     engine.world.doors ++> [
         editor.document.liveroll { Door, HasDoor },
         editor.studio { Door, HasDoor },
-        scripts.area_portal_smoke { Door },
-        scripts.bot_combat_smoke { DoorTick },
-        scripts.bot_frag_run { DoorTick },
-        scripts.bot_obstacle_smoke { Door, HasDoor, DoorMember, DoorTick },
-        scripts.bot_think_profile { DoorTick },
-        scripts.bot_travel_types_smoke { DoorTick },
-        scripts.campaign_flow_smoke { DoorTick },
-        scripts.campaign_smoke { Door, HasDoor, DoorTick },
-        scripts.chain_audit { Door, HasDoor, DoorMember },
-        scripts.chthon_smoke { Door, DoorTick },
-        scripts.door_smoke { Door, HasDoor, DoorMember, DoorTick, union_bounds },
-        scripts.enemy_mover_smoke { Door, HasDoor },
-        scripts.mechanics_smoke { Door, HasDoor, DoorTick },
-        scripts.mover_flags_smoke { Door, HasDoor, DoorMember, DoorTick },
-        scripts.muzzle_flash_smoke { Door },
-        scripts.platform_smoke { Door, HasDoor },
-        scripts.platform_walk_smoke { Door, HasDoor, DoorTick },
-        scripts.player_death_smoke { Door, HasDoor },
-        scripts.profile_campaign_maps { DoorTick, Door, HasDoor },
-        scripts.q3dm12_live_player_crash_repro { DoorTick },
-        scripts.shoot_door_smoke { Door, HasDoor, DoorMember, DoorTick },
-        scripts.validate_buttons { Door, HasDoor, DoorTick },
-        scripts.validate_doors { Door, HasDoor, DoorMember, DoorTick },
-        scripts.validate_platforms { Door, HasDoor, DoorTick },
-        scripts.validate_triggers { Door, HasDoor, DoorTick },
+        tools.bot_frag_run { DoorTick },
+        tools.bot_think_profile { DoorTick },
+        tools.chain_audit { Door, HasDoor, DoorMember },
+        tools.profile_campaign_maps { DoorTick, Door, HasDoor },
         tests.area_portal_tests { Door, HasDoor },
         tests.bot_obstacle_tests { Door, HasDoor },
         tests.button_tests { Door, HasDoor, load_doors },
@@ -4420,7 +3134,6 @@ graph import {
     ]
     engine.world.drops ++> [
         games.items { ItemDrop, HasItemDrop, DropsAs, let_fall, ITEM_RADIUS },
-        scripts.arena_screens_smoke { TossTick, in_flight },
         tests.item_drop_tests {
             ItemDrop,
             HasItemDrop,
@@ -4441,12 +3154,8 @@ graph import {
     ]
     engine.world.exits ++> [
         games.passion.generate { LevelExit, HasExit },
-        scripts.campaign_flow_smoke { LevelExit, HasExit, ExitTick },
-        scripts.campaign_walkthrough { LevelExit, HasExit, exit_map, exit_spawn },
-        scripts.chain_audit { LevelExit, HasExit },
-        scripts.exits_smoke { LevelExit, HasExit, exit_map },
-        scripts.level_flow_smoke { LevelExit, HasExit },
-        scripts.validate_exits { LevelExit, HasExit, exit_map, exit_spawn },
+        tests.acceptance.campaign_walkthrough_tests { LevelExit, HasExit, exit_map, exit_spawn },
+        tools.chain_audit { LevelExit, HasExit },
         tests.campaign_flow_tests { LevelExit, HasExit, ExitTick, load_exits },
         tests.exit_tests { LevelExit, HasExit, ExitTick, load_exits, exit_map, exit_spawn },
         tests.finale_tests { exit_map, exit_spawn, exit_cinematic },
@@ -4454,17 +3163,6 @@ graph import {
     ]
     engine.world.finale ++> [
         games.opponents { TeleportTrain, HasTeleportTrain, LeftStanding },
-        scripts.finale_smoke {
-            TeleportTrain,
-            HasTeleportTrain,
-            TeleportTrainTick,
-            Finale,
-            HasFinale,
-            FinaleTick,
-            telefrag,
-            intermission_camera,
-            SHUB_TEXT,
-        },
         tests.finale_tests {
             TeleportTrain,
             HasTeleportTrain,
@@ -4484,15 +3182,12 @@ graph import {
     engine.world.fixtures ++> [
         games.fixtures { Fixture, HasFixture, FIXTURE_USES, fixture_signal },
         games.opponents { Fixture, HasFixture, Hums },
-        scripts.mechanics_smoke { Fixture, HasFixture, FixtureTick },
-        scripts.monster_hull_smoke { Hums },
         tests.finale_tests { Fixture, HasFixture },
         tests.lightfx_render_tests { Fixture, HasFixture },
         tests.map_mechanics_tests { Fixture, HasFixture, FixtureTick },
         tests.monster_sequence_tests { Fixture, HasFixture, Hums, FixtureTick },
     ]
     engine.world.flares ++> [
-        scripts.flares_smoke { LightFlare, HasFlare },
         tests.flare_tests {
             LightFlare,
             HasFlare,
@@ -4509,14 +3204,10 @@ graph import {
         tests.clock_tests { Flyer, HasFlyer, Bomb, HasBomb, FlyerTick },
     ]
     engine.world.gates ++> [
-        scripts.rune_smoke { ApplyGates, CampaignGate, HasGate },
         tests.rune_tests { load_gates, ApplyGates, HasGate, CampaignGate, rune_summary },
     ]
     engine.world.gibs ++> [
         games.gibs { GibRule, GibsInto },
-        scripts.arena_screens_smoke { Gib, HasGib, GibTick },
-        scripts.monsters_smoke { Gib, HasGib, GibTick },
-        scripts.player_death_smoke { Gib, HasGib, GibsInto },
         tests.finale_tests { Gib, HasGib, GibsInto },
         tests.gib_tests { Gib, HasGib, GibsInto, GibTick, throw_gibs },
         tests.monster_sequence_tests { GibRule },
@@ -4524,7 +3215,6 @@ graph import {
         tests.player_death_tests { Gib, HasGib, GibsInto },
     ]
     engine.world.hazards ++> [
-        scripts.validate_hazards { Hazard, HasHazard, HazardTick },
         tests.hazard_tests { Hazard, HasHazard, HazardTick, load_hazards },
         tests.player_death_tests { Hazard, HasHazard, HazardTick },
         tests.savegame_tags_tests { Hazard, HasHazard },
@@ -4533,23 +3223,6 @@ graph import {
     engine.world.inventory ++> [
         games.q2_layouts { quantity },
         games.weapons { AdjustInventory },
-        scripts.arena_screens_smoke { AdjustInventory },
-        scripts.bot_combat_smoke { quantity },
-        scripts.bot_rocket_jump_smoke { AdjustInventory, quantity },
-        scripts.bot_travel_types_smoke { AdjustInventory },
-        scripts.campaign_smoke { AdjustInventory, quantity },
-        scripts.combat_smoke { AdjustInventory },
-        scripts.exits_smoke { quantity },
-        scripts.gameplay_smoke { AdjustInventory, quantity },
-        scripts.impact_marks_smoke { AdjustInventory },
-        scripts.level_flow_smoke { quantity, AdjustInventory },
-        scripts.persistence_smoke { AdjustInventory, quantity },
-        scripts.player_feedback_smoke { AdjustInventory },
-        scripts.q2_presentation_smoke { AdjustInventory },
-        scripts.rocket_jump_probe { AdjustInventory },
-        scripts.rune_smoke { quantity },
-        scripts.weapon_smoke { AdjustInventory },
-        scripts.weapon_switch_smoke { AdjustInventory },
         tests.arena_navigation_tests { quantity },
         tests.bot_ai_tests { AdjustInventory },
         tests.bot_tactics_tests { quantity, AdjustInventory },
@@ -4584,92 +3257,10 @@ graph import {
         games.passion.generate { Level, prepare_level },
         games.passion.sky { Level },
         launch { Level, spawn_player },
-        scripts.aas_smoke { load_level },
-        scripts.alias_models_smoke { asset },
-        scripts.area_portal_smoke { Level, load_level, spawn_player },
-        scripts.arena_match_smoke { load_level },
-        scripts.arena_screens_smoke { load_level, spawn_player },
-        scripts.berserker_render_smoke { load_level, spawn_player },
-        scripts.bot_bodies_smoke { load_level, spawn_player },
-        scripts.bot_combat_smoke { load_level },
-        scripts.bot_fire_probe { load_level, spawn_player },
-        scripts.bot_frag_run { load_level },
-        scripts.bot_jump_smoke { load_level },
-        scripts.bot_obstacle_smoke { load_level },
-        scripts.bot_rocket_jump_smoke { load_level },
-        scripts.bot_think_profile { load_level },
-        scripts.bot_travel_smoke { load_level },
-        scripts.bot_travel_types_smoke { load_level },
-        scripts.campaign_flow_smoke { Level, load_level },
-        scripts.chain_audit { load_level },
-        scripts.chick_render_smoke { load_level, spawn_player },
-        scripts.chthon_render_smoke { load_level, spawn_player },
-        scripts.chthon_smoke { load_level, spawn_player },
-        scripts.combat_smoke { load_level, spawn_player },
-        scripts.crouch_smoke { load_level, spawn_player },
-        scripts.door_smoke { load_level, spawn_player },
-        scripts.engagement_probe { Level, load_level },
-        scripts.exits_smoke { load_level, spawn_player },
-        scripts.feedback_render_smoke { load_level, spawn_player },
-        scripts.finale_smoke { load_level, spawn_player },
-        scripts.flares_smoke { Level, load_level },
-        scripts.fog_smoke { Level, load_level },
-        scripts.gladiator_render_smoke { load_level, spawn_player },
-        scripts.health_smoke { load_level },
-        scripts.hell_knight_render_smoke { load_level, spawn_player },
-        scripts.impact_marks_smoke { load_level, spawn_player },
-        scripts.infantry_render_smoke { load_level, spawn_player },
-        scripts.mechanics_smoke { Level, load_level, spawn_player },
-        scripts.menu_smoke { load_level, spawn_player },
-        scripts.models_smoke { asset },
-        scripts.monster_hull_smoke { Level, load_level },
-        scripts.monsters_smoke { Level, load_level },
-        scripts.mover_flags_smoke { load_level },
-        scripts.muzzle_flash_smoke { load_level, spawn_player },
-        scripts.ogre_render_smoke { load_level, spawn_player },
-        scripts.pain_render_smoke { load_level, spawn_player },
-        scripts.passion_kits { load_level },
-        scripts.patch_lod_smoke { Level, load_level },
-        scripts.pickups_smoke { load_level, spawn_player },
-        scripts.platform_smoke { load_level },
-        scripts.platform_walk_smoke { load_level },
-        scripts.player_feedback_smoke { load_level, spawn_player },
-        scripts.point_trace_smoke { load_level, spawn_player },
-        scripts.portal_smoke { load_level },
-        scripts.powerups_smoke { Level, load_level, spawn_player },
-        scripts.presentation_smoke { load_level, spawn_player },
-        scripts.q3dm12_live_player_crash_repro { load_level, spawn_player },
-        scripts.rocket_jump_probe { load_level, spawn_player },
-        scripts.rune_smoke { load_level },
-        scripts.shoot_door_smoke { load_level },
-        scripts.speaker_smoke { load_level, spawn_player },
-        scripts.swim_support { Level },
-        scripts.swimming_smoke { load_level },
-        scripts.train_smoke { Level },
-        scripts.traversal_smoke { load_level },
-        scripts.turret_smoke { Level, load_level },
-        scripts.validate_alias_models { asset },
-        scripts.validate_brush_objects { load_level },
-        scripts.validate_buttons { load_level },
-        scripts.validate_collision_index { load_level, spawn_player },
-        scripts.validate_doors { load_level },
-        scripts.validate_events { load_level },
-        scripts.validate_exits { load_level, spawn_player },
-        scripts.validate_hazards { load_level },
-        scripts.validate_item_clip { load_level },
-        scripts.validate_ladders { load_level },
-        scripts.validate_models { asset },
-        scripts.validate_monster_clip { load_level },
-        scripts.validate_movement { Level, load_level, spawn_player },
-        scripts.validate_platforms { load_level },
-        scripts.validate_progress { load_level },
-        scripts.validate_secret_doors { load_level },
-        scripts.validate_swimming { load_level },
-        scripts.validate_trains { load_level },
-        scripts.validate_traversal { load_level },
-        scripts.validate_triggers { load_level },
-        scripts.weapon_smoke { Level },
-        scripts.world_features_smoke { Level, load_level },
+        tools.bot_frag_run { load_level },
+        tools.bot_think_profile { load_level },
+        tools.chain_audit { load_level },
+        tools.passion_kits { load_level },
         tests.area_portal_tests { Level, Split, BspArea, Front, Back, BspAreaProbe },
         tests.arena_match_tests { Level },
         tests.attack_timing_tests { Level },
@@ -4740,10 +3331,6 @@ graph import {
     engine.world.lighting ++> [
         editor.compile.light { Lamp, Occluder, shade },
         games.items { MODEL_LIGHT_GLOW },
-        scripts.model_gpu_smoke { Illumination },
-        scripts.model_shader_smoke { Illumination },
-        scripts.viewweapon_smoke { Lighting },
-        scripts.weapon_switch_smoke { Lighting },
         tests.lighting_tests {
             Lamp,
             Lighting,
@@ -4769,8 +3356,6 @@ graph import {
         tests.studio_lightjob_tests { load_light_grid, LightGrid },
     ]
     engine.world.lightstyles ++> [
-        scripts.presentation_smoke { LightStyles, HasLightStyles, LightStyleTick },
-        scripts.world_features_smoke { LightStyles, HasLightStyles, LightStyleTick },
         tests.finale_tests { LightStyles, HasLightStyles },
         tests.lightstyle_tests {
             LightSwitch,
@@ -4783,8 +3368,6 @@ graph import {
         },
     ]
     engine.world.liquids ++> [
-        scripts.swim_support { LiquidVolume, HasLiquid },
-        scripts.validate_ladders { LiquidVolume, HasLiquid },
         tests.bot_ai_tests { LiquidSpace, LiquidVolume, HasLiquid },
         tests.bot_travel_tests { LiquidProbe },
         tests.liquid_tests {
@@ -4800,8 +3383,6 @@ graph import {
         tests.movement_profile_tests { load_liquids },
     ]
     engine.world.map_areas ++> [
-        scripts.area_portal_smoke { AreaPortal },
-        scripts.muzzle_flash_smoke { AreaPortal },
         tests.area_portal_tests {
             AreaMap,
             MapArea,
@@ -4841,30 +3422,16 @@ graph import {
             HasVisual,
             attach_model,
         },
-        repros.native_bot_powerup_shells {
+        tests.compiler_regressions_tests {
             PlayerRig,
             ModelResource,
             Wears,
             HasVisual,
             GatherModels,
         },
-        scripts.area_portal_smoke { GatherModels },
-        scripts.arena_match_smoke { ModelResource, PlayerRig, Wears, Holds, WeaponKit },
-        scripts.arena_screens_smoke { PlayerRig },
-        scripts.berserker_render_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.bot_bodies_smoke { PlayerRig },
-        scripts.bot_fire_probe { PlayerRig },
-        scripts.bot_frag_run { PlayerRig },
-        scripts.chick_render_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.gladiator_render_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.hell_knight_render_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.infantry_render_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.model_scene_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.ogre_render_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.pain_render_smoke { ModelResource, HasModelResource, attach_model },
-        scripts.passion_look { UsesModel, ModelResource },
-        scripts.powerups_smoke { UsesModel, ModelResource },
-        scripts.render_benchmark { GatherModels },
+        tools.bot_frag_run { PlayerRig },
+        tools.passion_look { UsesModel, ModelResource },
+        tools.render_benchmark { GatherModels },
         tests.area_portal_tests { ModelResource, attach_model, GatherModels },
         tests.character_tests { Placement },
         tests.finale_tests { ModelResource },
@@ -4897,7 +3464,6 @@ graph import {
     ]
     engine.world.monster_count ++> tests.monster_count_tests { monster_total }
     engine.world.monster_move ++> [
-        scripts.monster_hull_smoke { StepSpace, WalkMove },
         tests.monster_chase_tests { sweep_entry },
         tests.monster_hull_tests { StepSpace, WalkMove },
         tests.monster_move_tests {
@@ -4912,12 +3478,6 @@ graph import {
     ]
     engine.world.motion ++> tests.render_interpolation_tests { CaptureMotion }
     engine.world.movement ++> [
-        scripts.enemy_stance_smoke { SetStance, movement_profile },
-        scripts.platform_walk_smoke { MovePlayer },
-        scripts.rocket_jump_probe { MovePlayer, movement_profile },
-        scripts.validate_ladders { MovePlayer, movement_profile },
-        scripts.validate_movement { MovePlayer, movement_profile },
-        scripts.validate_swimming { MovePlayer },
         tests.collision_tests { slide, step_slide, MovePlayer, movement_profile },
         tests.crouch_tests { SetStance, movement_profile },
         tests.enemy_stance_tests { SetStance, movement_profile },
@@ -4939,7 +3499,6 @@ graph import {
         ramp_rest,
     }
     engine.world.navigation ++> [
-        scripts.navigation_smoke { ground_route, walk_edge },
         tests.navigation_budget_tests {
             RouteSearch,
             RouteQueue,
@@ -4956,8 +3515,6 @@ graph import {
     engine.world.opponent_rule ++> [
         games.enemies { OpponentRule, AttackProfile, Gait, Reaction, FrameEvent, Leaving },
         games.opponents { OpponentRule, Gait, Reaction },
-        scripts.q2_attack_smoke { rule_profiles },
-        scripts.roster_smoke { rule_profiles },
         tests.hell_knight_tests { OpponentRule },
         tests.map_mechanics_tests { OpponentRule },
         tests.monster_chase_tests { OpponentRule },
@@ -4968,9 +3525,6 @@ graph import {
         tests.q2_attack_tests { AttackProfile, rule_profiles },
     ]
     engine.world.particle_field ++> [
-        scripts.campaign_flow_smoke { particle_field },
-        scripts.feedback_render_smoke { particle_field },
-        scripts.model_gpu_smoke { particle_field, spark_spray },
         tests.effect_quads_tests { particle_field },
         tests.feedback_tests { particle_field, particle_state, PARTICLE_LIMIT },
         tests.impact_tests { particle_field },
@@ -5001,8 +3555,7 @@ graph import {
         tests.traversal_tests { particle_field },
     ]
     engine.world.particles ++> [
-        scripts.bot_bodies_smoke { Explosion, HasExplosion, SPAWN_EFFECT_KIND },
-        scripts.effects_gallery {
+        tools.effects_gallery {
             ParticleTick,
             Explosion,
             HasExplosion,
@@ -5015,16 +3568,7 @@ graph import {
             impact_spray,
             impact_mark,
         },
-        scripts.feedback_render_smoke { ParticleTick },
-        scripts.impact_marks_smoke {
-            HasMark,
-            ImpactMark,
-            HasImpactSound,
-            ImpactSound,
-            ParticleTick,
-        },
-        scripts.player_feedback_smoke { explode, ParticleTick, HasExplosion, HasTrail },
-        scripts.render_benchmark { explode, rail_trail, beam_trail, impact_spray, impact_mark },
+        tools.render_benchmark { explode, rail_trail, beam_trail, impact_spray, impact_mark },
         tests.chthon_tests { ShotTrail, HasTrail },
         tests.effect_quads_tests {
             ImpactMark,
@@ -5085,8 +3629,7 @@ graph import {
     ]
     engine.world.patrols ++> [
         games.opponents { Patrols, Holds },
-        scripts.monsters_smoke { Patrols, Holds, PatrolTick },
-        scripts.profile_campaign_maps { PatrolTick },
+        tools.profile_campaign_maps { PatrolTick },
         tests.patrol_tests { Patrols, Holds, PatrolTick },
     ]
     engine.world.pickups ++> [
@@ -5104,22 +3647,9 @@ graph import {
             drop_to_floor,
         },
         games.opponents { Pickup, HasPickup },
-        scripts.arena_ladder_walkthrough { Pickup, HasPickup },
-        scripts.arena_screens_smoke { PickupTick, Pickup, HasPickup },
-        scripts.bot_bodies_smoke { PickupTick, Pickup, HasPickup },
-        scripts.bot_combat_smoke { PickupTick },
-        scripts.bot_fire_probe { PickupTick },
-        scripts.bot_frag_run { PickupTick },
-        scripts.bot_travel_types_smoke { PickupTick },
-        scripts.campaign_smoke { Pickup, HasPickup, PickupTick },
-        scripts.passion_look { Pickup, HasPickup },
-        scripts.pickups_app_smoke { Pickup, HasPickup },
-        scripts.pickups_smoke { Pickup, HasPickup, PickupTick },
-        scripts.player_death_smoke { Pickup, HasPickup },
-        scripts.powerups_smoke { Pickup, HasPickup, PickupTick },
-        scripts.q3dm12_live_player_crash_repro { PickupTick },
-        scripts.rune_smoke { Pickup, HasPickup, PickupTick },
-        scripts.validate_item_clip { Pickup, HasPickup, PickupTick },
+        tests.acceptance.arena_ladder_walkthrough_tests { Pickup, HasPickup },
+        tools.bot_frag_run { PickupTick },
+        tools.passion_look { Pickup, HasPickup },
         tests.arena_contact_index_tests { Pickup, PickupRule, HasPickup },
         tests.arena_navigation_tests { Pickup, PickupRule, HasPickup },
         tests.bot_ai_tests { Pickup, PickupRule, HasPickup },
@@ -5159,7 +3689,6 @@ graph import {
     engine.world.player_rig ++> [
         games.arena_character { rig_clips, dress_rig },
         games.opponents { rig_sound_paths },
-        scripts.bot_bodies_smoke { ANIM_LEGS_RUN, ANIM_LEGS_BACK, ANIM_BOTH_DEATH1 },
         tests.player_death_tests { dress_rig, rig_clips },
         tests.player_rig_tests {
             PoseRig,
@@ -5213,16 +3742,11 @@ graph import {
         },
     ]
     engine.world.portals ++> [
-        scripts.portal_smoke { PortalSurface, HasPortal, surface_plane },
         tests.portal_tests { PortalSurface, HasPortal, portal_view, perpendicular, load_portals },
     ]
     engine.world.powerups ++> [
         games.items { powerup_rule },
-        repros.native_bot_powerup_shells { Powerup, Empowered },
-        scripts.arena_screens_smoke { GrantPowerup },
-        scripts.bot_bodies_smoke { GrantPowerup },
-        scripts.powerups_smoke { PowerupTick, UseItem, powerup_left, owned_items },
-        scripts.q2_presentation_smoke { Powerup, Empowered },
+        tests.compiler_regressions_tests { Powerup, Empowered },
         tests.arena_navigation_tests { powerup_left },
         tests.item_drop_tests { Powerup, Empowered, powerup_left },
         tests.map_mechanics_tests { GrantPowerup, powerup_left },
@@ -5244,15 +3768,12 @@ graph import {
     engine.world.pusher ++> tests.mover_push_tests { Pushable, HullStep, push_move, riders_of }
     engine.world.reflection ++> [
         games.opponents { HasBody, Carries, player_body },
-        scripts.player_death_smoke { PlayerBody, HasBody },
         tests.player_death_tests { HasBody, player_body, show_body, follow_body },
         tests.portal_tests { HasBody, Carries, player_body, show_body, follow_body },
     ]
     engine.world.rotators ++> [
-        scripts.bot_frag_run { RotatorTick },
-        scripts.bot_travel_types_smoke { RotatorTick },
-        scripts.mechanics_smoke { Rotator, HasRotator, RotatorTick },
-        scripts.profile_campaign_maps { RotatorTick, Rotator, HasRotator },
+        tools.bot_frag_run { RotatorTick },
+        tools.profile_campaign_maps { RotatorTick, Rotator, HasRotator },
         tests.mover_push_tests { RotatorTick, load_rotators },
         tests.rotation_tests { Rotator, HasRotator, RotatorTick, load_rotators },
         tests.savegame_tags_tests { Rotator, HasRotator },
@@ -5268,7 +3789,6 @@ graph import {
         SHADOW_DISTANCE,
     }
     engine.world.shooters ++> [
-        scripts.mechanics_smoke { Shooter, HasShooter, ShooterTick },
         tests.map_mechanics_tests {
             Shooter,
             HasShooter,
@@ -5284,18 +3804,8 @@ graph import {
         games.levels { HasSignal },
         games.opponents { Signal, HasSignal },
         games.passion.generate { HasSignal },
-        scripts.bot_obstacle_smoke { Signal, Targets, SignalTick },
-        scripts.campaign_flow_smoke { Signal, HasSignal, Fire, SignalTick },
-        scripts.campaign_smoke { SignalTick, progress_for },
-        scripts.campaign_walkthrough { Signal, Targets, Fire },
-        scripts.chain_audit { Signal, HasSignal, chain_notes },
-        scripts.chthon_smoke { Fire },
-        scripts.door_smoke { Signal },
-        scripts.mechanics_smoke { Signal, HasSignal, SignalTick },
-        scripts.speaker_smoke { Fire },
-        scripts.validate_buttons { Signal, HasSignal },
-        scripts.validate_events { Signal, HasSignal, SignalTick, Fire },
-        scripts.validate_progress { Signal, HasSignal, Fire, progress_for },
+        tests.acceptance.campaign_walkthrough_tests { Signal, Targets, Fire },
+        tools.chain_audit { Signal, HasSignal, chain_notes },
         tests.area_portal_tests { Fire },
         tests.bot_obstacle_tests { Signal, Targets },
         tests.brush_object_tests { Signal, Targets, Fire },
@@ -5329,9 +3839,6 @@ graph import {
     engine.world.speakers ++> [
         games.fixtures { Speaker, HasSpeaker },
         games.opponents { Speaker, HasSpeaker },
-        scripts.mechanics_smoke { Speaker, HasSpeaker },
-        scripts.monster_hull_smoke { Speaker },
-        scripts.speaker_smoke { Speaker, HasSpeaker, SpeakerTick },
         tests.chthon_tests { Speaker },
         tests.enemy_sound_tests { Speaker, HasSpeaker },
         tests.gib_tests { Speaker },
@@ -5344,10 +3851,7 @@ graph import {
         tests.speaker_tests { Speaker, HasSpeaker, SpeakerTick, load_speakers },
     ]
     engine.world.targets ++> [
-        scripts.campaign_flow_smoke { TargetTick },
-        scripts.mechanics_smoke { TargetEvent, HasTarget, TargetTick },
-        scripts.profile_campaign_maps { TargetTick },
-        scripts.q2_presentation_smoke { help_for },
+        tools.profile_campaign_maps { TargetTick },
         tests.idle_work_tests { TargetEvent, HasTarget, TargetTick },
         tests.loose_ends_tests { TargetEvent, HasTarget, TargetTick },
         tests.map_mechanics_tests { TargetEvent, HasTarget, TargetTick, HasHelp, HelpComputer },
@@ -5364,16 +3868,8 @@ graph import {
     ]
     engine.world.trains ++> [
         games.opponents { TrackPoint, HasTrack },
-        scripts.bot_obstacle_smoke { ShootMover },
-        scripts.campaign_flow_smoke { Train, HasTrain, TrainTick },
-        scripts.campaign_smoke { ShootMover },
-        scripts.chain_audit { Train, HasTrain },
-        scripts.monsters_smoke { TrackPoint },
-        scripts.profile_campaign_maps { TrainTick, Train, HasTrain },
-        scripts.shoot_door_smoke { ShootMover },
-        scripts.train_smoke { Train, HasTrain, TrainTick },
-        scripts.validate_secret_doors { Train, HasTrain, TrainTick },
-        scripts.validate_trains { Train, HasTrain, TrainTick },
+        tools.chain_audit { Train, HasTrain },
+        tools.profile_campaign_maps { TrainTick, Train, HasTrain },
         tests.actor_body_integration_tests { Train, HasTrain, TrainTick },
         tests.campaign_flow_tests { Train, HasTrain, TrainTick, load_trains },
         tests.clock_tests { TrackPoint, TrackNext, HasTrack },
@@ -5387,19 +3883,8 @@ graph import {
         tests.train_tests { Train, HasTrain, TrainTick },
     ]
     engine.world.traversal ++> [
-        scripts.arena_navigation_smoke { HasTraversal, Traversal },
-        scripts.campaign_flow_smoke { TraversalTick, TeleportMonsters },
-        scripts.chain_audit { Traversal, HasTraversal },
-        scripts.finale_smoke { Traversal, HasTraversal },
-        scripts.profile_campaign_maps { TeleportMonsters },
-        scripts.traversal_smoke { Traversal, HasTraversal },
-        scripts.validate_traversal {
-            Traversal,
-            Destination,
-            HasTraversal,
-            ArrivesAt,
-            TraversalTick,
-        },
+        tools.chain_audit { Traversal, HasTraversal },
+        tools.profile_campaign_maps { TeleportMonsters },
         tests.arena_contact_index_tests { Traversal, Destination, ArrivesAt, HasTraversal },
         tests.arena_navigation_tests { Traversal, Destination, HasTraversal, ArrivesAt },
         tests.campaign_flow_tests {
@@ -5430,14 +3915,9 @@ graph import {
         },
     ]
     engine.world.triggers ++> [
-        scripts.bot_obstacle_smoke { TriggerTick },
-        scripts.campaign_walkthrough { TouchTrigger, HasTrigger },
-        scripts.chain_audit { TouchTrigger, HasTrigger },
-        scripts.door_smoke { TouchTrigger, HasTrigger, Activates },
-        scripts.mechanics_smoke { TouchTrigger, HasTrigger },
-        scripts.profile_campaign_maps { MonsterJumpTick },
-        scripts.validate_progress { TouchTrigger, HasTrigger, Activates, TriggerTick },
-        scripts.validate_triggers { TouchTrigger, HasTrigger, TriggerTick },
+        tests.acceptance.campaign_walkthrough_tests { TouchTrigger, HasTrigger },
+        tools.chain_audit { TouchTrigger, HasTrigger },
+        tools.profile_campaign_maps { MonsterJumpTick },
         tests.bot_obstacle_tests { TouchTrigger, HasTrigger, TriggerTick },
         tests.campaign_flow_tests { load_triggers },
         tests.crouch_tests { TouchTrigger, HasTrigger, TriggerTick },
@@ -5462,15 +3942,6 @@ graph import {
     ]
     engine.world.turrets ++> [
         games.opponents { link_turret_drivers },
-        scripts.turret_smoke {
-            Turret,
-            HasTurret,
-            TurretBase,
-            Mounts,
-            Mans,
-            TurretTick,
-            turret_axes,
-        },
         tests.mover_push_tests { Turret, HasTurret, TurretTick },
         tests.turret_tests {
             Turret,
@@ -5486,19 +3957,9 @@ graph import {
         tests.player_feedback_tests { CrashLand, VoiceTick },
     ]
     engine.world.wading ++> [
-        scripts.arena_match_smoke { ImmerseBots },
-        scripts.arena_screens_smoke { ImmerseBots },
-        scripts.bot_bodies_smoke { ImmerseBots },
-        scripts.bot_combat_smoke { ImmerseBots },
-        scripts.bot_fire_probe { ImmerseBots },
-        scripts.bot_frag_run { ImmerseBots },
-        scripts.bot_jump_smoke { ImmerseBots },
-        scripts.bot_obstacle_smoke { ImmerseBots },
-        scripts.bot_render_profile { ImmerseBots },
-        scripts.bot_rocket_jump_smoke { ImmerseBots },
-        scripts.bot_think_profile { ImmerseBots },
-        scripts.bot_travel_smoke { ImmerseBots },
-        scripts.bot_travel_types_smoke { ImmerseBots },
+        tools.bot_frag_run { ImmerseBots },
+        tools.bot_render_profile { ImmerseBots },
+        tools.bot_think_profile { ImmerseBots },
         tests.bot_ai_tests { ImmerseBots },
         tests.liquid_tests { ImmerseBots },
     ]
@@ -5530,120 +3991,22 @@ graph import {
         games.q2_layouts { Player },
         games.weapons { Player },
         launch { World },
-        repros.native_bot_powerup_shells { World, Area, move_to_area },
-        scripts.aas_smoke { World },
-        scripts.area_portal_smoke { World },
-        scripts.arena_ladder_walkthrough { World, Player },
-        scripts.arena_match_smoke { World, Player },
-        scripts.arena_navigation_smoke { World },
-        scripts.arena_screens_smoke { World, Player },
-        scripts.attack_timing_smoke { World, Player },
-        scripts.berserker_render_smoke { World, move_to_area },
-        scripts.bot_bodies_smoke { World, Player, Entity },
-        scripts.bot_combat_smoke { World, Player },
-        scripts.bot_fire_probe { World, Player },
-        scripts.bot_frag_run { World, Player },
-        scripts.bot_jump_smoke { World, Player },
-        scripts.bot_obstacle_smoke { World, Player },
-        scripts.bot_render_profile { World, Player },
-        scripts.bot_rocket_jump_smoke { World, Player },
-        scripts.bot_think_profile { World, Player },
-        scripts.bot_travel_smoke { World, Player },
-        scripts.bot_travel_types_smoke { World, Player },
-        scripts.campaign_flow_smoke { World, Player },
-        scripts.campaign_smoke { World, Player },
-        scripts.campaign_walkthrough { World, Player },
-        scripts.chain_audit { World },
-        scripts.chick_render_smoke { World, move_to_area },
-        scripts.chthon_render_smoke { World },
-        scripts.chthon_smoke { World },
-        scripts.cinematic_smoke { World, Player },
-        scripts.combat_smoke { World },
-        scripts.crouch_smoke { World },
-        scripts.door_smoke { World },
-        scripts.effects_gallery { World, Player },
-        scripts.enemy_stance_smoke { World, Player },
-        scripts.engagement_probe { World, Player },
-        scripts.exits_smoke { World },
-        scripts.feedback_render_smoke { World },
-        scripts.finale_smoke { World },
-        scripts.flares_smoke { World },
-        scripts.fog_smoke { World },
-        scripts.frame_spike_probe { World, Player },
-        scripts.gameplay_smoke { World, Player },
-        scripts.gladiator_render_smoke { World, move_to_area },
-        scripts.health_smoke { World, Player },
-        scripts.hell_knight_render_smoke { World, move_to_area },
-        scripts.impact_marks_smoke { World },
-        scripts.infantry_render_smoke { World, move_to_area },
-        scripts.level_change_leak_probe { World, Player },
-        scripts.level_flow_smoke { World, Player },
-        scripts.loading_screen_smoke { World, Player },
-        scripts.map_sweep { World, Player },
-        scripts.mechanics_smoke { World, Player },
-        scripts.menu_smoke { World },
-        scripts.model_gpu_smoke { World },
-        scripts.model_scene_smoke { World, Area, Actor, move_to_area },
-        scripts.monster_hull_smoke { World, Player },
-        scripts.monsters_smoke { World, Player },
-        scripts.mover_flags_smoke { World },
-        scripts.muzzle_flash_smoke { World },
-        scripts.navigation_smoke { World, Player },
-        scripts.ogre_render_smoke { World, move_to_area },
-        scripts.pain_render_smoke { World, move_to_area },
-        scripts.passion_kits { World },
-        scripts.passion_look { World, Player },
-        scripts.patch_lod_smoke { World },
-        scripts.persistence_smoke { World, Player },
-        scripts.pickups_app_smoke { World, Player },
-        scripts.pickups_smoke { World },
-        scripts.platform_smoke { World, Player },
-        scripts.platform_walk_smoke { World, Player },
-        scripts.player_death_smoke { World, Player },
-        scripts.player_feedback_smoke { World },
-        scripts.point_trace_smoke { World },
-        scripts.portal_smoke { World },
-        scripts.powerups_smoke { World },
-        scripts.presentation_smoke { World },
-        scripts.profile_campaign_maps { World, Player, ThinkPass },
-        scripts.profile_gameplay { World, Player },
-        scripts.profile_model_lighting { World, Player },
-        scripts.profile_navigation { World, Player },
-        scripts.projectile_scene_smoke { World },
-        scripts.q2_attack_smoke { World, Player },
-        scripts.q2_presentation_smoke { World, Player },
-        scripts.q3dm12_live_player_crash_repro { World, Player },
-        scripts.render_benchmark { World, Player },
-        scripts.rocket_jump_probe { World },
-        scripts.rune_smoke { World, Player },
-        scripts.shoot_door_smoke { World },
-        scripts.speaker_smoke { World },
-        scripts.swimming_smoke { World, Player },
-        scripts.train_smoke { Player },
-        scripts.traversal_smoke { World, Player },
-        scripts.turret_smoke { World, Player },
-        scripts.validate_brush_objects { World, Player },
-        scripts.validate_buttons { World },
-        scripts.validate_collision_index { World },
-        scripts.validate_doors { World },
-        scripts.validate_events { World, Player },
-        scripts.validate_exits { World },
-        scripts.validate_hazards { World, Player },
-        scripts.validate_item_clip { World, Player },
-        scripts.validate_ladders { World, Player },
-        scripts.validate_monster_clip { World },
-        scripts.validate_movement { World, Player },
-        scripts.validate_platforms { World, Player },
-        scripts.validate_progress { World, Player },
-        scripts.validate_secret_doors { World, Player },
-        scripts.validate_swimming { World, Player },
-        scripts.validate_trains { World, Player },
-        scripts.validate_traversal { World, Player },
-        scripts.validate_triggers { World },
-        scripts.viewweapon_smoke { Player },
-        scripts.weapon_smoke { World, Player },
-        scripts.weapon_switch_smoke { Player },
-        scripts.world_features_smoke { World },
+        tests.compiler_regressions_tests { World, Area, move_to_area },
+        tests.acceptance.arena_ladder_walkthrough_tests { World, Player },
+        tools.bot_frag_run { World, Player },
+        tools.bot_render_profile { World, Player },
+        tools.bot_think_profile { World, Player },
+        tests.acceptance.campaign_walkthrough_tests { World, Player },
+        tools.chain_audit { World },
+        tools.effects_gallery { World, Player },
+        tests.acceptance.map_sweep_tests { World, Player },
+        tools.passion_kits { World },
+        tools.passion_look { World, Player },
+        tools.profile_campaign_maps { World, Player, ThinkPass },
+        tools.profile_gameplay { World, Player },
+        tools.profile_model_lighting { World, Player },
+        tools.profile_navigation { World, Player },
+        tools.render_benchmark { World, Player },
         tests.actor_body_integration_tests { World, Player },
         tests.area_portal_tests { Player, World, Actor, move_to_area },
         tests.arena_contact_index_tests { World },
@@ -5771,8 +4134,6 @@ graph import {
     ]
     games.arena_character ++> [
         editor.studio { character_rig, animation_settings },
-        scripts.model_gpu_smoke { player_part },
-        scripts.model_shader_smoke { player_part },
         tests.format_compat_tests { player_part },
         tests.player_rig_tests { animation_settings },
     ]
@@ -5792,8 +4153,7 @@ graph import {
             arena_loading_lines,
         },
         engine.core.menu { ArenaProgress, parse_arenas, ladder },
-        scripts.arena_ladder_walkthrough { load_arenas, ladder },
-        scripts.bot_files_smoke { load_bots },
+        tests.acceptance.arena_ladder_walkthrough_tests { load_arenas, ladder },
         tests.arena_match_tests {
             parse_arenas,
             parse_bots,
@@ -5815,8 +4175,6 @@ graph import {
         tests.loading_screen_tests { parse_arenas, find_arena, arena_loading_lines },
     ]
     games.botfiles ++> [
-        scripts.aas_smoke { BotFiles },
-        scripts.bot_files_smoke { BotFiles, load_bot_character },
         tests.bot_script_tests { BotFiles, character_from },
         tests.bot_tactics_tests { skill_blocks, values_at, character_from },
     ]
@@ -5831,17 +4189,6 @@ graph import {
     games.dev.arena ++> launch { build_arena }
     games.enemies ++> [
         editor.studio { enemy_rule },
-        scripts.attack_timing_smoke { enemy_rule },
-        scripts.berserker_render_smoke { enemy_rule },
-        scripts.chick_render_smoke { enemy_rule },
-        scripts.enemy_roster_smoke { enemy_rule },
-        scripts.gladiator_render_smoke { enemy_rule },
-        scripts.hell_knight_render_smoke { enemy_rule },
-        scripts.infantry_render_smoke { enemy_rule },
-        scripts.ogre_render_smoke { enemy_rule },
-        scripts.pain_render_smoke { enemy_rule },
-        scripts.q2_attack_smoke { enemy_rule },
-        scripts.roster_smoke { enemy_rule },
         tests.attack_timing_tests { enemy_rule },
         tests.chick_tests { enemy_rule },
         tests.chthon_tests { enemy_rule },
@@ -5874,7 +4221,6 @@ graph import {
     games.fixtures ++> [
         editor.studio { fixture_rule },
         engine.core.app { populate_fixtures },
-        scripts.mechanics_smoke { populate_fixtures },
         tests.map_mechanics_tests { fixture_rule },
         tests.speaker_tests { fixture_rule },
     ]
@@ -5884,35 +4230,12 @@ graph import {
     ]
     games.hud_art ++> [
         engine.core.app { load_hud_art, load_q3_models, load_character_icons, load_levelshot },
-        scripts.hud_icons_smoke { load_hud_art, load_q3_models },
-        scripts.presentation_smoke { load_hud_art },
     ]
     games.items ++> [
         editor.studio { pickup_rule },
         engine.core.app { populate_pickups },
-        scripts.aas_smoke { populate_pickups },
-        scripts.area_portal_smoke { populate_pickups },
-        scripts.arena_match_smoke { populate_pickups },
-        scripts.arena_screens_smoke { populate_pickups },
-        scripts.bot_bodies_smoke { populate_pickups },
-        scripts.bot_combat_smoke { populate_pickups },
-        scripts.bot_fire_probe { populate_pickups },
-        scripts.bot_frag_run { populate_pickups },
-        scripts.bot_jump_smoke { populate_pickups },
-        scripts.bot_obstacle_smoke { populate_pickups },
-        scripts.bot_rocket_jump_smoke { populate_pickups },
-        scripts.bot_think_profile { populate_pickups },
-        scripts.bot_travel_smoke { populate_pickups },
-        scripts.bot_travel_types_smoke { populate_pickups },
-        scripts.chthon_smoke { populate_pickups },
-        scripts.combat_smoke { populate_pickups },
-        scripts.mechanics_smoke { populate_pickups },
-        scripts.pickups_smoke { populate_pickups },
-        scripts.powerups_smoke { populate_pickups },
-        scripts.q3dm12_live_player_crash_repro { populate_pickups },
-        scripts.rune_smoke { populate_pickups },
-        scripts.validate_item_clip { populate_pickups, pickup_rule },
-        scripts.weapon_smoke { pickup_rule },
+        tools.bot_frag_run { populate_pickups },
+        tools.bot_think_profile { populate_pickups },
         tests.campaign_tests { pickup_rule },
         tests.monster_tactics_tests { monster_drop },
         tests.passion_arsenal_tests { pickup_rule, passion_pickup },
@@ -5925,42 +4248,15 @@ graph import {
         editor.studio { override_path, override_folder },
         engine.core.app { open_level },
         launch { open_level, saved_entities, override_path },
-        scripts.arena_navigation_smoke { open_level },
     ]
     games.opponents ++> [
         engine.core.app { populate_opponents, populate_finale },
-        scripts.area_portal_smoke { populate_opponents },
-        scripts.arena_match_smoke { populate_opponents },
-        scripts.arena_screens_smoke { populate_opponents },
-        scripts.bot_bodies_smoke { populate_opponents },
-        scripts.bot_combat_smoke { populate_opponents },
-        scripts.bot_fire_probe { populate_opponents },
-        scripts.bot_frag_run { populate_opponents },
-        scripts.bot_jump_smoke { populate_opponents },
-        scripts.bot_obstacle_smoke { populate_opponents },
-        scripts.bot_rocket_jump_smoke { populate_opponents },
-        scripts.bot_think_profile { populate_opponents },
-        scripts.bot_travel_smoke { populate_opponents },
-        scripts.bot_travel_types_smoke { populate_opponents },
-        scripts.campaign_flow_smoke { populate_opponents },
-        scripts.chthon_render_smoke { populate_opponents },
-        scripts.chthon_smoke { populate_opponents },
-        scripts.combat_smoke { populate_opponents },
-        scripts.engagement_probe { populate_opponents },
-        scripts.feedback_render_smoke { populate_opponents },
-        scripts.finale_smoke { populate_opponents, populate_finale },
-        scripts.mechanics_smoke { populate_opponents },
-        scripts.monster_hull_smoke { populate_opponents },
-        scripts.monsters_smoke { populate_opponents },
-        scripts.muzzle_flash_smoke { populate_opponents },
-        scripts.pain_render_smoke { link_reactions },
-        scripts.q3dm12_live_player_crash_repro { populate_opponents },
-        scripts.roster_smoke { frame_indices },
-        scripts.turret_smoke { populate_opponents },
+        tools.bot_frag_run { populate_opponents },
+        tools.bot_think_profile { populate_opponents },
         tests.chthon_tests { register_speaker },
         tests.q2_roster_expansion_tests { successor_body },
     ]
-    games.passion.blueprint ++> scripts.passion_blueprint {
+    games.passion.blueprint ++> tools.passion_blueprint {
         Region,
         Cut,
         read_blueprint,
@@ -5972,8 +4268,8 @@ graph import {
         BP_SKY,
     }
     games.passion.brushwork ++> tests.passion_sky_tests { sky_kit }
-    games.passion.derive ++> scripts.passion_blueprint { derived_library }
-    games.passion.essence ++> scripts.level_proof { read_essence, save_essence, essence_clean }
+    games.passion.derive ++> tools.passion_blueprint { derived_library }
+    games.passion.essence ++> tools.level_proof { read_essence, save_essence, essence_clean }
     games.passion.generate ++> [
         engine.core.app { Forge },
         engine.core.menu {
@@ -5984,14 +4280,14 @@ graph import {
             PREFAB_VERSION,
             HANDMADE_VERSION,
         },
-        scripts.passion_forge { Forge },
+        tools.passion_forge { Forge },
         tests.passion_level_tests { Forge },
     ]
     games.passion.kits ++> tests.passion_sky_tests { ALL_KITS, level_district, kit_of }
-    games.passion.massing ++> scripts.passion_forge { CELL }
+    games.passion.massing ++> tools.passion_forge { CELL }
     games.passion.originals ++> [
-        scripts.level_proof { originals_of },
-        scripts.passion_kits { all_originals },
+        tools.level_proof { originals_of },
+        tools.passion_kits { all_originals },
     ]
     games.passion.random ++> tests.level_graph_tests { stream_for }
     games.passion.run ++> [
@@ -6008,23 +4304,23 @@ graph import {
     games.procgen.bake ++> [
         engine.core.app { ensure_generated },
         launch { ensure_generated },
-        scripts.generated_bake { fill, BakeContext, atlas_skins },
-        scripts.generated_coverage { fill, BakeContext, atlas_skins },
+        tools.generated_bake { fill, BakeContext, atlas_skins },
+        tools.generated_coverage { fill, BakeContext, atlas_skins },
     ]
     games.procgen.film ++> engine.core.cinematic { is_film_recipe, open_generated_film }
     games.procgen.manifest ++> [
-        scripts.generated_bake { build_manifest, slots_of },
-        scripts.generated_coverage { build_manifest, slots_of },
+        tools.generated_bake { build_manifest, slots_of },
+        tools.generated_coverage { build_manifest, slots_of },
     ]
-    games.procgen.models ++> scripts.generated_bake { model_family }
+    games.procgen.models ++> tools.generated_bake { model_family }
     games.procgen.palette ++> [
-        scripts.generated_bake { quake_palette, quake2_palette },
-        scripts.generated_coverage { quake_palette, quake2_palette },
+        tools.generated_bake { quake_palette, quake2_palette },
+        tools.generated_coverage { quake_palette, quake2_palette },
     ]
-    games.procgen.sounds ++> scripts.generated_bake { sound_family }
-    games.procgen.textures ++> scripts.generated_bake { texture_family }
-    games.procgen.voices ++> scripts.generated_bake { spoken }
-    games.procgen.writers ++> scripts.generated_bake { ArchiveWriter }
+    games.procgen.sounds ++> tools.generated_bake { sound_family }
+    games.procgen.textures ++> tools.generated_bake { texture_family }
+    games.procgen.voices ++> tools.generated_bake { spoken }
+    games.procgen.writers ++> tools.generated_bake { ArchiveWriter }
     games.q2_layouts ++> [
         engine.core.app {
             help_computer_layout,
@@ -6050,9 +4346,6 @@ graph import {
     games.viewweapons ++> [
         editor.studio { view_weapons },
         engine.core.app { view_weapons },
-        scripts.player_feedback_smoke { view_weapons },
-        scripts.viewweapon_smoke { view_weapons },
-        scripts.weapon_switch_smoke { view_weapons },
         tests.passion_arsenal_tests { view_weapons },
         tests.viewweapon_tests { view_weapons },
     ]
@@ -6065,30 +4358,8 @@ graph import {
             lead_game,
             fire_sound,
         },
-        scripts.arena_match_smoke { equip_player },
-        scripts.arena_screens_smoke { equip_player, weapon_effects },
-        scripts.bot_bodies_smoke { equip_player, weapon_effects },
-        scripts.bot_combat_smoke { equip_player },
-        scripts.bot_fire_probe { equip_player },
-        scripts.bot_frag_run { equip_player },
-        scripts.bot_jump_smoke { equip_player },
-        scripts.bot_obstacle_smoke { equip_player },
-        scripts.bot_rocket_jump_smoke { equip_player },
-        scripts.bot_think_profile { equip_player },
-        scripts.bot_travel_smoke { equip_player },
-        scripts.bot_travel_types_smoke { equip_player },
-        scripts.chthon_render_smoke { weapon_effects },
-        scripts.combat_smoke { equip_player, weapon_sounds, weapon_effects },
-        scripts.feedback_render_smoke { equip_player },
-        scripts.impact_marks_smoke { equip_player, weapon_effects },
-        scripts.player_feedback_smoke { equip_player, weapon_effects },
-        scripts.projectile_scene_smoke { weapon_effects },
-        scripts.q3dm12_live_player_crash_repro { equip_player },
-        scripts.rocket_jump_probe { equip_player },
-        scripts.roster_smoke { weapon_effects },
-        scripts.weapon_audio_smoke { weapon_sounds },
-        scripts.weapon_smoke { equip_player, weapon_rules },
-        scripts.weapon_switch_smoke { equip_player },
+        tools.bot_frag_run { equip_player },
+        tools.bot_think_profile { equip_player },
         tests.bot_ai_tests { weapon_rules },
         tests.bot_obstacle_tests { weapon_rules },
         tests.bot_tactics_tests { weapon_rules },
@@ -6116,7 +4387,7 @@ graph import {
         main { launch_app },
         webmain { launch_app },
     ]
-    scripts.png_checks ++> tests.validation_images_tests {
+    tests.png_checks ++> tests.validation_images_tests {
         PngImage,
         read_png,
         check_image,
@@ -6124,9 +4395,49 @@ graph import {
         capture_scale,
         scaled_pixels,
     }
-    tests.door_support ++> scripts.enemy_mover_smoke { DoorFixture }
-    tests.train_tests ++> scripts.train_smoke { train_fixture }
     webmain ++> site.web { boot, frame }
+    tools.generated_bake ++> tools.main { run_bake }
+    tools.generated_coverage ++> tools.main { run_coverage }
+    tools.passion_forge ++> tools.main { run_forge }
+    tools.passion_blueprint ++> tools.main { run_blueprint }
+    tools.passion_look ++> tools.main { run_look }
+    tools.passion_kits ++> tools.main { run_kits }
+    tools.embed_script_library ++> tools.main { run_scriptlib }
+    tools.level_proof ++> tools.main { run_proof }
+    tools.audit_campaigns ++> tools.main { run_entities }
+    tools.chain_audit ++> tools.main { run_chains }
+    tools.render_benchmark ++> tools.main { run_bench }
+    tools.bot_frag_run ++> tools.main { run_frags }
+    tools.ui_gallery ++> tools.main { run_ui }
+    tools.effects_gallery ++> tools.main { run_effects }
+    tools.profile_campaign_maps ++> tools.main { run_profile_maps }
+    tools.profile_gameplay ++> tools.main { run_profile_gameplay }
+    tools.profile_model_lighting ++> tools.main { run_profile_lighting }
+    tools.profile_navigation ++> tools.main { run_profile_nav }
+    tools.bot_render_profile ++> tools.main { run_profile_bot_render }
+    tools.bot_think_profile ++> tools.main { run_profile_bot_think }
+    tools.captures ++> [
+        tools.effects_gallery { capture_path },
+        tools.passion_look { capture_path },
+        tools.profile_gameplay { capture_path },
+        tools.render_benchmark { capture_path },
+    ]
+    tests.acceptance.support ++> [
+        tests.acceptance.arena_ladder_walkthrough_tests { wanted },
+        tests.acceptance.campaign_walkthrough_tests { wanted },
+        tests.acceptance.map_sweep_tests { wanted },
+        tests.acceptance.quake_views_tests { wanted, game_binary },
+        tests.acceptance.studio_sessions_tests { wanted, game_binary },
+    ]
+    tests.png_checks ++> [
+        tests.acceptance.quake_views_tests {
+            PngImage,
+            check_image,
+            different_pixels,
+            scaled_pixels,
+        },
+        tests.acceptance.studio_sessions_tests { read_png },
+    ]
 }
 
 graph import editor {
@@ -10357,29 +8668,6 @@ graph import games.procgen {
         wad2_bytes,
         indexed,
     }
-}
-
-graph import scripts {
-    input_events ++> [
-        gameplay_smoke { event, key },
-        menu_smoke { event, key, click },
-        player_death_smoke { key },
-    ]
-    png_checks ++> [
-        alias_models_smoke { check_image, different_pixels },
-        flares_smoke { read_png, different_pixels },
-        model_shader_smoke { read_png, different_pixels },
-        patch_lod_smoke { read_png, different_pixels },
-        validate_gameplay { check_image },
-        validate_menu { check_image },
-        validate_quake { PngImage, check_image, different_pixels, scaled_pixels },
-        validate_studio { read_png },
-    ]
-    swim_support ++> [
-        health_smoke { swim_points },
-        swimming_smoke { swim_points },
-        validate_swimming { swim_points },
-    ]
 }
 
 graph import site {

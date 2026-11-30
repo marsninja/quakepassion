@@ -215,18 +215,9 @@ console drops over either (`SCR_DrawCinematic`).
   the settings and bindings files as scripts.
 - `tests/level_menu_tests.jac`: map discovery and `is_q1_level`.
 - `tests/loading_screen_tests.jac`: where the Quake and Quake II plaques go,
-  and Quake III's information lines. `scripts/loading_screen_smoke.jac`
-  saves each game's loading screen to `.jac/screenshots/loading/`.
+  and Quake III's information lines.
 - `tests/cinematic_tests.jac`: `.cin` and RoQ decoding and timing, the keys
   that end each, and music tracks.
-- `jac run scripts/validate_menu.jac` builds `scripts/menu_smoke.jac` and runs
-  it with a disposable `HOME` (so it never touches your files). Through raylib
-  input events it checks the console (`god`, a cvar, toggling), every
-  settings row, the saved settings and bindings files, a window resize,
-  binding and clearing a key in Controls and resetting them, the level list's
-  scrolling and selection, loading Q1 start, Q2 base1 and Q3 q3dm1 with each
-  game's bindings, a failed load that keeps the level, and Quit. Screenshots
-  and the log go to `.jac/screenshots/menu/`.
 
 ## Limitations
 

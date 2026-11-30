@@ -97,7 +97,7 @@ and builds the level graph.
   - `GatherModels` skips entities standing in a sealed area
     (`SV_BuildClientFrame`, `SV_AddEntitiesVisibleFromPoint`).
   - From outside every area (flying through solid) nothing is sealed.
-  - Measured by `scripts/area_portal_smoke.jac` (2026-10-09), standing 96
+  - Measured 2026-10-09, standing 96
     units from a portal door with that door open and then shut, every other
     portal shut; models are what `GatherModels` collects before the frustum
     cull:
@@ -251,15 +251,15 @@ and builds the level graph.
     a flare with `qpReadDepth`, a call `scripts/stage_raylib.sh` adds to the
     raylib it builds (rlgl reads back colour only). The read waits for the
     GPU to finish the frame so far, as the original's does; with flares off
-    nothing is read. Measured by `scripts/flares_smoke.jac` (2026-10-10,
-    Apple M5 Max, a 2560×1440 framebuffer): one read costs 0.17 ms in a loop;
+    nothing is read. Measured 2026-10-10 (Apple M5 Max, a 2560×1440
+    framebuffer): one read costs 0.17 ms in a loop;
     a q3dm12 view with four flares in it goes from 0.97 to 2.49 ms a frame,
     a q3dm7 view with two from 0.44 to 1.17 ms.
   - The view through a mirror or portal draws its own flares into its own
     image, tested against its own depth buffer, and each flare keeps a
     separate sight for it (`flare_t` `inPortal`). A portal view is drawn
     without the PVS, so every flare inside its frustum is tested: 72 through
-    q3dm0's mirror (`scripts/portal_smoke.jac`).
+    q3dm0's mirror.
   - A flare inside a fog volume loses the share of its colour the fog
     between it and the eye takes (an additive shader's colours are modulated
     by fog).
@@ -277,7 +277,8 @@ blend.
 
 ## Measured (2026-09-27)
 
-`scripts/render_benchmark.jac` on macOS arm64, free-running, 600 frames turning
+`tools/render_benchmark.jac` (`neojac run tools -- bench`) on macOS arm64,
+free-running, 600 frames turning
 a full circle; the former immediate-mode renderer against the GPU renderer, run
 back to back twice. Frame rate at the median frame, mean speed-up, median and
 95th percentile frame ms:
@@ -323,18 +324,17 @@ time step, so two renderers show the same moment) and `QP_BENCH_COMBAT=1`.
 
 ## Validation
 
-- `jac run scripts/validate_quake.jac --game q1|q2|q3 [maps]` runs the native
+- `QP_ACCEPTANCE=1 neojac test tests/acceptance/quake_views_tests.jac` (one
+  test per game: `-k q1`, `-k q2` or `-k q3` picks one, and
+  `QP_VIEW_MAPS="e1m1 e1m2"` names the maps) runs the native
   `qp` with `QP_SMOKE=1` on each map (defaults: Q1 e1m1, start, e1m2, e2m1,
   e3m1, e4m1; Q2 base1-3; Q3 q3dm1, q3dm7, q3tourney2). Each map yields five
   non-blank captures (PVS on and off at the spawn, a turn, PVS on and off after
   moving) in `.jac/screenshots/<game>/<map>/`. PVS on/off pairs may differ in
   at most 16 pixels; the turn and the move must change the image. This checks
   culling consistency, not pixel parity with id's renderers.
-- `scripts/map_sweep.jac` loads, simulates and renders every original map
-  (see [validation tooling](validation-tooling-status.md)).
-- `scripts/area_portal_smoke.jac` counts the world faces and models drawn
-  from each map's start and beside its portal doors with the portals open
-  and shut (the table under Visibility).
+- `tests/acceptance/map_sweep_tests.jac` loads, simulates and renders every
+  original map (see [validation tooling](validation-tooling-status.md)).
 - Tests: `area_portal_tests` (the area graph, the flood, doors and relays,
   faces and models culled behind a shut door), `phase2_bsp_tests` and
   `phase2_level_tests` (BSP bounds, PVS, leaf counts), `phase2_pak_tests`, `phase3_formats_tests` (WAL bounds, patch
@@ -346,26 +346,8 @@ time step, so two renderers show the same moment) and `QP_BENCH_COMBAT=1`.
   a portal view's own sight, the lens's place and depth, fog), `curve_tests`
   (patch subdivision, stitching, normals, and the errors and distances
   columns and rows are dropped at).
-- `scripts/validate_patches.jac` subdivides and stitches every Q3 map's
-  patches, checks each vertex's normal and each column's and row's error, and
-  sets the triangle counts beside the former fixed eight steps and beside
-  the fewest a distant view draws. `scripts/patch_lod_smoke.jac` draws a
-  spawn view of q3dm1, q3dm7 and q3dm17 at the default `r_lodCurveError`,
-  with every row and column and with the fewest, and prints the patches in
-  view and their triangles for each.
-- Native comparisons: `scripts/model_gpu_smoke.jac` draws the same scene
-  through the GPU and legacy model paths (they differ in under 0.01% of
-  pixels); `scripts/gpu_smoke.jac` exercises `engine/render/gpu.jac`;
-  `scripts/effects_gallery.jac` poses every effect kind per game;
-  `scripts/fog_smoke.jac` and `scripts/portal_smoke.jac` render fog volumes and
-  every portal shader, with the flares its views add, test and draw;
-  `scripts/flares_smoke.jac` stands before flare surfaces on q3dm12 and q3dm7
-  with `r_flares` off and on, then with a cube drawn between the eye and the
-  light, and prints what a depth read and a frame with flares cost;
-  `scripts/world_features_smoke.jac` captures each kind of animated or special
-  world surface up close at a fixed moment (liquids, skies and the sky box,
-  light styles, Q3 stages and deforms, grates lit through `depthFunc equal`),
-  for comparing two builds pixel by pixel.
+- `tools/effects_gallery.jac` (`neojac run tools -- effects`) poses every
+  effect kind per game.
 
 ## Limitations
 
@@ -388,7 +370,7 @@ time step, so two renderers show the same moment) and `QP_BENCH_COMBAT=1`.
   original's renderer numbers (five bits of a surface's sort key). The
   shipped maps have at most 11 (pro-q3tourney2). A map with more draws the
   later volumes' faces unfogged and says so at load.
-- Repeated models are not instanced. `scripts/render_benchmark.jac`
+- Repeated models are not instanced. `tools/render_benchmark.jac`
   (2026-10-10, two runs back to back at a load average near 5): the whole
   model stage (gathering, culling, lighting and drawing) is 0.10 to 0.42 ms
   of a 0.6 to 2.8 ms frame, and of the 21 to 139 model draws a frame gathers,

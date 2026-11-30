@@ -271,9 +271,7 @@ left of `search_time`. Saves without the line load with a fresh chase.
   stopping at its own edge, Q1 hull 2.
 - `tests/brush_collision_tests.jac`: player clip, monster clip and both
   against the player's, a monster's and an item's mask;
-  `tests/mover_push_tests.jac`: a clip brush on a lift. Native:
-  `scripts/validate_monster_clip.jac` checks every clip brush of the Q2 maps
-  named in `QP_MAPS` against both views.
+  `tests/mover_push_tests.jac`: a clip brush on a lift.
 - `tests/navigation_tests.jac`, `navigation_hull_tests.jac`,
   `navigation_budget_tests.jac`, `navigation_revision_tests.jac`,
   `navigation_save_tests.jac`, `navigation_jump_tests.jac`: the ground route
@@ -288,11 +286,6 @@ left of `search_time`. Saves without the line load with a fresh chase.
   monsters, key doors, closing-door reversal, plat carrying, a blocked rider.
 - `tests/mover_push_tests.jac`: a lift carrying a large monster, items, Q3
   rotating riders, turret push and crush.
-- Native: `scripts/navigation_smoke.jac` (a route search and a Q3 character
-  following its route), `scripts/enemy_mover_smoke.jac`,
-  `scripts/enemy_stance_smoke.jac`, and `scripts/monster_hull_smoke.jac`
-  (power1 supertank, boss2 Jorg, jail2 tanks, e1m5 shambler settle on the
-  floor and stop at gaps; captures in `.jac/screenshots/hulls/`).
 
 ## Limitations
 

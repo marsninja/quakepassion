@@ -28,7 +28,8 @@ QP_GAME=passion QP_MAP=trace-e1m1 DYLD_LIBRARY_PATH=vendor ./qp
 - Essences are read from the player's own game files the first time they
   are wanted (5-80 seconds each) and kept under `QP_CONFIG_DIR` (else the
   home folder) in `.quakepassion-essences/`; nothing of the games goes in
-  the repository. `scripts/level_proof.jac` with `QP_PROOF_CORPUS=1` reads
+  the repository. `tools/level_proof.jac`
+  (`QP_PROOF_CORPUS=1 neojac run tools -- proof`) reads
   them all ahead of time.
 
 ## The level graph (`engine/level/`)
@@ -68,7 +69,8 @@ and Passion generates from it.
   The player bot routes by it; Quake III's bots bring their map's shipped
   AAS file in as a graph; the studio reads and proves its scenes' graphs.
 
-`scripts/level_proof.jac` reads and proves original levels and says why one
+`tools/level_proof.jac` (`neojac run tools -- proof`) reads and proves
+original levels and says why one
 does not prove (where its traps are, how a player gets there, what bars the
 way out, which tokens are wanted and who gives them).
 
@@ -117,7 +119,8 @@ way out, which tokens are wanted and who gives them).
    world's `_falloff linear` so its lamps fall off as Quake's do (a lamp of
    `light` L reaches L units), at a lightmap sample every 16 units.
 
-`scripts/passion_forge.jac` makes levels as the game makes them and says how
+`tools/passion_forge.jac` (`neojac run tools -- forge`) makes levels as the
+game makes them and says how
 each candidate went; `QP_PASSION_UNPROVEN=1` lets the game play the last
 candidate when none proves (to look at what the proof found).
 
@@ -216,7 +219,8 @@ what stands on its floors.
   `QP_FORGE_ENTITIES=<folder>` writes each level's entities and
   `QP_FORGE_BUDGET=1` prints the budget's ledger along the route.
   `QP_PREFAB_NOVAULT=1` leaves the ceilings as raised, and
-  `scripts/passion_look.jac` takes views of a level from given places.
+  `tools/passion_look.jac` (`neojac run tools -- look`) takes views of a
+  level from given places.
 - Jump pads sit three cells back from the edge they throw a body over and
   `keep` that edge, since the dressing rails any drop of four lifts.
 

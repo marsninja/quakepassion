@@ -136,28 +136,9 @@ not hold. A mover turned back in mid travel plays its start sound again (Q2
   `tests/mover_push_tests.jac`, `tests/mover_ramp_tests.jac`,
   `tests/rotation_tests.jac` (rotating doors, crushers),
   `tests/campaign_flow_tests.jac` (door messages, key wording, mover sounds).
-- Asset scripts (build natively as the README describes):
-  `scripts/validate_doors.jac` and `scripts/validate_buttons.jac`
-  (`QP_GAME=q1|q2|q3`) cycle real doors and buttons;
-  `scripts/shoot_door_smoke.jac` shoots authored health doors;
-  `scripts/mover_flags_smoke.jac` checks start-open and toggle groups;
-  `scripts/door_smoke.jac` captures closed/open doors through the app loop
-  (`QP_BUTTON_TEST=1` for buttons, `QP_TRIGGER_TEST=1` for triggered doors).
-- Plat scripts: `scripts/validate_platforms.jac` (`QP_GAME=q1|q2|q3`) cycles
-  every plat on six Q1, six Q2 and five Q3 maps and rides each from sampled
-  standing points; on 2026-09-20 it passed 17 Q1 and 16 Q2 cycles, 16 and 14 of them with a
-  ride (the rest had no standing point among the samples). None of the 36
-  maps in the Q3 archives has a `func_plat` (checked 2026-09-29), so it
-  reports a skip for Q3 and Q3 plats are covered by tests only.
-  `scripts/platform_smoke.jac` rides a lift on e1m1 and on base3 through the
-  desktop app loop, checks that the open menu pauses it and that the rider
-  ends clear of the world, and captures the bottom and top;
-  `scripts/platform_walk_smoke.jac` rides every e1m1 and base3 lift under
-  the walking simulation without sinking into it, then walks off;
-  `scripts/enemy_mover_smoke.jac` checks monsters opening doors and riding
-  plats. A probe of both base3 lifts with a gunner aboard (2026-09-28)
-  carried it the full 190 and 154 units.
-- `scripts/chain_audit.jac` counts every Q1 and Q2 mover that loads (see
+- None of the 36 maps in the Q3 archives has a `func_plat` (checked
+  2026-09-29), so Q3 plats are covered by tests only.
+- `tools/chain_audit.jac` counts every Q1 and Q2 mover that loads (see
   [level flow](level-flow-status.md)).
 
 ## Limitations

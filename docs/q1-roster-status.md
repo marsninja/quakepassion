@@ -127,12 +127,6 @@ saved.
   yaw speed and leading, electrode alignment, idle over a dead player, saves.
 - `tests/finale_tests.jac`: teleport train, the telefrag finale frame by
   frame (thrash frames, light letters, gibs, stand-in), closing texts.
-- Native: `scripts/roster_smoke.jac` checks every Q1/Q2 class's frames, sounds
-  and missiles against the archives; `scripts/attack_timing_smoke.jac`,
-  `scripts/chthon_smoke.jac` (e1m7 electrodes, death output, saves after every
-  strike), `scripts/finale_smoke.jac` (end map), and the render captures
-  `scripts/chthon_render_smoke.jac`, `scripts/hell_knight_render_smoke.jac`,
-  `scripts/ogre_render_smoke.jac`.
 
 ## Limitations
 

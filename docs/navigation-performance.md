@@ -26,7 +26,7 @@ trigger, a sight cascade) do not all think on one tick. Before that was done,
 24 monsters alerted on the same tick put all their thinks into one tick in
 twelve: 5.4 ms at p95 and 7.9 ms at worst on e1m1.
 
-`scripts/profile_navigation.jac` alerts every actor in Q1 e1m1, Q2 base1 and
+`tools/profile_navigation.jac` alerts every actor in Q1 e1m1, Q2 base1 and
 Q3 q3dm1, holds attacks, and reports the combat tick's mean, median, p95 and
 maximum over 600 ticks. Before and after, three runs each taken turn about,
 best of each (ms per combat tick):
@@ -40,7 +40,7 @@ best of each (ms per combat tick):
 | Q3 q3dm1, 1 bot | Before | 0.09 | 0.04 | 0.40 | 5.57 |
 | | After | 0.08 | 0.04 | 0.38 | 1.12 |
 
-`scripts/profile_campaign_maps.jac`, with every monster within 1500 units of
+`tools/profile_campaign_maps.jac`, with every monster within 1500 units of
 the start awake and fighting, two runs each taken turn about, best of each.
 The combat tick is the `CombatTick` walker spawned alone; the frame is the
 whole game loop:
@@ -98,7 +98,7 @@ With monsters still routing, Q1 e1m1, 23 enemies, 600 ticks:
 Q2 base1 (17 enemies) measured 4.32 ms mean / 9.38 ms maximum; Q3 q3dm1 (3
 bots) 1.79 ms / 5.00 ms.
 
-`scripts/profile_gameplay.jac` measures rendering and full app frames. Full
+`tools/profile_gameplay.jac` measures rendering and full app frames. Full
 app, 240 frames after warm-up at each map's spawn (not a crowded-room
 benchmark):
 
@@ -111,15 +111,12 @@ benchmark):
 These were taken on the development machine with the compiler of the time. Later
 fixes (for example the native cycle-collector fix in
 [jac-native-fixes.md](jac-native-fixes.md)) changed frame costs, so rerun the
-scripts before comparing.
+tools before comparing.
 
 ## Q3 arena frame spikes (2026-09-27)
 
 The arena ladder walkthrough showed one-off frames of 250-940 ms on the larger
-arenas. `scripts/frame_spike_probe.jac` plays arenas with the bots fighting and
-prints every frame over 50 ms (`QP_SPIKE_MS`) with its render stages and the
-remaining simulation time. Timing each walker spawn in `App.step` found three
-causes:
+arenas. Timing each walker spawn in `App.step` found three causes:
 
 - **AAS travel tables.** `NavMesh.times_to` (`engine/world/bot_routes.jac`)
   relaxes the whole AAS graph for one goal area (6000 areas and 7600 passages on

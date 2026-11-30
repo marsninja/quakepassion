@@ -155,20 +155,6 @@ tessellation:
   point/box rules, position tests, curved landing, a ramp walked smoothly, a
   pillar slid around, seams, solid-only surfaces, surface flags, and a large
   brush bound that must not collapse the spatial tree.
-- Asset scripts (build natively as the README describes):
-  - `scripts/validate_movement.jac` (`QP_GAME=q1|q2|q3`): lands, jumps and
-    walks four ways from spawn on six Q1, three Q2 and four Q3 maps. On Q3 maps
-    it shoots every solid patch from in front of its rendered surface and walks
-    off up to 24 patch spots per map.
-  - `scripts/validate_ladders.jac`: climbs every `CONTENTS_LADDER` brush to
-    the top and feels each current volume (`QP_MAPS`, default base1, city2,
-    ware2, cool1).
-  - `scripts/validate_collision_index.jac` compares indexed and exhaustive
-    queries; `scripts/point_trace_smoke.jac` casts axial rays on e1m1, base1
-    and q3dm1; `scripts/crouch_smoke.jac` crouches through the app loop.
-
-These are representative spawn-area and per-brush checks, not full-map
-traversal.
 
 ## Limitations
 

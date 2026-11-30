@@ -55,7 +55,7 @@ Merged upstream and in the pin, not yet in a release:
 | A Windows target (`--target-triple x86_64-pc-windows-msvc`) wrote an image that did not load, and nothing that touched a file, a directory or the clock built for it | [#9991](https://github.com/jaseci-labs/jac/pull/9991) | Building `qp.exe`: a Linux `qp` under WSLg cannot capture the mouse |
 | `for (i, row) in enumerate(rows)` over a list of lists (or of dicts or sets) bound `row` as an untyped pointer, which later code took for a `str`: `len(row)` returned a wrong count and a nested `enumerate(row)` crashed. `zip` did the same | [#9971](https://github.com/jaseci-labs/jac/pull/9971) | The studio's `.map` writer (`editor/formats/map.jac`), which loops over an entity's brushes and each brush's sides |
 | A C record passed by value to a C function from a variable whose slot is optional (`font: Font \| None`, narrowed or defaulted before the call) emitted invalid LLVM IR; the build failed with only "native product emission failed" | [#9942](https://github.com/jaseci-labs/jac/pull/9942) | The studio's canvas (`editor/ui/canvas.jac`), which keeps its font as `UiFont \| None` |
-| The Mach-O linker merged same-named sections from different units but kept the first unit's alignment, so a later unit's 16-byte constant could land 8 bytes off a 16-byte boundary and a vectorised loop's `ldr q` read it 8 bytes early. Whether a binary is hit depends on how its units happen to pack: one program fails, a one-line change to it passes | [#9924](https://github.com/jaseci-labs/jac/pull/9924) | `scripts/validate_doors.jac` on Q3: `zipfile` raising "Invalid central directory bounds" on every pk3 |
+| The Mach-O linker merged same-named sections from different units but kept the first unit's alignment, so a later unit's 16-byte constant could land 8 bytes off a 16-byte boundary and a vectorised loop's `ldr q` read it 8 bytes early. Whether a binary is hit depends on how its units happen to pack: one program fails, a one-line change to it passes | [#9924](https://github.com/jaseci-labs/jac/pull/9924) | The door validator of the time, on Q3: `zipfile` raising "Invalid central directory bounds" on every pk3 |
 | `set()` and `frozenset()` over a range, a numeric tuple or an int-keyed dict had no native lowering (E5092); under `jac test` the function holding the line aborted the process | [#9929](https://github.com/jaseci-labs/jac/pull/9929) | Brush-model culling's `set(range(1, n + 1))` in `engine/world/level.jac`, which waits on this fix |
 
 Found in QuakePassion work but not needed by it (not in the pin):
@@ -64,7 +64,7 @@ Found in QuakePassion work but not needed by it (not in the pin):
 | --- | --- | --- |
 | `bytes.join` had no native lowering, so a function joining bytes was demoted to Python | [#9625](https://github.com/jaseci-labs/jac/pull/9625) | A native build of the cinematic player |
 | An override in another module of a base class compiled without a vtable was silently skipped by the base's own methods; the fix reports E5113 | [#9631](https://github.com/jaseci-labs/jac/pull/9631) | |
-| A variable named like a public function of an imported module was read, or called, as that function: every public function of an imported module was bound under its bare name ahead of the module's own bindings. Entry-block variables and globals read wrongly; any variable holding a callable was called wrongly | [#9925](https://github.com/jaseci-labs/jac/pull/9925) | `scripts/player_death_smoke.jac`: a variable `burst` beside `combat.jac`'s `def burst` segfaulted |
+| A variable named like a public function of an imported module was read, or called, as that function: every public function of an imported module was bound under its bare name ahead of the module's own bindings. Entry-block variables and globals read wrongly; any variable holding a callable was called wrongly | [#9925](https://github.com/jaseci-labs/jac/pull/9925) | The player death smoke of the time: a variable `burst` beside `combat.jac`'s `def burst` segfaulted |
 | Any `def drop` was taken for the destructor hook, so one that takes a parameter crashed `jac check` ("list index out of range") and was called without its argument on the Python side | [#9927](https://github.com/jaseci-labs/jac/pull/9927) | A `drop(name)` method on `HudRenderer`, which is named `forget` meanwhile |
 | A C record with a field typed by a C record that another module declares failed to lower natively (E5092), because a unit laid out its own records before those of the modules it imports; and on the Python side the import of the embedded record was dropped as unused, so the module raised `NameError: C type ... is not bound` as it loaded | [#9935](https://github.com/jaseci-labs/jac/pull/9935) | A first cut of the studio's canvas that imported raylib's `Texture2D` from `engine/render/quake.jac`. The canvas now declares the records it needs beside its own calls, as the renderer does, so that the interface toolkit builds without the engine |
 | `sum()` over `bytes` had no native lowering (E5092), and over a `bytearray` it sign-extended each byte | [#9928](https://github.com/jaseci-labs/jac/pull/9928) | A scratch probe of the RoQ decoder |
@@ -137,24 +137,24 @@ and exits with SIGABRT under `--memory nogc`.
 
 | Defect | Upstream PR | Repro or first failure |
 | --- | --- | --- |
-| `visit [list[i]]` inside a walker loop emitted malformed IR, then double-freed the coerced list | [#9318](https://github.com/jaseci-labs/jac/pull/9318) | `repros/native_visit_list.jac` (run in CI) |
+| `visit [list[i]]` inside a walker loop emitted malformed IR, then double-freed the coerced list | [#9318](https://github.com/jaseci-labs/jac/pull/9318) | `compiler_regressions_tests` (a walker visits a list's nodes) |
 | `bytearray.extend` rejected integer lists (E5092) | [#9325](https://github.com/jaseci-labs/jac/pull/9325) | Q3 loader palette setup |
 | A C function returning an integer was converted as a same-width imported C struct | [#9336](https://github.com/jaseci-labs/jac/pull/9336) | `int(GetMouseX())` beside raylib's `Color` |
 | Native code calling a C library segfaulted when restored from the cache in a later process | [#9342](https://github.com/jaseci-labs/jac/pull/9342) | Second `jac test` run exited 139 |
 | Parent-relative imported types failed to resolve; region TLS linkage regression | [#9344](https://github.com/jaseci-labs/jac/pull/9344) | Engine build after the walking work |
-| Cached consumers kept obsolete object layouts after an imported layout changed | [#9347](https://github.com/jaseci-labs/jac/pull/9347) | `repros/native_layout_cache.jac` |
-| `Path.read_bytes()`, file errors and mutable zlib buffers not native | [#9354](https://github.com/jaseci-labs/jac/pull/9354) | `repros/native_path_read_bytes.jac`, PNG checks |
+| Cached consumers kept obsolete object layouts after an imported layout changed | [#9347](https://github.com/jaseci-labs/jac/pull/9347) | `compiler_regressions_tests` (a cached reader is rebuilt) |
+| `Path.read_bytes()`, file errors and mutable zlib buffers not native | [#9354](https://github.com/jaseci-labs/jac/pull/9354) | `compiler_regressions_tests` (`Path.read_bytes`), PNG checks |
 | Numeric iterable `min`/`max` | [#9357](https://github.com/jaseci-labs/jac/pull/9357) | PNG decoder |
-| Reused extern declarations with conflicting address types (`read_bytes` + `os.listdir`) | [#9358](https://github.com/jaseci-labs/jac/pull/9358) | `repros/native_file_listdir.jac` |
-| `os.replace` compiled to nothing | [#9361](https://github.com/jaseci-labs/jac/pull/9361) | `repros/native_os_replace.jac` (atomic saves and settings) |
+| Reused extern declarations with conflicting address types (`read_bytes` + `os.listdir`) | [#9358](https://github.com/jaseci-labs/jac/pull/9358) | `compiler_regressions_tests` (a file read and its directory listed) |
+| `os.replace` compiled to nothing | [#9361](https://github.com/jaseci-labs/jac/pull/9361) | `compiler_regressions_tests` (`os.replace`; atomic saves and settings) |
 | Bundled native `math`/`cmath` | [#9378](https://github.com/jaseci-labs/jac/pull/9378) | Lighting bake |
-| `str.splitlines` added a trailing empty record and ignored `keepends` | [#9388](https://github.com/jaseci-labs/jac/pull/9388) | `repros/native_splitlines.jac` (settings reload) |
-| `os.path.expanduser` not native | [#9391](https://github.com/jaseci-labs/jac/pull/9391) | `repros/native_expanduser.jac` (Passion light cache) |
-| `set(bytes)` / `frozenset(bytes)` | [#9392](https://github.com/jaseci-labs/jac/pull/9392) | `repros/native_set_bytes.jac` |
-| Monotonic clocks used Linux's clock ID on macOS | [#9393](https://github.com/jaseci-labs/jac/pull/9393) | `repros/native_monotonic_clock.jac` |
-| Tuple exception handlers missed matching exceptions | [#9394](https://github.com/jaseci-labs/jac/pull/9394) | `repros/native_oserror_handler.jac` |
-| Cache metadata refresh kept obsolete native sections and dropped the foreign-library manifest | [#9406](https://github.com/jaseci-labs/jac/pull/9406) | `repros/native_cache_section_merge.jac`, `tests/signal_tests.jac` hang |
-| `list.index`/`count`/`remove` compared by address | [#9420](https://github.com/jaseci-labs/jac/pull/9420) | `scripts/infantry_render_smoke.jac` |
+| `str.splitlines` added a trailing empty record and ignored `keepends` | [#9388](https://github.com/jaseci-labs/jac/pull/9388) | `compiler_regressions_tests` (`splitlines`; settings reload) |
+| `os.path.expanduser` not native | [#9391](https://github.com/jaseci-labs/jac/pull/9391) | `compiler_regressions_tests` (`expanduser`; Passion light cache) |
+| `set(bytes)` / `frozenset(bytes)` | [#9392](https://github.com/jaseci-labs/jac/pull/9392) | `compiler_regressions_tests` (a set of bytes) |
+| Monotonic clocks used Linux's clock ID on macOS | [#9393](https://github.com/jaseci-labs/jac/pull/9393) | `compiler_regressions_tests` (monotonic clocks) |
+| Tuple exception handlers missed matching exceptions | [#9394](https://github.com/jaseci-labs/jac/pull/9394) | `compiler_regressions_tests` (a handler of several exceptions) |
+| Cache metadata refresh kept obsolete native sections and dropped the foreign-library manifest | [#9406](https://github.com/jaseci-labs/jac/pull/9406) | A cache section merge repro, the `tests/signal_tests.jac` hang |
+| `list.index`/`count`/`remove` compared by address | [#9420](https://github.com/jaseci-labs/jac/pull/9420) | The infantry render smoke of the time |
 | A boolean comprehension passed to `any`/`all` took pointer storage from its source and crashed | [#9441](https://github.com/jaseci-labs/jac/pull/9441) | Jump-routing tests |
 | User archetypes could shadow OSP kernel record names | [#9443](https://github.com/jaseci-labs/jac/pull/9443) | Passion generator (`obj Slot` in a walker) |
 | Dict reads of tuple values lost their layout | [#9445](https://github.com/jaseci-labs/jac/pull/9445) | `games/items.jac` powerup tables |
@@ -173,12 +173,12 @@ and exits with SIGABRT under `--memory nogc`.
 | `bytes(n)` / `bytearray` constructors not lowered | [#9492](https://github.com/jaseci-labs/jac/pull/9492) | `engine/render/portal.jac` |
 | A unit's layout dropped its own functions named after an imported C extern; cold builds demoted `Vec3.length` and about 190 callers | [#9495](https://github.com/jaseci-labs/jac/pull/9495) | Cold native build |
 | Cold builds dropped libm-named `math` functions from the native layout | [#9498](https://github.com/jaseci-labs/jac/pull/9498) | Any cold native build |
-| A `window=` field was taken for the browser global under `jac run` | [#9500](https://github.com/jaseci-labs/jac/pull/9500) | `games/passion/layout.jac` under `scripts/map_sweep.jac` |
+| A `window=` field was taken for the browser global under `jac run` | [#9500](https://github.com/jaseci-labs/jac/pull/9500) | `games/passion/layout.jac` under the map sweep (`tests/acceptance/map_sweep_tests.jac`) |
 | C pointers, C-layout structs and pinned buffers for C interop | [#9506](https://github.com/jaseci-labs/jac/pull/9506) | `engine/render/renderer.jac` batches |
 | OSP adjacency scanned the whole edge list per typed hop and unlink | [#9536](https://github.com/jaseci-labs/jac/pull/9536) | Q2 base1 frame 76-83 ms to 14 ms |
 | A demotion verdict outlived the fix to the module that caused it | [#9537](https://github.com/jaseci-labs/jac/pull/9537) | `games/weapons.jac` stayed on the Python fallback |
 | Sorting tuples, bytes and lists compared the wrong values | [#9561](https://github.com/jaseci-labs/jac/pull/9561) | Collision BVH build, effect depth order, nearest-light choice |
-| `isinstance` missed subclasses from modules the checker never imported | [#9562](https://github.com/jaseci-labs/jac/pull/9562) | Q3 bots' powerup shells; `repros/native_bot_powerup_shells.jac` |
+| `isinstance` missed subclasses from modules the checker never imported | [#9562](https://github.com/jaseci-labs/jac/pull/9562) | Q3 bots' powerup shells; `compiler_regressions_tests` (a subclass from a module the checker does not import) |
 | Exception frames armed with `setjmp`, a signal-mask syscall per walker spawn on macOS | [#9564](https://github.com/jaseci-labs/jac/pull/9564) | Profiles of walker spawns |
 | `list[tuple[T, ...]]` stored fixed-arity tuples it read back as sequences (crash or garbage) | [#9565](https://github.com/jaseci-labs/jac/pull/9565) | |
 | Optional objects stored into module globals were not retained, so reads saw freed memory | [#9566](https://github.com/jaseci-labs/jac/pull/9566) | Spurious "integer overflow" and division errors |
@@ -189,12 +189,12 @@ and exits with SIGABRT under `--memory nogc`.
 | Graph nodes and edges were immortal (never reclaimed) | [#9577](https://github.com/jaseci-labs/jac/pull/9577) | `tests/level_teardown_tests.jac`, level-change leak |
 | Python-side imports of native-only modules; tuples in variadic slots | [#9593](https://github.com/jaseci-labs/jac/pull/9593) | |
 | A C-anchored module lost its Python side under `jac run`'s server default (#9375 with #9593) | [#9633](https://github.com/jaseci-labs/jac/pull/9633) | Upstream main CI |
-| A suffix string view (`s[k:]`) escaped as an interior pointer into its source into lists, sets, dicts and tuples; with no refcount header below it, the cycle collector wrote into the source (a string literal: SIGBUS) | [#9634](https://github.com/jaseci-labs/jac/pull/9634) | The Q3 arena SIGBUS/SIGSEGV: the item pickup walker's `rule.kind[7:]`; `scripts/q3dm12_live_player_crash_repro.jac` |
+| A suffix string view (`s[k:]`) escaped as an interior pointer into its source into lists, sets, dicts and tuples; with no refcount header below it, the cycle collector wrote into the source (a string literal: SIGBUS) | [#9634](https://github.com/jaseci-labs/jac/pull/9634) | The Q3 arena SIGBUS/SIGSEGV: the item pickup walker's `rule.kind[7:]`; a headless q3dm12 arena soak |
 | Mach-O binaries dropped internal function names, so crash reports and `sample` profiles showed no frames | [#9635](https://github.com/jaseci-labs/jac/pull/9635) | Profiling model lighting |
-| The native cycle collector's cost followed the live graph, not the garbage: acyclic objects were buffered as roots and every collection retraced the live graph, making frames 5-10x slower than without it (base1 rendered in 8.1 ms against 0.8 ms under the `rc` profile; model lighting e1m1 2.56 to 0.45 ms, base1 9.96 to 0.87 ms with the fix) | [#9636](https://github.com/jaseci-labs/jac/pull/9636) | `scripts/profile_model_lighting.jac` |
+| The native cycle collector's cost followed the live graph, not the garbage: acyclic objects were buffered as roots and every collection retraced the live graph, making frames 5-10x slower than without it (base1 rendered in 8.1 ms against 0.8 ms under the `rc` profile; model lighting e1m1 2.56 to 0.45 ms, base1 9.96 to 0.87 ms with the fix) | [#9636](https://github.com/jaseci-labs/jac/pull/9636) | `tools/profile_model_lighting.jac` |
 | A native module's Python side did not bind the C declarations it names (`Matrix` imports failed) | [#9638](https://github.com/jaseci-labs/jac/pull/9638) (supersedes the closed #9627) | `tests/effect_quads_tests.jac` |
 | A cycle collection could start inside a destructor, while the dying container was still reachable, and trace elements already freed (heap corruption when a large list was dropped) | [#9639](https://github.com/jaseci-labs/jac/pull/9639) | The Q3 arena SIGBUS/SIGSEGV: closing the asset library (`self.archives = []`) |
-| Native `bytes.decode` ignored its encoding and `errors` arguments (`errors=` was rejected with E5092) and raised no `UnicodeDecodeError` | [#9640](https://github.com/jaseci-labs/jac/pull/9640) | `scripts/audit_campaigns.jac`, `scripts/shoot_door_smoke.jac`; repro `repros/native_decode_errors.jac` |
+| Native `bytes.decode` ignored its encoding and `errors` arguments (`errors=` was rejected with E5092) and raised no `UnicodeDecodeError` | [#9640](https://github.com/jaseci-labs/jac/pull/9640) | `tools/audit_campaigns.jac` and the shoot-door smoke of the time; `compiler_regressions_tests` (bytes decode by the error policy) |
 | The checker lost a narrowing inside a multi-part `assert` whose condition calls a method on the narrowed value (`assert x is not None; assert a and not x.method()` reported E1099) | [#9926](https://github.com/jaseci-labs/jac/pull/9926) | `tests/area_portal_tests.jac` |
 
 Three PRs closed unmerged: #9323 (an alternative stdlib approach, not needed),
@@ -202,10 +202,11 @@ Three PRs closed unmerged: #9323 (an alternative stdlib approach, not needed),
 `tests/monster_tactics_tests.jac` segfault on a cached build). That test is part
 of the suite CI runs; the segfault was not re-investigated for this record.
 
-## Repros kept in the tree
+## Regressions kept in the tree
 
-`repros/` and `scripts/repros/` hold the minimal programs above. CI builds and
-runs `repros/native_visit_list.jac`, `repros/native_quake_asset_ops.jac` and
-`scripts/repros/native_sorted_set.jac` natively on every push.
-`scripts/q3dm12_live_player_crash_repro.jac` is the headless arena soak for
-#9634 and #9639 (built natively, it should finish every map with exit 0).
+`tests/compiler_regressions_tests.jac` holds the minimal cases above, a test
+each, so `neojac test` and CI run them with the unit suites; the two that read
+Quake III's archive pass at once where it is not installed. Each was a program
+of its own under `repros/` until November 2026. One did not come across: the
+foreign call that returns a struct after a `bytes` argument (it needed a C
+library built by hand, which nothing in the tree built).

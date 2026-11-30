@@ -1592,8 +1592,9 @@ floor and a player start. `ed_open <file.map>` opens a map file as one.
   (`./qp +ed_exec batch.cfg`, ending in `quit`) opens, converts, checks,
   builds and saves with nothing shown: what it prints and the files it
   writes are the result, and screenshots are still taken. It needs a
-  desktop session for the graphics all the same. `jac run
-  scripts/validate_studio.jac --hidden` runs every session this way.
+  desktop session for the graphics all the same. `QP_ACCEPTANCE=1
+  QP_HEADLESS=1 neojac test tests/acceptance/studio_sessions_tests.jac`
+  runs every session this way.
 - **Round a brush** (`ed_tex wrap round`): from the tagged face the
   material goes round its own brush onto the brush's picked faces, each
   taking it from the face beside it that already has it, turned about the
@@ -2048,203 +2049,206 @@ editor/impl/                 the workbench's scenes and brushes
 - `tests/studio_shape_tests.jac`, `tests/studio_class_tests.jac`: each
   shape's size, volume and gaps; the class table read whole, fields by
   kind, classes by game, option bits.
-- `scripts/ui_gallery.jac`: every widget in one window without the engine,
+- `tools/ui_gallery.jac` (`neojac run tools -- ui`): every widget in one
+  window without the engine,
   with a scripted session saved to a screenshot.
-- `jac run scripts/validate_studio.jac`: drives the real studio in `qp` by
+- `QP_ACCEPTANCE=1 neojac test tests/acceptance/studio_sessions_tests.jac`:
+  drives the real studio in `qp` by
   scripted clicks, drags, typing and shortcuts, printing the document after
-  each step. `--only <session>` runs one session (`shell` is the first);
-  `--jobs <n>` runs them `n` at a time, each with settings and scenes of
+  each step. Each session is a test named for it: `-k <session>` runs one
+  session (`shell` is the first);
+  `-j <n>` runs them `n` at a time, each with settings and scenes of
   its own: the forty sessions in under two minutes with eight at a time.
   The suite was thinned to those forty, the ones that walk the main
   workflows end to end, so that a change can be checked quickly; what the
   forty-two sessions taken out covered keeps its unit tests above.
-  `scripts/studio/shell_session.cfg` edits e1m1's entities (15 steps, then a
+  `tests/acceptance/studio/shell_session.cfg` edits e1m1's entities (15 steps, then a
   second run confirms the saved entities load);
-  `scripts/studio/scene_session.cfg` builds a scene of brushes (20 steps: box,
+  `tests/acceptance/studio/scene_session.cfg` builds a scene of brushes (20 steps: box,
   pick, resize by a handle, drag, material, tie to a door, undo, redo, four
   views with a pick and a drag in the top view, duplicate, wedge, cylinder,
   clip, turn, save, play, return; then a second run reopens the saved map).
-  `scripts/studio/tools_session.cfg` works on faces and shapes (19 steps: pick
+  `tests/acceptance/studio/tools_session.cfg` works on faces and shapes (19 steps: pick
   a face, give it a texture from the Materials tab's pictures, fit, nudge and
   turn it from the inspector, add a second face, hollow the brush, drag an
   edge and a corner in the front view, select by a rectangle in the top view,
   carve, tip, find a broken target with the check and pick it from the list,
-  save, play, return; then reopen). `scripts/studio/logic_session.cfg` wires
+  save, play, return; then reopen). `tests/acceptance/studio/logic_session.cfg` wires
   and reuses (14 steps: link a button to a relay and the relay to a door by
   dragging between their boxes in the logic graph, pick from the graph, copy
   and paste the door, save it as a prefab from the Library tab, add a copy by
   a click, place and move a linked one, group two boxes, save, play, return;
-  then reopen). `scripts/studio/build_session.cfg` builds and sets up (16
+  then reopen). `tests/acceptance/studio/build_session.cfg` builds and sets up (16
   steps: stairs, an arch and a cone, a light that lights the level, flat and
   lit again, a door made from the Classes tab, two options ticked, a sound
   chosen from its list, an angle typed and turned by its button, a button's
   target followed to the door, save, play, return).
-  `scripts/studio/assets_session.cfg` (6 steps: a Quake II texture shown in
+  `tests/acceptance/studio/assets_session.cfg` (6 steps: a Quake II texture shown in
   the explorer, given to a brush and extracted by its buttons, a config and a
   sound shown, the scene packed with its texture as a PK3 and a folder as a
-  PAK; the validator opens both archives itself).
-  `scripts/studio/handy_session.cfg` (12 steps: the grid by command and by its
+  PAK; the test opens both archives itself).
+  `tests/acceptance/studio/handy_session.cfg` (12 steps: the grid by command and by its
   keys, a brush lifted and dropped back with End, a view remembered and
   returned to, hiding with H and Shift+H and everything else with a command,
   two edits undone from the history list, a command typed into the palette and
   another found by a few letters, an autosave, a selection by field).
-  `scripts/studio/terrain_session.cfg` (7 steps: a terrain made, raised by a
+  `tests/acceptance/studio/terrain_session.cfg` (7 steps: a terrain made, raised by a
   command, raised further by dragging the brush over it, lowered with Shift,
   flattened, given back heights written to an image, saved, played).
-  `scripts/studio/patch_session.cfg` (7 steps: an arch made, a control point
+  `tests/acceptance/studio/patch_session.cfg` (7 steps: an arch made, a control point
   lifted by command, another dragged in the front view, the patch moved, a
-  cylinder and a cone, saved, played). `scripts/studio/draw_session.cfg` (4
+  cylinder and a cone, saved, played). `tests/acceptance/studio/draw_session.cfg` (4
   steps: a box drawn by a drag in the top view, cut in two by a line drawn
   through it, trimmed by another with Shift; then the studio opened again to
-  find its settings kept). `scripts/studio/transform_session.cfg` (12 steps: a
+  find its settings kept). `tests/acceptance/studio/transform_session.cfg` (12 steps: a
   box turned a quarter by the knob on its ring, turned to a 45 degree snap,
   doubled by a size handle about its middle and again about a pivot at its
   corner, inflated, and grouped with a pivot of its own that goes where the
-  group goes). `scripts/studio/select_session.cfg` (12 steps: two boxes
+  group goes). `tests/acceptance/studio/select_session.cfg` (12 steps: two boxes
   stacked over the floor clicked through from the top view, one after another
   and round again; a brush by number; its owner and the owner's brushes; two
   sets kept, one picked again; a box and the player start swapped; a tour of
   the two; then the saved map opened again to find its sets).
-  `scripts/studio/faces_session.cfg` (10 steps: a box's top picked in the top
+  `tests/acceptance/studio/faces_session.cfg` (10 steps: a box's top picked in the top
   view; walls, a cone and a pushed-out brush stood on it; detail and a surface
   flag, found again in the saved map; a box drawn inside the first made a
   digger, so the level is built from six brushes while the document holds
   four, then filled in and dug again by undo).
-  `scripts/studio/float_session.cfg` (11 steps: a floating 3D window opened,
+  `tests/acceptance/studio/float_session.cfg` (11 steps: a floating 3D window opened,
   put somewhere and given a camera; dragged by its bar and sized by its
   corner; the wheel moving its camera and not the first view's; a click in it
   picking the box it looks at; Escape letting go of the selection; a second in
   outlines over it, closed by its cross; one sent off the edge kept within the
-  views; all closed). `scripts/studio/views_session.cfg` (11 steps: two, three
+  views; all closed). `tests/acceptance/studio/views_session.cfg` (11 steps: two, three
   and four views and the column of axis views; the ruler on a drawn box; zoom
   by command and by key; names; two views remembered, one gone back to, one
   forgotten; a picture laid behind the plan; the camera swung a quarter round
   the box and taken under its top; then the studio opened again to find the
-  layout, the ruler and the names kept). `scripts/studio/play_session.cfg` (11
+  layout, the ruler and the names kept). `tests/acceptance/studio/play_session.cfg` (11
   steps: a lit scene built coarsely, finely and without light; played from
   high over the floor and held still, the player hanging there until thirty
   ticks let it fall half a second, then hanging again, then let run; the
   selected box played alone, as a level of one brush).
-  `scripts/studio/entities_session.cfg` (10 steps: a door, its button, a
+  `tests/acceptance/studio/entities_session.cfg` (10 steps: a door, its button, a
   monster and a pickup; the level as easy and as deathmatch spawn it; an
   option ticked by command; a value replaced on every entity; the audit's
   finding; the door and button pasted with names of their own; then the scene
   played and held still, the door shut until `ed_fire` names it and twenty
-  ticks pass). `scripts/studio/docs_session.cfg` (10 steps: two scenes made
+  ticks pass). `tests/acceptance/studio/docs_session.cfg` (10 steps: two scenes made
   beside the shipped level, listed, switched between with the camera kept,
   saved together; one closed and opened again from the recent files; the
   console's last lines; a right click on a drawn box and Duplicate from its
   menu; the box's faces stepped through; the scene saved without comments and
-  in whole numbers). `scripts/studio/dups_session.cfg` (11 steps: a post
+  in whole numbers). `tests/acceptance/studio/dups_session.cfg` (11 steps: a post
   copied in a row, grown and mirrored on two axes into seventeen built
   brushes; hidden and shown; an image at each of two named entities, then at
   three path corners, then made real; a door with two images played as three
   doors, the second opened by firing `door2`).
-  `scripts/studio/wrap_session.cfg` (6 steps: a box's top given a material,
+  `tests/acceptance/studio/wrap_session.cfg` (6 steps: a box's top given a material,
   slid and tagged; the face beside it takes that material round the edge, the
   next takes it as it lies; fitted in whole repeats; Alt and a drag in the
   plan paints the box's top and the floor; the floor's top put in the tagged
-  plane, so the floor rises to it). `scripts/studio/settings_session.cfg` (5
+  plane, so the floor rises to it). `tests/acceptance/studio/settings_session.cfg` (5
   steps: K bound to add a column and Shift+K a cap, pressed, listed, one
   unbound; the settings list and its line that hides the grid; flat tones and
   back; the developer's readout; then the studio opened again to find the key
-  and settings kept). `scripts/studio/layouts_session.cfg` (9 steps, run twice
+  and settings kept). `tests/acceptance/studio/layouts_session.cfg` (9 steps, run twice
   over one settings folder: four views split by numbers, then by dragging the
   bar between the columns and the bar between the rows; the side panels
   swapped; that layout and a plain one kept by name, listed, the first brought
   back whole, the second dropped; the second run opens as the first was left).
-  `scripts/studio/uses_session.cfg` (8 steps: three materials and two models
+  `tests/acceptance/studio/uses_session.cfg` (8 steps: three materials and two models
   listed, one of each missing; what uses a material, a model and a name
   nothing uses; a drag onto no project, which writes nothing; a project made,
   a file of Quake's dragged onto it and then a folder of 57, each found on
   disk whole; and the copy shown in the explorer from the project's own
-  files). `scripts/studio/needs_session.cfg` (7 steps: e1m1 checked, lacking
+  files). `tests/acceptance/studio/needs_session.cfg` (7 steps: e1m1 checked, lacking
   no class and no file; a railgun added to it; a sound Quake's archives do not
   hold, then one they do; in a scene of the studio's own a `misc_model` with a
   model Quake III's archives do not hold, then one they do; and a misspelt
-  class). `scripts/studio/treedrop_session.cfg` (11 steps: a box's row dragged
+  class). `tests/acceptance/studio/treedrop_session.cfg` (11 steps: a box's row dragged
   onto the row of a box a wall holds, back onto the brushes' heading, onto the
   wall's class heading, undone, and onto the wall's own row; the player's
   start put on the wall, which changes nothing, and carried into the view onto
   the floor; in the Library tab one favourite dragged before another, one into
-  the trash, and one into the view). `scripts/studio/q3map_session.cfg` (4
+  the trash, and one into the view). `tests/acceptance/studio/q3map_session.cfg` (4
   steps: a box in a Quake III texture with its top slid, stretched and turned,
   and a curved sheet, written in Quake III's form, Valve's and the classic
   one; the first two agreeing texel for texel on the turned face when worked
   out by hand; the Quake III map opened again with the texture found, the
   material where it lay and the sheet a patch still).
-  `scripts/studio/stuck_session.cfg` (9 steps: a button, a relay and a door
+  `tests/acceptance/studio/stuck_session.cfg` (9 steps: a button, a relay and a door
   with nothing stuck; the door a softlock once the button is gone; a counter
   of three that two soldiers' deaths cannot make up, and a trigger that does;
   a lock without its key, and with it; a brush's sides made a ladder and slick
   by Quake II's names, a name of Quake III's refused and then taken as Quake
   III's, and the same numbers read as Quake III has them).
-  `scripts/studio/nav_session.cfg` (5 steps: nothing baked for a shipped
+  `tests/acceptance/studio/nav_session.cfg` (5 steps: nothing baked for a shipped
   level; a floor with a tall box and a low one baked into 256 places to stand;
   ways across the floor, none up the tall box, a drop from it, a jump onto the
   low one, none off the level; of two things added the one on the tall box
   named as out of reach; a coarser bake; forgotten).
-  `scripts/studio/bake_session.cfg` (5 steps: a hall with a wall across its
+  `tests/acceptance/studio/bake_session.cfg` (5 steps: a hall with a wall across its
   middle opened from a map, cut into thirty cells of which some are out of
   sight of others; played from one side of the wall, 32 faces are drawn; built
   as one again and played from the same place, 42).
-  `scripts/studio/steps_session.cfg` (15 steps: the hall's cells shown from
+  `tests/acceptance/studio/steps_session.cfg` (15 steps: the hall's cells shown from
   its west room, its east and where the player start stands; a wall moved and
   the move undone, and a game played and stopped, each given the bake kept
   from before; two recipes kept, listed, run and one forgotten; a stand-in
   compiler run over the map, stopping with its own code, and its three
   complaints, by entity, by brush and by line, each gone to).
-  `scripts/studio/project_session.cfg` (10 steps: a project made, two scenes
+  `tests/acceptance/studio/project_session.cfg` (10 steps: a project made, two scenes
   saved into it, its start, build, bake, material and a recipe set, and its
   manifest read back word for word; an add-on's two classes loaded, an entity
   of one made with its fields and flag in the inspector, the add-on read again
   and dropped; the project asked for from the Window menu; closed, and an
   older project opened with its scene and its own add-on, its manifest
   untouched; a game's material and build kept in the settings and the next
-  scene floored with it). `scripts/studio/live_session.cfg` (8 steps: a door,
+  scene floored with it). `tests/acceptance/studio/live_session.cfg` (8 steps: a door,
   a relay that opens it and a relay that fires that one; the game played,
   nothing yet fired; the first relay set off by hand, all three counted and
   the game held because the middle one holds it; the player's health and place
   and the middle relay changed while held; fired again, the firing stopping at
   the relay switched off; the counts still there after the game, and on the
-  logic graph). `scripts/studio/model_session.cfg` (13 steps: an eight-sided
+  logic graph). `tests/acceptance/studio/model_session.cfg` (13 steps: an eight-sided
   cylinder made, closed and holding what one would; its top's triangles picked
   and pushed out; a second frame with the model higher in it; every triangle
   cut in four, turned round and that undone; a ball added as a second part;
   the panel's Cut in 4 and Undo buttons clicked; saved as MD3 and OBJ; closed,
   and opened again from the MD3 with both parts and frames).
-  `scripts/studio/rig_session.cfg` (10 steps: a cylinder looked down on; a
+  `tests/acceptance/studio/rig_session.cfg` (10 steps: a cylinder looked down on; a
   click picking a triangle of its top and a click with Shift another; a click
   picking the point on its axis, dragged with Ctrl as one step and that
   undone; two tags, one moved at every frame and one at a copied frame only;
   the copied frame moved to the front; a tag dropped; two skins named and one
   dropped; saved as an MD3 with its frames, tag and skin).
-  `scripts/studio/drop_session.cfg` (4 steps: the project's image dragged from
+  `tests/acceptance/studio/drop_session.cfg` (4 steps: the project's image dragged from
   the Materials tab onto one face of a box; a light dragged from the Classes
   tab onto the floor; a prefab dragged from the Library tab onto the top of
-  the box). `scripts/studio/links_session.cfg` (9 steps: two boxes drawn side
+  the box). `tests/acceptance/studio/links_session.cfg` (9 steps: two boxes drawn side
   by side, their four shared planes linked; the top of one pushed and the
   other's rising with it, undone together; the links taken away; a cutter
   drawn across a box and carved with links, the two pieces tied on four planes
   and the map saying so; two walls through one corner cut to a seam; a top
   corner of a box merged onto the one beneath it).
-  `scripts/studio/shader_session.cfg` (7 steps: a shader made in a new script;
+  `tests/acceptance/studio/shader_session.cfg` (7 steps: a shader made in a new script;
   three lines of its own and a stage's `tcMod`s set, a stage added and moved
   to the front; two mistakes made and listed by the check, then mended; the
   script saved, a second shader added, and the file opened again as two; a
   script broken by hand, its five faults said by line).
-  `scripts/studio/bones_session.cfg` (12 steps: two bones up a column, the
+  `tests/acceptance/studio/bones_session.cfg` (12 steps: two bones up a column, the
   second carrying on from the first; every point given to the nearer; two
   points shared half and half, let go and taken whole; the forearm turned
   thirty degrees and that undone; its end dragged a quarter round its joint;
   three frames with the one between two poses set half way; the model saved,
   closed and opened with its bones; a bone dropped).
-  `scripts/studio/skin_session.cfg` (7 steps: a cylinder laid flat into the
+  `tests/acceptance/studio/skin_session.cfg` (7 steps: a cylinder laid flat into the
   left half of its skin, stretched to half, moved, turned a quarter and
   flipped, the flip undone; a picture made and dabbed on the skin; a click on
   the model painting where it lands on the skin; the picture shown under the
   model with the triangles over it, and saved as a TGA with the two dabs in
-  it). `scripts/studio/convert_session.cfg` turns Quake II's base1 (1,750
+  it). `tests/acceptance/studio/convert_session.cfg` turns Quake II's base1 (1,750
   brushes) and Quake III's q3dm1 (987) into scenes, saves them as maps and
   reopens them, and turns a generated expedition (seed 42: 1,919 brushes)
   into a scene too.

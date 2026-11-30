@@ -181,13 +181,6 @@ Details that follow the originals:
   flashes), `tests/infantry_melee_tests.jac`,
   `tests/enemy_pain_tests.jac`, `tests/dodge_tests.jac`, `tests/turret_tests.jac`,
   `tests/monster_skin_tests.jac` (bloodied skin below half health).
-- Native: `scripts/roster_smoke.jac` checks every Q1/Q2 class's frames, sounds
-  and missiles against the archives; `scripts/q2_attack_smoke.jac`,
-  `scripts/turret_smoke.jac`, and the render captures
-  `scripts/chick_render_smoke.jac`, `scripts/berserker_render_smoke.jac`,
-  `scripts/gladiator_render_smoke.jac`, `scripts/infantry_render_smoke.jac`,
-  `scripts/pain_render_smoke.jac` (an infantry mid-pain, then an infantry
-  and a head-shot soldier mid-death and at rest, each restored from a save).
 
 ## Limitations
 

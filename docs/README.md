@@ -47,7 +47,7 @@ covers building, running and the architecture.
 - [menu-console-status.md](menu-console-status.md): the menu, console, cvars, bindings and configuration files
 
 ## Tooling and performance
-- [validation-tooling-status.md](validation-tooling-status.md): tests, validators, the map sweep and walkthroughs
+- [validation-tooling-status.md](validation-tooling-status.md): unit tests, acceptance runs over the installed games, and the tools
 - [performance-status.md](performance-status.md): profiling harnesses and dated measurements
 
 ## Studio

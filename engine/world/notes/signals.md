@@ -9,7 +9,7 @@ killtarget: firing the source removes each killed recipient (SUB_UseTargets).
 ## HasChainNote
 
 Load-time diagnostics: an entity a chain skips or a mover left static, and
-why. scripts/chain_audit.jac reports them per map.
+why. tools/chain_audit.jac reports them per map.
 
 ## KEY_NAMES
 

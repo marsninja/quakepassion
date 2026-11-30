@@ -68,11 +68,6 @@ Pushes:
   `tests/speaker_tests.jac` (teleporter hums), `tests/map_mechanics_tests.jac`
   (named Q1 teleporters), `tests/campaign_flow_tests.jac` (gated monster
   teleports, pushes on monsters).
-- `scripts/validate_traversal.jac` (`QP_GAME=q1|q2|q3`): every traversal
-  contact on the sampled maps, safe destinations and launch velocities.
-  `scripts/traversal_smoke.jac` teleports and launches through the app loop
-  (e1m2, jail1, q3dm6, q3dm7, base3). `scripts/campaign_flow_smoke.jac` checks
-  the e1m3 closet teleport-ins.
 
 ## Limitations
 

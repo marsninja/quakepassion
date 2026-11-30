@@ -40,19 +40,16 @@ jobs:
       - name: Build raylib with JPG and TGA support
         run: bash scripts/stage_raylib.sh
 
-      # Every program of the project, the validation scripts among them, and
-      # the rules the project keeps.
+      # Every program of the project, its tools and tests among them, and the
+      # rules the project keeps.
       - name: Check the project
         run: neojac check
 
       - name: Build the game
         run: neojac build qp -o qp
 
-      - name: Run the compiler regressions
-        run: |
-          neojac run native_visit_list
-          neojac run native_quake_asset_ops
-          neojac run native_sorted_set
-
+      # The unit suites and the compiler regressions; the acceptance runs
+      # (tests/acceptance) need the games' files and pass at once without
+      # QP_ACCEPTANCE.
       - name: Run the tests
         run: neojac test

@@ -66,8 +66,6 @@ Status-bar icons are covered in [presentation-status.md](presentation-status.md)
   flight, invisibility, snapshots, respawn rules, spin and bob, pickup sounds.
 - `tests/item_drop_tests.jac`: powerup shaders on bodies and weapons, drops on
   death.
-- Native: `scripts/powerups_smoke.jac` spawns, renders, collects and applies
-  original-map powerups.
 
 References: [Q1 items.qc](https://github.com/id-Software/Quake/blob/master/QW/progs/items.qc),
 [Q2 g_items.c](https://github.com/id-Software/Quake-2/blob/master/game/g_items.c),
