@@ -1,15 +1,15 @@
 import struct;
 
-import from vendor.raylib {
-    def rlGetTextureIdDefault -> u32;
-    def rlDrawRenderBatchActive -> None;
-    def BeginBlendMode(mode: i32) -> None;
-    def EndBlendMode -> None;
-    def rlSetBlendFactors(src: i32, dst: i32, equation: i32) -> None;
-    def rlDisableDepthMask -> None;
-    def rlEnableDepthMask -> None;
-    def rlDisableBackfaceCulling -> None;
-    def rlEnableBackfaceCulling -> None;
+import from raylib {
+    BeginBlendMode,
+    EndBlendMode,
+    rlDisableBackfaceCulling,
+    rlDisableDepthMask,
+    rlDrawRenderBatchActive,
+    rlEnableBackfaceCulling,
+    rlEnableDepthMask,
+    rlGetTextureIdDefault,
+    rlSetBlendFactors,
 }
 
 glob POLYGON_STRIDE: int = 24;

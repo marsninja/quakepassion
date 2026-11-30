@@ -1,22 +1,15 @@
-import from vendor.raylib {
-    obj RawAudioStream {
-        has buffer: ptr,
-            processor: ptr,
-            sampleRate: u32,
-            sampleSize: u32,
-            channels: u32;
-    }
-
-    def LoadAudioStream(sampleRate: u32, sampleSize: u32, channels: u32) -> RawAudioStream;
-    def IsAudioStreamValid(stream: RawAudioStream) -> bool;
-    def UnloadAudioStream(stream: RawAudioStream) -> None;
-    def UpdateAudioStream(stream: RawAudioStream, data: bytes, frameCount: i32) -> None;
-    def IsAudioStreamProcessed(stream: RawAudioStream) -> bool;
-    def PlayAudioStream(stream: RawAudioStream) -> None;
-    def IsAudioStreamPlaying(stream: RawAudioStream) -> bool;
-    def StopAudioStream(stream: RawAudioStream) -> None;
-    def SetAudioStreamVolume(stream: RawAudioStream, volume: f32) -> None;
-    def SetAudioStreamBufferSizeDefault(size: i32) -> None;
+import from raylib {
+    IsAudioStreamPlaying,
+    IsAudioStreamProcessed,
+    IsAudioStreamValid,
+    LoadAudioStream,
+    PlayAudioStream,
+    AudioStream as RawAudioStream,
+    SetAudioStreamBufferSizeDefault,
+    SetAudioStreamVolume,
+    StopAudioStream,
+    UnloadAudioStream,
+    UpdateAudioStream,
 }
 
 obj RawStream {

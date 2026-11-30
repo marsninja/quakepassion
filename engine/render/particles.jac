@@ -1,16 +1,16 @@
 import struct;
 
-import from vendor.raylib {
-    def rlLoadTexture(data: bytes, width: i32, height: i32, format: i32, mipmapCount: i32) -> u32;
-    def rlUnloadTexture(id: u32) -> None;
-    def rlTextureParameters(id: u32, param: i32, value: i32) -> None;
-    def rlDrawRenderBatchActive -> None;
-    def BeginBlendMode(mode: i32) -> None;
-    def EndBlendMode -> None;
-    def rlDisableDepthMask -> None;
-    def rlEnableDepthMask -> None;
-    def rlDisableBackfaceCulling -> None;
-    def rlEnableBackfaceCulling -> None;
+import from raylib {
+    BeginBlendMode,
+    EndBlendMode,
+    rlDisableBackfaceCulling,
+    rlDisableDepthMask,
+    rlDrawRenderBatchActive,
+    rlEnableBackfaceCulling,
+    rlEnableDepthMask,
+    rlLoadTexture,
+    rlTextureParameters,
+    rlUnloadTexture,
 }
 
 glob PARTICLE_STRIDE: int = 64;

@@ -1,10 +1,6 @@
 import math;
 
-import from vendor.raylib {
-    def BeginBlendMode(mode: i32) -> None;
-    def EndBlendMode -> None;
-    def rlSetBlendFactors(src: i32, dst: i32, equation: i32) -> None;
-}
+import from raylib { BeginBlendMode, EndBlendMode, rlSetBlendFactors }
 
 glob PROP_MAP: list[list[int]] = [
     [0, 0, 8],

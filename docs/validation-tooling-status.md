@@ -7,7 +7,7 @@ What makes or measures something is a command of one program, `tools`. The
 original game files are never in the repository; what reads them takes them
 from `~/quake-assets/{id1,baseq2,baseq3}` (`QP_ASSETS` names another place).
 
-Setup (raylib with JPG/TGA, `scripts/stage_raylib.sh`) is in the
+Setup is in the
 [README](../README.md).
 
 ## Unit tests

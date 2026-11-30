@@ -2,11 +2,7 @@ import os;
 import time;
 import from zipfile { ZipFile }
 
-import from vendor.raylib {
-    def DrawRectangle(x: i32, y: i32, width: i32, height: i32, color: Color) -> None;
-    def DrawText(text: str, x: i32, y: i32, size: i32, color: Color) -> None;
-    def GetMouseWheelMove -> f32;
-}
+import from raylib { DrawRectangle, DrawText, GetMouseWheelMove }
 
 glob SETTING_PITCH: int = 24;
 def game_directory(game: str) -> str;

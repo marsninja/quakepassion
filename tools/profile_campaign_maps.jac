@@ -1,8 +1,6 @@
 import os;
 
-import from vendor.raylib {
-    def GetTime -> f64;
-}
+import from raylib { GetTime }
 
 glob PROFILE_DEFAULT_MAPS: str = "q1:e4m7,q1:e1m3,q1:e2m6,q2:bunk1,q2:train,q2:ware1,q2:ware2,q2:jail4,q2:boss1,q2:base1";
 

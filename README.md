@@ -67,36 +67,31 @@ to it.
 ### raylib and the build
 
 ```bash
-./scripts/stage_raylib.sh                      # builds raylib 6.0 for the engine into vendor/
-neojac build qp -o qp                          # the game: qp/qp, with the raylib it loads beside it
-./qp/qp
+neojac build qp                                # the game: dist/qp-<platform>, one program
+./dist/qp-*
 ```
 
-raylib's prebuilt libraries lack the JPG and TGA decoders the Q2/Q3 assets need,
-and rlgl has no call for the depth comparison Quake III shader stages set nor
-one to read the depth buffer its light flares are tested against, so the
-script builds pinned sources with the decoders on and those two calls added
-(`qpDepthFunc`, `qpReadDepth`); it needs a C compiler and `make` (Linux also needs the
-X11/OpenGL development packages). Run it again after pulling a change to it:
-a binary built against a newer script does not start with an older library.
+raylib is neojac's own (`import from raylib { ... }`, `neojac docs raylib`): its headers
+give the engine its declarations, and it is linked into the program, so there is nothing
+to stage and no library beside the executable. It has the JPG and TGA decoders the Q2/Q3
+assets need. rlgl has no call for the depth comparison Quake III shader stages set, nor
+one to read the depth buffer its light flares are tested against: those two are the
+engine's own C (`engine/render/glstate/`: `qpDepthFunc`, `qpReadDepth`), compiled with it.
 Development and graphical validation happen on macOS; CI builds and tests on Linux.
 
 ### Windows
 
 A Windows build is cross-compiled from Linux or macOS; the compiler writes the
-executable itself, so there is no Windows toolchain to install.
+executable itself, with raylib inside it, so there is no Windows toolchain to
+install and no DLL to ship.
 
 ```bash
-./scripts/build_windows.sh                     # dist/windows: qp.exe, raylib.dll, z.dll
+neojac build qp --target windows-x86_64        # dist/qp-windows-x86_64.exe
 ```
 
-Copy `dist/windows` to the Windows machine and run `qp.exe` there. It looks for
-the assets under `%USERPROFILE%\quake-assets`, laid out as above, and keeps its
-settings and saves in `%USERPROFILE%`. The script needs
-[zig](https://ziglang.org/download/) as its C cross-compiler for the two DLLs
-(`scripts/stage_windows_libs.sh`): raylib as above, built without gamepad
-support (see the script), and zlib, which other platforms link into the
-executable.
+Copy it to the Windows machine and run it there. It looks for the assets under
+`%USERPROFILE%\quake-assets`, laid out as above, and keeps its settings and saves
+in `%USERPROFILE%`.
 
 Under WSL, build in Linux and run the Windows executable: a Linux `qp` shown
 through WSLg cannot capture the mouse, and draws with a software renderer.
@@ -107,7 +102,6 @@ The app `web` is the same game as a WebAssembly module in a page: the engine
 and raylib compiled for `wasm32-wasi`, drawn on a canvas through WebGL 2.
 
 ```bash
-./scripts/stage_raylib_web.sh                  # builds raylib 6.0 for a page into vendor/libraylib.a
 neojac dev web                                 # builds the app, serves it and prints its address
 ```
 
@@ -117,12 +111,12 @@ fetches them before the game starts. Click the canvas to capture the mouse and
 to let the page sound: a browser allows neither before its user has touched
 the page.
 
-What is the page's is in three places: `web/raylib/` (raylib's platform and
-audio device for a page that hosts it), `site/host.js` (the page's side of
-them: WebGL 2 for OpenGL ES 3.0, input, the audio output, the files) and
-`webmain.jac` (`boot` and `frame`, which the page calls: a page draws when a
-frame returns to it, so the page runs the loop that `main.jac` runs on a
-desktop).
+What is the page's is neojac's: raylib's platform for a page, and the canvas
+host that answers it (WebGL 2 for OpenGL ES 3.0, input, the audio output). The
+project's own part is `site/host.js`, which fetches the game's files and gives
+them to the game with the canvas, and `webmain.jac` (`play`, which the page
+calls: the loop it runs is the one `main.jac` runs on a desktop, suspended at
+each frame's end until the page's next).
 
 The page plays Quake. Quake II and Quake III read compressed archives and need
 zlib built for WebAssembly, which is not staged yet; light flares never show,

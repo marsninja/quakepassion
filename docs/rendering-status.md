@@ -38,9 +38,9 @@ and builds the level graph.
   `env/<sky><side>.tga`, turned by the worldspawn's `skyrotate` and `skyaxis`.
   Brush models whose head is a leaf (negative index) load.
 - **Quake III (BSP46, `engine/formats/q3/bsp.jac`).** JPG and TGA images
-  decoded by raylib (built with both decoders by `scripts/stage_raylib.sh`;
-  the prebuilt raylib has neither, nor the `qpDepthFunc` and `qpReadDepth`
-  calls the script adds); 128×128 RGB lightmaps with the overbright
+  decoded by raylib (neojac's, which has both decoders;
+  `qpDepthFunc` and `qpReadDepth` are the engine's own C,
+  `engine/render/glstate/`); 128×128 RGB lightmaps with the overbright
   shift; planar surfaces, triangle soups and quadratic patches; the light grid for
   models; cluster PVS; fog volumes; flare surfaces (`MST_FLARE`: a point, a
   colour and a normal, no geometry).
@@ -162,8 +162,8 @@ and builds the level graph.
   (`ParseStage`); `depthFunc equal` draws only where the depth buffer already
   holds the surface, so a grate's lightmap stage lights the bars its
   alpha-tested stage drew and leaves the holes alone. rlgl has no call for the
-  depth comparison: `scripts/stage_raylib.sh` adds one (`qpDepthFunc`) to the
-  raylib it builds.
+  depth comparison: the engine's own C adds one (`qpDepthFunc`,
+  `engine/render/glstate/`).
 - **Q3 fog pass** (`RB_FogPass`) and **cloud layers** (the sky dome is a vertex
   chunk; the stage shader applies the layer's tcMods). Two-sided fog surfaces
   seen from inside fade with distance as `RB_FogPass` does.
@@ -248,8 +248,8 @@ and builds the level graph.
   - The walker sees the view through a `FlareLens`. The renderer's
     (`ViewLens`) places a point with rlgl's matrices, as
     `R_TransformModelToClip` does, and reads the depth buffer back one pixel
-    a flare with `qpReadDepth`, a call `scripts/stage_raylib.sh` adds to the
-    raylib it builds (rlgl reads back colour only). The read waits for the
+    a flare with `qpReadDepth`, a call of the engine's own C
+    (`engine/render/glstate/`; rlgl reads back colour only). The read waits for the
     GPU to finish the frame so far, as the original's does; with flares off
     nothing is read. Measured 2026-10-10 (Apple M5 Max, a 2560×1440
     framebuffer): one read costs 0.17 ms in a loop;

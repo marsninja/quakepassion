@@ -1,55 +1,30 @@
-import from vendor.raylib {
-    obj Wave {
-        has frameCount: u32,
-            sampleRate: u32,
-            sampleSize: u32,
-            channels: u32,
-            data: ptr;
-    }
-
-    obj AudioStream {
-        has buffer: ptr,
-            processor: ptr,
-            sampleRate: u32,
-            sampleSize: u32,
-            channels: u32;
-    }
-
-    obj Sound {
-        has stream: AudioStream,
-            frameCount: u32;
-    }
-
-    obj Music {
-        has stream: AudioStream,
-            frameCount: u32,
-            looping: bool,
-            ctxType: i32,
-            ctxData: ptr;
-    }
-
-    def LoadMusicStreamFromMemory(fileType: str, data: bytes, dataSize: i32) -> Music;
-    def IsMusicValid(music: Music) -> bool;
-    def UnloadMusicStream(music: Music) -> None;
-    def PlayMusicStream(music: Music) -> None;
-    def IsMusicStreamPlaying(music: Music) -> bool;
-    def UpdateMusicStream(music: Music) -> None;
-    def StopMusicStream(music: Music) -> None;
-    def PauseMusicStream(music: Music) -> None;
-    def ResumeMusicStream(music: Music) -> None;
-    def SetMusicVolume(music: Music, volume: f32) -> None;
-    def SetMusicPan(music: Music, pan: f32) -> None;
-    def InitAudioDevice -> None;
-    def IsAudioDeviceReady -> bool;
-    def CloseAudioDevice -> None;
-    def LoadWaveFromMemory(fileType: str, fileData: bytes, dataSize: i32) -> Wave;
-    def LoadSoundFromWave(wave: Wave) -> Sound;
-    def UnloadWave(wave: Wave) -> None;
-    def UnloadSound(sound: Sound) -> None;
-    def PlaySound(sound: Sound) -> None;
-    def SetSoundVolume(sound: Sound, volume: f32) -> None;
-    def SetSoundPan(sound: Sound, pan: f32) -> None;
-    def SetSoundPitch(sound: Sound, pitch: f32) -> None;
+import from raylib {
+    AudioStream,
+    CloseAudioDevice,
+    InitAudioDevice,
+    IsAudioDeviceReady,
+    IsMusicStreamPlaying,
+    IsMusicValid,
+    LoadMusicStreamFromMemory,
+    LoadSoundFromWave,
+    LoadWaveFromMemory,
+    Music,
+    PauseMusicStream,
+    PlayMusicStream,
+    PlaySound,
+    ResumeMusicStream,
+    SetMusicPan,
+    SetMusicVolume,
+    SetSoundPan,
+    SetSoundPitch,
+    SetSoundVolume,
+    Sound,
+    StopMusicStream,
+    UnloadMusicStream,
+    UnloadSound,
+    UnloadWave,
+    UpdateMusicStream,
+    Wave,
 }
 
 glob Q2_DEFAULT_VOLUME: float = 0.7,

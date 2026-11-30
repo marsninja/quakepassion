@@ -11,7 +11,7 @@ into chunks of that size.
 Every raylib call stays behind the render layer; this module is the shared
 foundation the world, model and effect renderers build on.
 
-Added to the staged raylib build (scripts/stage_raylib.sh): glDepthFunc,
+The engine's own C beside raylib (engine/render/glstate/): glDepthFunc,
 and glReadPixels of one depth value at a point of the viewport.
 
 ## GL_FLOAT

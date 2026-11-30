@@ -1,116 +1,69 @@
 import os;
 
-import from vendor.raylib {
-    def DrawLine3D(startPos: Vector3, endPos: Vector3, color: Color) -> None;
-    def DrawRectangle(x: i32, y: i32, width: i32, height: i32, color: Color) -> None;
-    def SetTargetFPS(fps: i32) -> None;
-    def SetExitKey(key: i32) -> None;
-    def rlSetClipPlanes(nearPlane: f64, farPlane: f64) -> None;
-
-    obj Color {
-        has r: u8,
-            g: u8,
-            b: u8,
-            a: u8;
-    }
-
-    obj Vector3 {
-        has x: f32,
-            y: f32,
-            z: f32;
-    }
-
-    obj Camera3D {
-        has position: Vector3,
-            target: Vector3,
-            up: Vector3,
-            fovy: f32,
-            projection: i32;
-    }
-
-    def InitWindow(width: i32, height: i32, title: str) -> None;
-    def IsWindowReady -> bool;
-    def WindowShouldClose -> bool;
-    def CloseWindow -> None;
-    def BeginDrawing -> None;
-    def EndDrawing -> None;
-    def GetFrameTime -> f32;
-    def TakeScreenshot(fileName: str) -> None;
-    def DrawFPS(posX: i32, posY: i32) -> None;
-    def ClearBackground(color: Color) -> None;
-    def BeginMode3D(camera: Camera3D) -> None;
-    def EndMode3D -> None;
-    def BeginScissorMode(x: i32, y: i32, width: i32, height: i32) -> None;
-    def EndScissorMode -> None;
-    def DrawCube(position: Vector3, width: f32, height: f32, length: f32, color: Color) -> None;
-    def DrawCubeWires(
-        position: Vector3, width: f32, height: f32, length: f32, color: Color
-    ) -> None;
-    def DrawText(text: str, posX: i32, posY: i32, fontSize: i32, color: Color) -> None;
-    obj rlVertexBuffer;
-    obj rlDrawCall;
-
-    obj rlRenderBatch {
-        has bufferCount: i32,
-            currentBuffer: i32,
-            vertexBuffer: ptr[rlVertexBuffer],
-            draws: ptr[rlDrawCall],
-            drawCounter: i32,
-            currentDepth: f32;
-    }
-
-    obj BatchShader {
-        has id: u32,
-            locs: ptr;
-    }
-
-    def LoadShaderFromMemory(vs: str, fs: str) -> BatchShader;
-    def UnloadShader(shader: BatchShader) -> None;
-    def BeginShaderMode(shader: BatchShader) -> None;
-    def EndShaderMode -> None;
-    def rlLoadRenderBatch(numBuffers: i32, bufferElements: i32) -> rlRenderBatch;
-    def rlUnloadRenderBatch(batch: rlRenderBatch) -> None;
-    def rlSetRenderBatchActive(batch: &mut Pinned[rlRenderBatch] | None) -> None;
-    def SetConfigFlags(flags: u32) -> None;
-    def IsWindowResized -> bool;
-
-    obj Vector2 {
-        has x: f32,
-            y: f32;
-    }
-
-    def SetWindowState(flags: u32) -> None;
-    def ClearWindowState(flags: u32) -> None;
-    def SetWindowPosition(x: i32, y: i32) -> None;
-    def GetMonitorPosition(monitor: i32) -> Vector2;
-    def GetScreenWidth -> i32;
-    def GetScreenHeight -> i32;
-    def SetWindowSize(width: i32, height: i32) -> None;
-    def SetWindowMinSize(width: i32, height: i32) -> None;
-    def GetCurrentMonitor -> i32;
-    def GetTime -> f64;
-    def WaitTime(seconds: f64) -> None;
-    def GetMonitorWidth(monitor: i32) -> i32;
-    def GetMonitorHeight(monitor: i32) -> i32;
-    def GetRenderWidth -> i32;
-    def GetRenderHeight -> i32;
-
-    obj ScreenImage {
-        has data: ptr,
-            width: i32,
-            height: i32,
-            mipmaps: i32,
-            format: i32;
-    }
-
-    def rlViewport(x: i32, y: i32, width: i32, height: i32) -> None;
-    def rlSetMatrixProjection(proj: Matrix) -> None;
-    def rlDrawRenderBatchActive -> None;
-    def rlEnableWireMode -> None;
-    def rlDisableWireMode -> None;
-    def rlReadScreenPixels(width: i32, height: i32) -> ptr;
-    def ExportImage(image: ScreenImage, fileName: str) -> bool;
-    def MemFree(ptr: ptr) -> None;
+import from raylib {
+    Shader as BatchShader,
+    BeginDrawing,
+    BeginMode3D,
+    BeginScissorMode,
+    BeginShaderMode,
+    Camera3D,
+    ClearBackground,
+    ClearWindowState,
+    CloseWindow,
+    Color,
+    DrawCube,
+    DrawCubeWires,
+    DrawFPS,
+    DrawLine3D,
+    DrawRectangle,
+    DrawText,
+    EndDrawing,
+    EndMode3D,
+    EndScissorMode,
+    EndShaderMode,
+    ExportImage,
+    GetCurrentMonitor,
+    GetFrameTime,
+    GetMonitorHeight,
+    GetMonitorPosition,
+    GetMonitorWidth,
+    GetRenderHeight,
+    GetRenderWidth,
+    GetScreenHeight,
+    GetScreenWidth,
+    GetTime,
+    InitWindow,
+    IsWindowReady,
+    IsWindowResized,
+    LoadShaderFromMemory,
+    MemFree,
+    Image as ScreenImage,
+    SetConfigFlags,
+    SetExitKey,
+    SetTargetFPS,
+    SetWindowMinSize,
+    SetWindowPosition,
+    SetWindowSize,
+    SetWindowState,
+    TakeScreenshot,
+    UnloadShader,
+    Vector2,
+    Vector3,
+    WaitTime,
+    WindowShouldClose,
+    rlDisableWireMode,
+    rlDrawCall,
+    rlDrawRenderBatchActive,
+    rlEnableWireMode,
+    rlLoadRenderBatch,
+    rlReadScreenPixels,
+    rlRenderBatch,
+    rlSetClipPlanes,
+    rlSetMatrixProjection,
+    rlSetRenderBatchActive,
+    rlUnloadRenderBatch,
+    rlVertexBuffer,
+    rlViewport,
 }
 
 import math;

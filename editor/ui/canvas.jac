@@ -1,74 +1,38 @@
 import os;
 
-import from vendor.raylib {
-    obj Color {
-        has r: u8,
-            g: u8,
-            b: u8,
-            a: u8;
-    }
-
-    obj Vector2 {
-        has x: f32,
-            y: f32;
-    }
-
-    obj Texture2D {
-        has id: u32,
-            width: i32,
-            height: i32,
-            mipmaps: i32,
-            format: i32;
-    }
-
-    def DrawRectangle(x: i32, y: i32, width: i32, height: i32, color: Color) -> None;
-    def DrawRectangleLines(x: i32, y: i32, width: i32, height: i32, color: Color) -> None;
-    def DrawLine(startPosX: i32, startPosY: i32, endPosX: i32, endPosY: i32, color: Color) -> None;
-    def DrawTriangle(v1: Vector2, v2: Vector2, v3: Vector2, color: Color) -> None;
-    def BeginScissorMode(x: i32, y: i32, width: i32, height: i32) -> None;
-    def EndScissorMode -> None;
-
-    obj UiFont {
-        has baseSize: i32,
-            glyphCount: i32,
-            glyphPadding: i32,
-            texture: Texture2D,
-            recs: ptr,
-            glyphs: ptr;
-    }
-
-    def LoadFontEx(fileName: str, fontSize: i32, codepoints: ptr, codepointCount: i32) -> UiFont;
-    def GetFontDefault -> UiFont;
-    def UnloadFont(font: UiFont) -> None;
-    def DrawTextEx(
-        font: UiFont, text: str, position: Vector2, fontSize: f32, spacing: f32, tint: Color
-    ) -> None;
-    def MeasureTextEx(font: UiFont, text: str, fontSize: f32, spacing: f32) -> Vector2;
-    def SetTextureFilter(texture: Texture2D, filter: i32) -> None;
-    def GetWindowScaleDPI -> Vector2;
-    def GetClipboardText -> str;
-    def SetClipboardText(text: str) -> None;
-    def rlLoadTexture(data: bytes, width: i32, height: i32, format: i32, mipmapCount: i32) -> u32;
-    def rlUnloadTexture(id: u32) -> None;
-
-    obj UiImage {
-        has data: ptr,
-            width: i32,
-            height: i32,
-            mipmaps: i32,
-            format: i32;
-    }
-
-    def LoadImageFromMemory(fileType: str, fileData: bytes, dataSize: i32) -> UiImage;
-    def GetImageColor(image: UiImage, x: i32, y: i32) -> Color;
-    def LoadTextureFromImage(image: UiImage) -> Texture2D;
-    def UnloadImage(image: UiImage) -> None;
-    def rlSetTexture(id: u32) -> None;
-    def rlBegin(mode: i32) -> None;
-    def rlEnd -> None;
-    def rlTexCoord2f(x: f32, y: f32) -> None;
-    def rlVertex2f(x: f32, y: f32) -> None;
-    def rlColor4ub(r: u8, g: u8, b: u8, a: u8) -> None;
+import from raylib {
+    BeginScissorMode,
+    Color,
+    DrawLine,
+    DrawRectangle,
+    DrawRectangleLines,
+    DrawTextEx,
+    DrawTriangle,
+    EndScissorMode,
+    GetClipboardText,
+    GetFontDefault,
+    GetImageColor,
+    GetWindowScaleDPI,
+    LoadFontEx,
+    LoadImageFromMemory,
+    LoadTextureFromImage,
+    MeasureTextEx,
+    SetClipboardText,
+    SetTextureFilter,
+    Texture2D,
+    Font as UiFont,
+    Image as UiImage,
+    UnloadFont,
+    UnloadImage,
+    Vector2,
+    rlBegin,
+    rlColor4ub,
+    rlEnd,
+    rlLoadTexture,
+    rlSetTexture,
+    rlTexCoord2f,
+    rlUnloadTexture,
+    rlVertex2f,
 }
 
 obj Ink {

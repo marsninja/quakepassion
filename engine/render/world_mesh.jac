@@ -1,13 +1,13 @@
 import math;
 import struct;
 
-import from vendor.raylib {
-    def rlEnableVertexBufferElement(id: u32) -> None;
-    def rlLoadVertexBufferElement(buffer: bytes, size: i32, dynamic: bool) -> u32;
-    def rlUpdateVertexBufferElements(id: u32, data: bytes, dataSize: i32, offset: i32) -> None;
-    def rlUnloadVertexBuffer(vboId: u32) -> None;
-    def rlDisableVertexArray -> None;
-    def rlSetUniform(locIndex: i32, value: bytes, uniformType: i32, count: i32) -> None;
+import from raylib {
+    rlDisableVertexArray,
+    rlEnableVertexBufferElement,
+    rlLoadVertexBufferElement,
+    rlSetUniform,
+    rlUnloadVertexBuffer,
+    rlUpdateVertexBufferElements,
 }
 
 glob WORLD_VERTEX_STRIDE: int = 84,

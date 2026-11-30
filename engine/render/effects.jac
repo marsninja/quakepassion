@@ -1,26 +1,24 @@
 import math;
 import struct;
 
-import from vendor.raylib {
-    def rlTextureParameters(id: u32, param: i32, value: i32) -> None;
-    def rlLoadTexture(data: bytes, width: i32, height: i32, format: i32, mipmapCount: i32) -> u32;
-    def rlUnloadTexture(id: u32) -> None;
-    def rlGetTextureIdDefault -> u32;
-    def rlDrawRenderBatchActive -> None;
-    def BeginBlendMode(mode: i32) -> None;
-    def EndBlendMode -> None;
-    def rlSetBlendFactors(src: i32, dst: i32, equation: i32) -> None;
-    def rlDisableDepthMask -> None;
-    def rlEnableDepthMask -> None;
-    def rlDisableDepthTest -> None;
-    def rlEnableDepthTest -> None;
-    def rlDisableBackfaceCulling -> None;
-    def rlEnableBackfaceCulling -> None;
-    def rlEnableVertexBuffer(id: u32) -> None;
-    def rlSetVertexAttribute(
-        index: u32, compSize: i32, kind: i32, normalized: bool, stride: i32, offset: i32
-    ) -> None;
-    def rlUnloadVertexBuffer(vboId: u32) -> None;
+import from raylib {
+    BeginBlendMode,
+    EndBlendMode,
+    rlDisableBackfaceCulling,
+    rlDisableDepthMask,
+    rlDisableDepthTest,
+    rlDrawRenderBatchActive,
+    rlEnableBackfaceCulling,
+    rlEnableDepthMask,
+    rlEnableDepthTest,
+    rlEnableVertexBuffer,
+    rlGetTextureIdDefault,
+    rlLoadTexture,
+    rlSetBlendFactors,
+    rlSetVertexAttribute,
+    rlTextureParameters,
+    rlUnloadTexture,
+    rlUnloadVertexBuffer,
 }
 
 glob EFFECT_STRIDE: int = 76;

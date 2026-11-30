@@ -8,6 +8,11 @@ exclude = ["scripts/*"]
 [test]
 directories = ["tests"]
 
+[c."engine/render/glstate"]
+# GL state rlgl has no call for: the depth comparison and a reading of the
+# depth buffer, asked of the window raylib opened.
+sources = ["glstate.c"]
+
 [memory]
 profile = "rc"
 

@@ -36,7 +36,7 @@ impl Renderer.open_window {
     EndShaderMode();
     UnloadShader(attributes);
     self.batch = batch;
-    rlSetRenderBatchActive(&mut batch);
+    rlSetRenderBatchActive(&mut batch.value);
     self.cvars.maxfps.modified = True;
     if self.cvars.fullscreen.on() {
         self.apply_video();
@@ -319,7 +319,7 @@ impl Renderer.close {
     self.cubes.close();
     batch = self.batch;
     if batch is not None {
-        rlSetRenderBatchActive(None);
+        rlSetRenderBatchActive(ptr[rlRenderBatch]());
         rlUnloadRenderBatch(batch.value);
         self.batch = None;
     }

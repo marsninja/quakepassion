@@ -213,7 +213,7 @@ impl ScreenCanvas.open(path: str = "") {
     scale = max(1.0, float(GetWindowScaleDPI().x));
     for candidate in candidates {
         if os.path.isfile(candidate) {
-            font = LoadFontEx(candidate, i32(int(18.0 * scale)), ptr(), i32(0));
+            font = LoadFontEx(candidate, i32(int(18.0 * scale)), ptr[i32](), i32(0));
             if int(font.glyphCount) > 0 {
                 SetTextureFilter(font.texture, i32(1));
                 self.font = font;
