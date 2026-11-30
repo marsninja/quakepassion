@@ -32,14 +32,6 @@ jobs:
       - name: Show compiler version
         run: neojac --version
 
-      - name: Install raylib build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential xorg-dev libgl1-mesa-dev
-
-      - name: Build raylib with JPG and TGA support
-        run: bash scripts/stage_raylib.sh
-
       # Every program of the project, its tools and tests among them, and the
       # rules the project keeps.
       - name: Check the project
