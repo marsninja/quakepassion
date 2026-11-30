@@ -319,7 +319,7 @@ impl Renderer.close {
     self.cubes.close();
     batch = self.batch;
     if batch is not None {
-        rlSetRenderBatchActive(ptr[rlRenderBatch]());
+        rlSetRenderBatchActive(None);
         rlUnloadRenderBatch(batch.value);
         self.batch = None;
     }
