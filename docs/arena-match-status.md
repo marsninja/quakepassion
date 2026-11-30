@@ -155,11 +155,8 @@ When a match ends (`g_arenas.c`):
 - `tests/telefrag_tests.jac`: Q3 telefrags and occupied spawns.
 - `tests/cinematic_tests.jac`: worldspawn music and CD tracks, tier
   completion and the postgame films.
-- `scripts/arena_match_smoke.jac`: ladder rosters, models, spawns and a
-  simulated bot match.
-- `scripts/arena_screens_smoke.jac`: captures the scoreboard and the three
-  postgame phases on q3dm7.
-- `scripts/arena_ladder_walkthrough.jac`: plays each ladder arena through the
+- `tests/acceptance/arena_ladder_walkthrough_tests.jac` (run with
+  `QP_ACCEPTANCE=1`): plays each ladder arena through the
   real game loop, a sixtieth of a second of game time a frame, then gives the
   player the frag limit and checks the podium, postgame and the next arena
   (`QP_SECONDS`, `QP_LADDER_ONLY`, `QP_WALK_DT`). Run of 2026-10-10 (20 s an

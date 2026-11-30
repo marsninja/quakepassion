@@ -69,10 +69,6 @@ Q3 plays the hand model's frames 6-10 and 11-14 at 20 a second
 - `tests/view_sway_tests.jac`: each game's bob, roll, gun placement, lag and
   the Q2 shot kick.
 - `tests/item_drop_tests.jac`: powerup shaders on bodies and weapons.
-- Native: `scripts/viewweapon_smoke.jac` renders all 28 weapons and captures
-  idle and firing poses; `scripts/weapon_switch_smoke.jac` captures a Q2
-  blaster-to-shotgun and a Q3 machine gun-to-shotgun change mid-lower,
-  mid-raise and ready.
 
 References: [Q1 weapons.qc](https://github.com/id-Software/Quake/blob/master/QW/progs/weapons.qc),
 [Q2 p_weapon.c](https://github.com/id-Software/Quake-2/blob/master/game/p_weapon.c),

@@ -46,13 +46,6 @@ per-game swim rules live in `MovementProfile` (see
   pause while swimming, gravity restored on exit, box sweeps into liquid, bots.
 - `tests/movement_profile_tests.jac`: per-game swim speeds and drift, swim
   jumps, Q2 currents at the feet.
-- `scripts/validate_swimming.jac` (`QP_GAME=q1|q2|q3`): samples clear
-  submerged standing spots on five Q1, five Q2 and six Q3 maps, swims up for
-  30 ticks and checks displacement and nonpenetration. Maps without a clear
-  sample report as skipped.
-- `scripts/swimming_smoke.jac`: held ascent and pause through the app loop on
-  e1m2, base1 and q3dm12. `scripts/validate_ladders.jac` also feels each Q2
-  current volume.
 
 ## Limitations
 

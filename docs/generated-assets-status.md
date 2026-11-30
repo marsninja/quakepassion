@@ -29,12 +29,11 @@ QP_GENERATED=1 DYLD_LIBRARY_PATH=vendor ./qp
 
 ## Coverage
 
-`scripts/generated_coverage.jac` reports what the generator makes of a game
+`tools/generated_coverage.jac` reports what the generator makes of a game
 and what it leaves:
 
 ```sh
-jac build scripts/generated_coverage.jac --native -o .jac/qp-coverage
-DYLD_LIBRARY_PATH=vendor .jac/qp-coverage q3     # QP_COVERAGE_NAMES=1 lists the names left
+neojac run tools -- coverage q3     # QP_COVERAGE_NAMES=1 lists the names left
 ```
 
 | Game | Made | Left | Left by design |

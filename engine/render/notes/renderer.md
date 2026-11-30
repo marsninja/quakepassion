@@ -16,7 +16,7 @@ renderer.jac.
 
 The window a QP_SMOKE validation run captures from, as console lines run
 after the game's default.cfg (Quake II's asks for fullscreen): the capture
-checks expect this window (scripts/png_checks.jac).
+checks expect this window (tests/png_checks.jac).
 
 ## BATCH_BUFFERS
 

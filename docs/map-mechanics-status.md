@@ -232,16 +232,7 @@ first-left/first-down flags. The step clears by the brush's full extent.
   `tests/clock_tests.jac`, `tests/turret_tests.jac`, `tests/speaker_tests.jac`,
   `tests/lightstyle_tests.jac`, `tests/idle_work_tests.jac`,
   `tests/campaign_flow_tests.jac`.
-- Asset scripts (build natively as the README describes):
-  `scripts/validate_triggers.jac`, `scripts/validate_events.jac` (event
-  scheduling and snapshot round-trips), `scripts/validate_trains.jac`,
-  `scripts/validate_secret_doors.jac`, `scripts/validate_hazards.jac`,
-  `scripts/validate_progress.jac`, `scripts/validate_brush_objects.jac`,
-  `scripts/mechanics_smoke.jac` (rotating doors, movers, shooters, lasers and
-  fixtures with captures), `scripts/turret_smoke.jac`,
-  `scripts/speaker_smoke.jac`, `scripts/train_smoke.jac`,
-  `scripts/enemy_mover_smoke.jac`.
-- `scripts/chain_audit.jac` checks that every Q1 and Q2 exit, mover, trigger,
+- `tools/chain_audit.jac` checks that every Q1 and Q2 exit, mover, trigger,
   teleporter and train loads and no signal is left disabled
   ([level flow](level-flow-status.md)).
 

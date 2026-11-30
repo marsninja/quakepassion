@@ -123,17 +123,9 @@ shells. Only those two slots can be selected.
 - `tests/pickup_tests.jac`, `tests/item_drop_tests.jac`: touch boxes, armor
   rules, trigger-spawned and targeted items, Q3 teams and `random`, death
   drops, a thrown item on player clip per game. `tests/mover_push_tests.jac`:
-  items settling, and one put down through a clip brush. Native:
-  `scripts/validate_item_clip.jac` counts the items each map in `QP_MAPS`
-  keeps and those placed in a clip brush, and takes one of them.
+  items settling, and one put down through a clip brush.
 - `tests/orientation_tests.jac`, `tests/model_material_tests.jac`: projectile
   transforms and animated model stages.
-- Native: `scripts/weapon_smoke.jac` (every weapon's assets and firing path),
-  `scripts/weapon_audio_smoke.jac` (decodes and plays every firing sound),
-  `scripts/projectile_scene_smoke.jac` (every configured projectile effect),
-  `scripts/combat_smoke.jac` (starting weapons in Q1 e1m1, Q2 base1 and Q3
-  q3dm1, the Q2 BFG phases), `scripts/gameplay_smoke.jac` and
-  `scripts/validate_gameplay.jac`.
 
 ## Limitations
 

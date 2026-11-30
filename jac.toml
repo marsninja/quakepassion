@@ -2,6 +2,8 @@
 name = "quakepassion"
 version = "0.1.0"
 description = "A heartfelt 3D engine in pure Jac and raylib that plays all three Quakes"
+# Build and staging scripts, and a report read by hand: no module of a program.
+exclude = ["scripts/*"]
 
 [test]
 directories = ["tests"]

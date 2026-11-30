@@ -74,12 +74,6 @@ attacks. How it runs is in [navigation-status.md](navigation-status.md).
   straight at its enemy and stops only where its next step would reach the
   enemy's box (`SV_CloseEnough`), running in place there.
 - The Q1 dog leaps between 100 and 150 units (`CheckDogJump`).
-- `scripts/engagement_probe.jac` fights 25 monsters on e1m1, e1m2, e2m1, base1 and
-  base2 for 10 s each against a standing player and reports how much of the
-  fight they spend moving and how often they attack. On 2026-10-09 they ran
-  the 300-400 units to the player in two to three seconds, stood against
-  its box for the rest of the fight (a quarter of the time moving) and
-  attacked 4.8 times per 10 s.
 
 ## Turning and walking
 
@@ -162,8 +156,7 @@ docs.
   heard a noise runs to it, stands there and gives up after 8 s.
 - Unalerted monsters mutter their idle sound every 15–30 s.
 - Monsters play the sight, pain, death, idle and weapon sounds their
-  originals have (`scripts/roster_smoke.jac` checks each against the
-  archives). Burst fire sounds on every shot.
+  originals have. Burst fire sounds on every shot.
 
 ## Medics, power screens and drops
 
@@ -342,18 +335,7 @@ rocket shot.
   - `tests/monster_hull_tests.jac`: a supertank box standing at its feet,
     stopped by an 80-unit gap a player-sized box passes, and Q1 hull 2 for
     wide monsters.
-- `scripts/monster_hull_smoke.jac` loads power1 (supertank), boss2 (Jorg),
-  jail2 (tank) and e1m5 (shambler). On 2026-10-09 each started clear of the floor and settled
-  with its feet on it (within 0.04 units). The supertank, walked by 4-unit
-  monster steps toward an opening a player-sized box crosses, was refused its
-  seventh step (24 units) where a player box could go 681 further; Jorg
-  stopped after 32 units with 714 to spare. Screenshots are saved in
-  `.jac/screenshots/hulls/`.
-- `scripts/monsters_smoke.jac` runs on `e1m1`, `e1m2`, `base1` and `q3dm1`. It
-  gibs a monster and renders the flying pieces, walks every patroller along its
-  corners, and stages a fight between two monster kinds.
 
 ## Limits
 
-- No shipped map in the smoke set uses `point_combat`; that behaviour is covered
-  by tests only.
+- `point_combat` behaviour is covered by tests only.

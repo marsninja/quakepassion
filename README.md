@@ -154,8 +154,8 @@ QP_GAME=passion QP_SEED=42 ./qp/qp  # a Passion run from seed 42
 | `QP_OVERRIDES` | Where the studio saves a map's edited entities (default `.quakepassion-overrides` beside the settings) |
 | `QP_RENDER_LEGACY=1` | Draw models and effect cubes through the old CPU/immediate-mode path, for comparison |
 
-Validation scripts read further `QP_*` variables of their own; each documents
-them in its header.
+The tools and the acceptance runs read further `QP_*` variables of their own;
+each documents them in its notes (`tools/notes/`, `tests/acceptance/notes/`).
 
 ## Controls, console and settings
 
@@ -211,9 +211,10 @@ games/          per-game data and rules: weapons, items, enemies, arenas, bot fi
   passion/      the Passion generator
   procgen/      generated art, sound and music
 site/, web/     the page that hosts the game in a browser, and raylib's platform for it
-scripts/        native validation harnesses and audits (validate_*, *_smoke, walkthroughs)
+tools/          one program of tools, a command each: bake, forge, proofs, audits, benchmarks, profilers
 tests/          test suites (one file per area)
-repros/         minimal programs for compiler defects
+  acceptance/   runs over the installed games: map sweep, walkthroughs, map views, studio sessions
+scripts/        shell scripts that stage raylib and the Windows build
 ```
 
 ### Layers
@@ -230,8 +231,8 @@ between two layers is a rule the archwire states. `neojac arch` draws them, and
 | `games` | `rosters` (each game's weapons, items, enemies, arenas), `passion`, `procgen`, `levels` | `engine`, `workshop` (Passion builds its levels with the studio's parts) |
 | `application` | `engine/core/`: the running game | `engine`, `games` |
 | `studio` | the editor itself | all of the above |
-| `programs` | `launch`, `main`, `webmain`, `site/` | all of the above |
-| `checks` | `tests/`, `scripts/`, `repros/` | all of the above |
+| `programs` | `launch`, `main`, `webmain`, `site/`, `tools/` | all of the above |
+| `checks` | `tests/` | all of the above |
 
 A module that needs something from a later layer is in the wrong place, or the
 thing it needs is.
@@ -257,15 +258,16 @@ original rule.
 neojac check                                    # every program of the project, and its rules
 neojac test                                     # the unit suites, each test a run of its own
 neojac test tests/door_tests.jac -k "reverses"  # one suite, the tests whose names say "reverses"
-neojac run campaign_walkthrough                 # every Q1/Q2 campaign exit, through the real game loop
-neojac run arena_ladder_walkthrough             # every Q3 ladder arena
-neojac run validate_quake -- --game q1          # graphical checks (needs a desktop and assets)
+neojac run tools -- help                        # the tools, a command each (bake, forge, proof, bench, ...)
+QP_ACCEPTANCE=1 neojac test tests/acceptance    # the runs over the installed games (a desktop, assets, hours)
+QP_ACCEPTANCE=1 neojac test tests/acceptance/campaign_walkthrough_tests.jac   # one of them
 ```
 
-Each program under `scripts/` and `repros/` is an app of `archwire.jac`, named
-for its file, so `neojac run <name>` builds and runs it and `neojac build
-<name> -o <out>` writes it. See [validation tooling](docs/validation-tooling-status.md)
-for the full set.
+The project is three programs (`archwire.jac`'s apps): `qp`, the game; `web`,
+the game in a page; and `tools`. What checks the game is a test: the unit
+suites need no game files, and the acceptance runs under `tests/acceptance/`
+pass at once unless `QP_ACCEPTANCE=1` asks for them. See
+[validation tooling](docs/validation-tooling-status.md) for the full set.
 
 ## Documentation
 

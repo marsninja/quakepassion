@@ -35,7 +35,8 @@ uses (Q2's `misc_actor`) are out of scope.
   lights, lightmap-lit models), render interpolation over the 120 Hz
   simulation, the console, cvars and bindings, and saves.
 
-`scripts/campaign_walkthrough.jac` and `scripts/arena_ladder_walkthrough.jac`
+`tests/acceptance/campaign_walkthrough_tests.jac` and
+`tests/acceptance/arena_ladder_walkthrough_tests.jac`
 exercise every campaign exit and every ladder arena through the real game loop.
 They are scripted runs, not human playthroughs; see
 [validation-tooling-status.md](validation-tooling-status.md).

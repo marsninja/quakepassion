@@ -24,9 +24,6 @@ and protection:
   mass 24 units higher (`G_RadiusDamage`); self-damage is halved after the push.
 
 All three halve an attacker's own splash, bots and monsters included.
-`scripts/rocket_jump_probe.jac` jumps and fires at the feet on the same tick on
-e1m1, base1 and q3dm1 and prints the apexes (2026-09-24, before the per-game
-movement profiles: about 247, 233 and 272 units, against 45 for a plain jump).
 
 ## Falling and landing
 
@@ -261,25 +258,6 @@ left.
   from `CG_OffsetThirdPersonView`: level, pitched down past the cap, pitched
   up, against a wall and in a tunnel), `tests/render_interpolation_tests.jac`,
   `tests/step_view_tests.jac`.
-- `scripts/player_feedback_smoke.jac` renders each game's rocket and grenade
-  explosions, the Q1/Q3 lightning beam, Q2/Q3 rail trails, the damage flash,
-  the underwater tint, pickup feedback and the dead view.
-- `scripts/rocket_jump_probe.jac` prints the rocket jump apexes.
-- `scripts/player_death_smoke.jac` kills the player on e1m1, base1 and q3dm1
-  through the game loop: the body takes its game's form and touches nothing
-  (it is laid on an item, which stays), a missile in the air lands, an
-  alerted monster stands again, a door opens and shuts, saving is refused,
-  and the buttons bring the player back after their waits. Then a blow 300
-  past zero in each game: three, four and eleven gibs fly, the Q1 and Q2
-  player comes to rest as the head, and a Q2 and a Q3 body shot twice where
-  it lies bursts on the second hit. In Q3 the death camera is on with the
-  body in view (and out of it once gibbed), and the respawn leaves the body
-  in the queue. Last, on q3dm17, a player and a bot are killed 1000 past
-  zero in the void under the map: neither gibs, and the player's body does
-  at the next hit. Captures: `qp_death_<game>.png`,
-  `qp_death_gib_<game>.png`, `qp_death_void_q3.png`.
-  `scripts/gameplay_smoke.jac` checks the same waits, and Enter, from the
-  keyboard.
 
 ## Limitations
 

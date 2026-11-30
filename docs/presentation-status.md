@@ -194,20 +194,11 @@ view, one a frame, as `R_SortDrawSurfs` does (`engine/world/portals.jac`,
 - `tests/q2_presentation_tests.jac`: layout tokenizer, the help computer's
   program, inventory rows and their hotkeys from the bindings, item
   selection, help beeps on the level's frames, status flashes.
-  `scripts/q2_presentation_smoke.jac` drives base1 and saves the help icon,
-  help computer, inventory, power armor bar and the end of a unit (with and
-  without the help computer) to `.jac/screenshots/q2hud/`.
-- `scripts/presentation_smoke.jac` draws each game's status bar art on e1m1,
-  base1 and q3dm1, animates light styles on Q1 and Q2 maps and uploads every
-  layered Q3 shader.
 - `tests/lightstyle_tests.jac`: style letters, 10 Hz animation, switches and
   WAD pictures. `tests/hud_head_tests.jac`: the Q3 head kick.
 - `tests/fog_tests.jac`: `fogParms`, the density table and fog coordinates.
-  `scripts/fog_smoke.jac` renders the fog volumes of q3dm9, q3tourney2 and
-  q3dm12 from above and inside.
 - `tests/portal_tests.jac`: mirror and camera views, camera sway and quantized
-  aim. `scripts/portal_smoke.jac` renders every portal shader on q3tourney6,
-  q3dm0 and q3dm7.
+  aim.
 - `tests/lightfx_render_tests.jac`: the sky box mesh and Q2 sky rotation,
   model texture steps.
   `tests/model_material_tests.jac`: model shader stages.

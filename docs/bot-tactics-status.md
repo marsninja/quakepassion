@@ -381,84 +381,21 @@ Tests:
   `tests/bot_spawn_area_tests.jac`, and `tests/savegame_tags_tests.jac` (bot
   inventories, `BOTARM`/`BOTITEM`).
 
-Scripts (native, need the Q3 assets):
-- `scripts/bot_files_smoke.jac`: loads every bot's files, and the reply
-  chats every bot answers by (457 reply chats with 1638 keys and 3811
-  answers, 191 synonym lists and 182 match templates in the shipped
-  `rchat.c`, `syn.c` and `match.c`).
-- `scripts/aas_smoke.jac`: plans a route from every spawn point and resting
-  item to every spawn point and item goal, with `TFL_DEFAULT` and with rocket
-  jumps. Run of 2026-09-28:
-
-  | Map | Routes | With rocket jumps | Taking a rocket jump | Riding a mover |
-  | --- | --- | --- | --- | --- |
-  | q3dm1 | 536/536 | 536/536 | 0 | 0 |
-  | q3dm7 | 4490/4490 | 4490/4490 | 236 | 0 |
-  | q3dm17 | 1204/1236 | 1236/1236 | 30 | 0 |
-  | q3tourney2 | 1362/1362 | 1362/1362 | 0 | 0 |
-  | q3dm19 | 1064/1064 | 1064/1064 | 0 | 644 |
-  | q3dm14 | 5498/5498 | 5498/5498 | 388 | 202 |
-  | q3tourney6 | 759/759 | 759/759 | 6 | 262 |
-
-  The 32 q3dm17 routes that need a rocket jump go to floating items. The
-  q3tourney6 mega health lies in an AAS area nothing reaches, so bots never
-  choose it, as in Q3.
-- `scripts/bot_obstacle_smoke.jac` (`QP_MAPS`, `QP_SECONDS`, `QP_VERBOSE`):
-  for each door that something else opens, a bot alone is sent between two
-  spawn points or items whose route runs into the shut door. q3dm7 and
-  q3dm11 are the ladder arenas with such doors. Run of 2026-10-10:
-
-  | Map | Door | Bot went to | Door opened | Goal reached |
-  | --- | --- | --- | --- | --- |
-  | q3dm7 | `*6` (floor hatch) | press button `*7` | 8.1 s | 13.7 s |
-  | q3dm7 | `*5` | press button `*7` | 22.4 s | 24.5 s |
-  | q3dm11 | `*4` (glass door) | stand in trigger `*13` | 3.4 s | 4.8 s |
-
-  q3dm11's `*5` and `*10` lie on no route between spawn points and items.
-  The other ladder arenas'
-  doors open by themselves (q3dm0, q3dm2, q3dm8, q3dm12, q3dm14,
-  q3tourney4) or are crushers no route passes (q3tourney6).
-- `scripts/bot_jump_smoke.jac` (`QP_MAPS`, `QP_JUMPS`, `QP_TRACE`): a lone
-  bot, standing still at each jump's run start, is sent over a sample of a
-  map's jump passages. Run of 2026-10-10 with 40 jumps a map: 35/40 on
-  q3dm6, 35/40 on q3dm7, 27/40 on q3dm12, 13/16 on q3dm13 and 6/8 on
-  q3dm17 reach the jump's target area within six seconds, 116 of 144. Of
-  the 28 misses, 21 are launched jumps that come down short of the far
-  side (the launch is the slowest that reaches it, with nothing to spare)
-  and 7 leave the ground before the jump's start.
-- `scripts/bot_travel_types_smoke.jac`: counts mover rides and rocket jumps
-  started and finished on q3dm19, q3tourney6 and q3dm17.
-- `scripts/bot_rocket_jump_smoke.jac`: a bot on q3dm17 rocket-jumps to the
-  mega health.
-- `scripts/bot_travel_smoke.jac`: map coverage with AAS (`QP_NO_AAS=1`
-  compares local routing).
-- `scripts/bot_combat_smoke.jac`, `scripts/bot_fire_probe.jac`: bots arm,
-  fight and frag; per-bot battle node, sight, aim and shots.
-- `scripts/bot_frag_run.jac` (`QP_SKILL`, `QP_SECONDS`, `QP_SEED`,
+Tools (native, need the Q3 assets; run as `neojac run tools -- <command>`):
+- `tools/bot_frag_run.jac` (`frags`; `QP_SKILL`, `QP_SECONDS`, `QP_SEED`,
   `QP_MAPS`): frags, deaths, shots, areas covered and time per battle node.
   One run on 2026-09-28 at Hurt Me Plenty: 19 frags on q3dm7, 29 on q3dm6 and
   20 on q3dm12, with 36 chat lines. Bots spent about half their time seeking,
   a fifth to a third retreating (the handicap keeps their health under
   `BotAggression`'s marks), and the rest fighting and chasing. Single runs
   vary widely.
-- `scripts/bot_think_profile.jac`: the bots' share of a 120 Hz tick, 30 s at
-  Hurt Me Plenty, ms per tick (2026-09-28):
+- `tools/bot_think_profile.jac` (`profile-bot-think`): the bots' share of a
+  120 Hz tick, 30 s at Hurt Me Plenty, ms per tick (2026-09-28):
 
   | Map | Bots | Navigation | Doors | Combat (moves, routes, enemy looks) | Bots (AI, view, trigger) | Worst tick |
   | --- | ---: | ---: | ---: | ---: | ---: | ---: |
   | q3dm12 | 6 | 0.18 | 0.30 | 11.6 | 3.0 | 57 |
   | q3dm7 | 4 | 0.62 | 0.12 | 6.7 | 1.2 | 36 |
-- `scripts/q3dm12_live_player_crash_repro.jac` (`QP_MAPS`, `QP_SECONDS`):
-  a headless soak of arenas with bots and a live player, timing the walkers.
-  It is the repro for the intermittent native SIGBUS/SIGSEGV once seen in
-  arenas with bots (q3dm12, q3dm7, q3dm1, q3dm17). The crash was two jac
-  runtime defects: the item pickup walker's suffix string views stored in a
-  list, which the cycle collector then wrote into (jaseci-labs/jac#9634), and
-  a collection started inside a destructor when the asset library closed
-  (#9639); see [jac-native-fixes.md](jac-native-fixes.md). With the pinned
-  compiler (2026-09-29) q3dm12 ran to frame 3000 clean 3 times out of 3,
-  q3dm7, q3dm1 and q3dm17 to frame 1500 clean, and the soak ran q3dm12 for
-  5400 ticks clean 3 times out of 3.
 
 ## Limitations
 
@@ -490,7 +427,7 @@ Scripts (native, need the Q3 assets):
     `BotFinishTravel_BarrierJump`). The bot's body can make `BotTravel_Jump`'s
     own jump (the run to the far end at full speed, `EA_Jump` within 24
     units of the start, air movement by the Q3 profile), but from a
-    standing start it then makes about an eighth fewer of
-    `scripts/bot_jump_smoke.jac`'s jumps than the launch does: it jumps
+    standing start it then makes about an eighth fewer jumps than the
+    launch does: it jumps
     with no speed where the area leaves no run-up, comes down short or
     long of the target area, and slips off edges it runs along.

@@ -150,7 +150,8 @@ tiers are completed.
 
 ## Chain audit
 
-`scripts/chain_audit.jac` loads every Q1 and Q2 map without rendering and
+`tools/chain_audit.jac` (`neojac run tools -- chains`) loads every Q1 and Q2
+map without rendering and
 reports exits loaded against the entity lump's changelevels, movers, touch
 triggers, teleporters and trains that did not load (and why), signals left
 disabled, and targeted entities with no activation. `QP_AUDIT_MAPS=e1m7,jail1`
@@ -185,27 +186,10 @@ cannot use them either ([traversal](traversal-status.md)).
   `tests/cinematic_tests.jac` (`.cin` and RoQ decoding against hand-built
   films and the originals' first pictures, the player's two timings, tier
   completion and film bookkeeping), `tests/level_teardown_tests.jac`.
-- `scripts/cinematic_smoke.jac` plays every original film (ten RoQ, three
-  `.cin`) to its end through the player and saves chosen pictures to
-  `.jac/screenshots/films/`; with `QP_FILM_FLOW=1` it also runs the Q3
-  start-up chain and a won training match's `tier1.RoQ` and `end.RoQ`
-  through the game loop. All ten RoQ films are 512x256: `idlogo` 238
-  pictures, `intro` 2695, `tier1` to `tier7` 366 each, `end` 1922
-  (2026-10-09, about 0.5 ms a picture).
-- `scripts/campaign_walkthrough.jac` follows every Q1 and Q2 campaign exit
+- `tests/acceptance/campaign_walkthrough_tests.jac` (run with
+  `QP_ACCEPTANCE=1`) follows every Q1 and Q2 campaign exit
   through the real game loop.
-- `scripts/campaign_flow_smoke.jac`: e1m7's exit, jail1/base2/boss1 exits,
-  the lab and mine2 elevators, and e1m3's closet teleport-ins on hard skill.
-- `scripts/level_flow_smoke.jac` (captures in `.jac/screenshots/flow/`): the
-  Q1 scoreboard, e1m7's plaque then episode text then start, Q1 and Q2 death
-  restarts that keep the entry inventory, the Q2 help computer, and a Q2 unit
-  exit that keeps keys and clears unit flags.
-- `scripts/campaign_smoke.jac` (Q1 key gates, Q2 hub revisits and saves),
-  `scripts/exits_smoke.jac` (transitions and failed-load rollback),
-  `scripts/persistence_smoke.jac`, `scripts/validate_gameplay.jac`,
-  `scripts/validate_exits.jac`, `scripts/finale_smoke.jac`,
-  `scripts/rune_smoke.jac` (each sigil in e1m7, e2m6, e3m6 and e4m7, then the
-  five gates in start and a save round-trip), `scripts/chain_audit.jac`.
+- `tools/chain_audit.jac` (above).
 
 ## Limitations
 

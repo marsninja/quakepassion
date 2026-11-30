@@ -65,8 +65,8 @@ order, each with its own GL state, as `RB_StageIteratorGeneric` does
   everything else keeps a cleared `shaderRGBA`, so the railgun's glow stages
   are dark on a bot's gun and on the pickup, as in the original.
 
-`scripts/validate_alias_models.jac` lists how each of the 151 shader scripts
-named by a shipped MD3 or `.skin` file is drawn. 149 draw their stages and 1
+Of the 151 shader scripts named by a shipped MD3 or `.skin` file, 149 draw
+their stages and 1
 is hidden; `models/players/brandon/branhat` draws its plain skin because its
 glow image is not in the archives (`ParseStage` fails that shader in the
 original too).
@@ -113,32 +113,13 @@ original too).
 
 ## Validation
 
-- Archive checks (native, 2026-09-20):
-
-  | Format | Models | Frames | Additional checks |
-  |---|---:|---:|---|
-  | Q1 MDL | 79 | 1,746 | Embedded paletted skins and groups |
-  | Q2 MD2 | 119 | 5,671 | 154 referenced PCX skins |
-  | Q3 MD3 | 372 | 26,732 | Surfaces and attachment tags |
-
-  `scripts/validate_models.jac` checks every Q2 MD2 and referenced skin;
-  `scripts/validate_alias_models.jac` checks Q1 and Q3.
 - Tests: `model_tests` (MD2, PCX), `phase3_formats_tests`,
   `model_gpu_tests` (keyframe texture and normal packing),
   `model_lighting_tests` (`R_LightPoint`, the Q1 and Q2 shading rules, anorms
   normals, fullbright skins, baked brush pickups), `model_material_tests`
   (model shader stages), `visual_tests` (`GatherModels`),
   `render_interpolation_tests`, `monster_skin_tests`.
-- `scripts/model_shader_smoke.jac`: three pages of original MD3s whose skins
-  are shader scripts (items and weapons, player parts, map objects), each at
-  two shader times that must differ (`model_shaders_<page>_<n>.png`).
-- Native captures: `scripts/models_smoke.jac` and
-  `scripts/alias_models_smoke.jac` (Q2 soldier and berserker, Q1 soldier and
-  shambler, Q3 red armor's stages in two time-separated captures that must
-  differ),
-  `scripts/model_scene_smoke.jac` (two actors sharing GPU resources),
-  `scripts/model_gpu_smoke.jac` (GPU against the legacy CPU path).
-- `scripts/profile_model_lighting.jac` measures the lighting cost (see
+- `tools/profile_model_lighting.jac` measures the lighting cost (see
   [performance](performance-status.md)).
 
 ## Limitations

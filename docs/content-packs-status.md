@@ -108,7 +108,8 @@ and BSPX lumps (`mg3` carries face normals).
 
 ## Validation
 
-`scripts/map_sweep.jac` loads every map of every installed pack through the
+`tests/acceptance/map_sweep_tests.jac` (run with `QP_ACCEPTANCE=1`) loads
+every map of every installed pack through the
 game, runs two seconds of simulation and renders a frame
 (`QP_SWEEP_PACKS=hipnotic,xatrix,...` limits it to some packs). On the eleven
 packs above other than the base games, 253 of 254 maps pass (2026-10-13; with

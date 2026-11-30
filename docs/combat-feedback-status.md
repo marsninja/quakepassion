@@ -170,13 +170,7 @@ Particles pass through surfaces, as the originals' do: neither
   `tests/lightfx_render_tests.jac`, `tests/effect_quads_tests.jac`,
   `tests/enemy_sound_tests.jac` and `tests/q2_attack_tests.jac` (cue timing,
   muzzles and flashes), `tests/enemy_pain_tests.jac`.
-- Native: `scripts/feedback_render_smoke.jac` (Q1 shotgun impacts and blood),
-  `scripts/impact_marks_smoke.jac` (every Q3 hitscan and missile weapon at a
-  q3dm1 wall: sparks, marks, and marks four seconds later),
-  `scripts/muzzle_flash_smoke.jac` (an e1m1 grunt and a base1 soldier before and
-  during a flash), `scripts/pain_render_smoke.jac`,
-  `scripts/attack_timing_smoke.jac` and `scripts/q2_attack_smoke.jac` (attack
-  frames against the original models), and `scripts/effects_gallery.jac` (one
+- Native: `tools/effects_gallery.jac` (`neojac run tools -- effects`; one
   posed frame per game with every effect kind, for comparison by eye).
 
 ## Limitations
