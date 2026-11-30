@@ -1,35 +1,21 @@
 import math;
 
-import from vendor.raylib {
-    obj HudImage2 {
-        has data: ptr,
-            width: i32,
-            height: i32,
-            mipmaps: i32,
-            format: i32;
-    }
-
-    obj HudTexture2 {
-        has id: u32,
-            width: i32,
-            height: i32,
-            mipmaps: i32,
-            format: i32;
-    }
-
-    def LoadImageFromMemory(fileType: str, fileData: bytes, dataSize: i32) -> HudImage2;
-    def LoadTextureFromImage(image: HudImage2) -> HudTexture2;
-    def UnloadImage(image: HudImage2) -> None;
-    def rlLoadTexture(data: bytes, width: i32, height: i32, format: i32, mipmapCount: i32) -> u32;
-    def rlUnloadTexture(id: u32) -> None;
-    def rlTextureParameters(id: u32, param: i32, value: i32) -> None;
-    def rlSetTexture(id: u32) -> None;
-    def rlBegin(mode: i32) -> None;
-    def rlEnd -> None;
-    def rlTexCoord2f(x: f32, y: f32) -> None;
-    def rlVertex2f(x: f32, y: f32) -> None;
-    def rlColor4ub(r: u8, g: u8, b: u8, a: u8) -> None;
-    def rlDrawRenderBatchActive -> None;
+import from raylib {
+    Image as HudImage2,
+    Texture2D as HudTexture2,
+    LoadImageFromMemory,
+    LoadTextureFromImage,
+    UnloadImage,
+    rlBegin,
+    rlColor4ub,
+    rlDrawRenderBatchActive,
+    rlEnd,
+    rlLoadTexture,
+    rlSetTexture,
+    rlTexCoord2f,
+    rlTextureParameters,
+    rlUnloadTexture,
+    rlVertex2f,
 }
 
 obj HudPic {

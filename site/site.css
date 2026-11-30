@@ -16,10 +16,6 @@ canvas {
     outline: none;
 }
 
-canvas.cursor-hidden {
-    cursor: none;
-}
-
 #said {
     position: absolute;
     left: 16px;

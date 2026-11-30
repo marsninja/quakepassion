@@ -1,16 +1,14 @@
-import from vendor.raylib {
-    def rlLoadTexture(data: bytes, width: i32, height: i32, format: i32, mipmapCount: i32) -> u32;
-    def rlUpdateTexture(
-        id: u32, offsetX: i32, offsetY: i32, width: i32, height: i32, format: i32, data: bytes
-    ) -> None;
-    def rlUnloadTexture(id: u32) -> None;
-    def rlTextureParameters(id: u32, param: i32, value: i32) -> None;
-    def rlSetTexture(id: u32) -> None;
-    def rlBegin(mode: i32) -> None;
-    def rlEnd -> None;
-    def rlTexCoord2f(x: f32, y: f32) -> None;
-    def rlVertex2f(x: f32, y: f32) -> None;
-    def rlColor4ub(r: u8, g: u8, b: u8, a: u8) -> None;
+import from raylib {
+    rlBegin,
+    rlColor4ub,
+    rlEnd,
+    rlLoadTexture,
+    rlSetTexture,
+    rlTexCoord2f,
+    rlTextureParameters,
+    rlUnloadTexture,
+    rlUpdateTexture,
+    rlVertex2f,
 }
 
 glob HELD_FILMS: list[str] = ["end.roq", "demoend.roq"];

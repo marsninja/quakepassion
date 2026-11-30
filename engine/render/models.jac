@@ -2,19 +2,19 @@ import math;
 import os;
 import struct;
 
-import from vendor.raylib {
-    def rlSetBlendFactors(src: i32, dst: i32, equation: i32) -> None;
-    def rlActiveTextureSlot(slot: i32) -> None;
-    def rlEnableTexture(id: u32) -> None;
-    def rlDisableTexture -> None;
-    def rlEnableShader(id: u32) -> None;
-    def rlSetCullFace(mode: i32) -> None;
-    def rlSetTexture(id: u32) -> None;
-    def rlBegin(mode: i32) -> None;
-    def rlEnd -> None;
-    def rlTexCoord2f(x: f32, y: f32) -> None;
-    def rlVertex3f(x: f32, y: f32, z: f32) -> None;
-    def rlColor4ub(r: u8, g: u8, b: u8, a: u8) -> None;
+import from raylib {
+    rlActiveTextureSlot,
+    rlBegin,
+    rlColor4ub,
+    rlDisableTexture,
+    rlEnableShader,
+    rlEnableTexture,
+    rlEnd,
+    rlSetBlendFactors,
+    rlSetCullFace,
+    rlSetTexture,
+    rlTexCoord2f,
+    rlVertex3f,
 }
 
 glob MODEL_FRAME_ROW: int = 4096;

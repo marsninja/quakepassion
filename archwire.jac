@@ -1255,7 +1255,6 @@ graph import {
         tools.profile_model_lighting { App, RenderTimes },
         tools.profile_navigation { App },
         tools.render_benchmark { App },
-        webmain { App },
     ]
     engine.core.campaign ++> [
         tests.campaign_tests {
@@ -2305,6 +2304,7 @@ graph import {
     engine.render.flares ++> [
         tests.flare_tests { FlareCvars, ViewLens, flare_reach, flare_fog },
     ]
+    engine.render.glstate.glstate ++> engine.render.gpu { qpDepthFunc, qpReadDepth }
     engine.render.gpu ++> [
         tests.flare_tests { Matrix },
     ]
@@ -4395,7 +4395,7 @@ graph import {
         capture_scale,
         scaled_pixels,
     }
-    webmain ++> site.web { boot, frame }
+    webmain ++> site.web { play }
     tools.generated_bake ++> tools.main { run_bake }
     tools.generated_coverage ++> tools.main { run_coverage }
     tools.passion_forge ++> tools.main { run_forge }

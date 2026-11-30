@@ -1,9 +1,4 @@
-import from vendor.raylib {
-    def GetMouseX -> i32;
-    def GetMouseY -> i32;
-    def IsMouseButtonDown(button: i32) -> bool;
-    def GetMouseWheelMove -> f32;
-}
+import from raylib { GetMouseWheelMove, GetMouseX, GetMouseY, IsMouseButtonDown }
 
 obj UiInput {
     has x: int = 0,

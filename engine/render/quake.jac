@@ -1,48 +1,31 @@
 import math;
 import struct;
 
-import from vendor.raylib {
-    def rlActiveTextureSlot(slot: i32) -> None;
-    def rlEnableTexture(id: u32) -> None;
-    def rlDisableTexture -> None;
-    def rlEnableShader(id: u32) -> None;
-
-    obj Image {
-        has data: ptr,
-            width: i32,
-            height: i32,
-            mipmaps: i32,
-            format: i32;
-    }
-
-    obj Texture2D {
-        has id: u32,
-            width: i32,
-            height: i32,
-            mipmaps: i32,
-            format: i32;
-    }
-
-    def rlDisableDepthMask -> None;
-    def rlEnableDepthMask -> None;
-    def rlColorMask(r: bool, g: bool, b: bool, a: bool) -> None;
-    def rlDisableBackfaceCulling -> None;
-    def rlEnableBackfaceCulling -> None;
-    def LoadImageFromMemory(fileType: str, fileData: bytes, dataSize: i32) -> Image;
-    def LoadTextureFromImage(image: Image) -> Texture2D;
-    def UnloadImage(image: Image) -> None;
-    def rlLoadTexture(data: bytes, width: i32, height: i32, format: i32, mipmapCount: i32) -> u32;
-    def rlUpdateTexture(
-        id: u32, offsetX: i32, offsetY: i32, width: i32, height: i32, format: i32, data: bytes
-    ) -> None;
-    def rlUnloadTexture(id: u32) -> None;
-    def rlTextureParameters(id: u32, param: i32, value: i32) -> None;
-    def rlDrawRenderBatchActive -> None;
-    def BeginBlendMode(mode: i32) -> None;
-    def EndBlendMode -> None;
-    def rlSetBlendFactors(src: i32, dst: i32, equation: i32) -> None;
-    def rlDrawVertexArrayElements(offset: i32, count: i32, buffer: ptr) -> None;
-    def rlDisableVertexArray -> None;
+import from raylib {
+    BeginBlendMode,
+    EndBlendMode,
+    Image,
+    LoadImageFromMemory,
+    LoadTextureFromImage,
+    Texture2D,
+    UnloadImage,
+    rlActiveTextureSlot,
+    rlColorMask,
+    rlDisableBackfaceCulling,
+    rlDisableDepthMask,
+    rlDisableTexture,
+    rlDisableVertexArray,
+    rlDrawRenderBatchActive,
+    rlDrawVertexArrayElements,
+    rlEnableBackfaceCulling,
+    rlEnableDepthMask,
+    rlEnableShader,
+    rlEnableTexture,
+    rlLoadTexture,
+    rlSetBlendFactors,
+    rlTextureParameters,
+    rlUnloadTexture,
+    rlUpdateTexture,
 }
 
 obj LightRect {

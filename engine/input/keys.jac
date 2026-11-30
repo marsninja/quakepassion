@@ -1,9 +1,9 @@
-import from vendor.raylib {
-    def IsKeyDown(key: i32) -> bool;
-    def IsKeyPressedRepeat(key: i32) -> bool;
-    def IsMouseButtonDown(button: i32) -> bool;
-    def GetCharPressed -> i32;
-    def GetMouseWheelMove -> f32;
+import from raylib {
+    GetCharPressed,
+    GetMouseWheelMove,
+    IsKeyDown,
+    IsKeyPressedRepeat,
+    IsMouseButtonDown,
 }
 
 edge HasKey: Keyboard --> Key {}

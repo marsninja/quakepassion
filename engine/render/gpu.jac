@@ -1,71 +1,45 @@
 import struct;
 
-import from vendor.raylib {
-    obj Matrix {
-        has m0: f32,
-            m4: f32,
-            m8: f32,
-            m12: f32,
-            m1: f32,
-            m5: f32,
-            m9: f32,
-            m13: f32,
-            m2: f32,
-            m6: f32,
-            m10: f32,
-            m14: f32,
-            m3: f32,
-            m7: f32,
-            m11: f32,
-            m15: f32;
-    }
-
-    def rlLoadVertexArray -> u32;
-    def rlEnableVertexArray(vaoId: u32) -> bool;
-    def rlDisableVertexArray -> None;
-    def rlLoadVertexBuffer(buffer: bytes, size: i32, dynamic: bool) -> u32;
-    def rlLoadVertexBufferElement(buffer: bytes, size: i32, dynamic: bool) -> u32;
-    def rlUpdateVertexBuffer(bufferId: u32, data: bytes, dataSize: i32, offset: i32) -> None;
-    def rlUpdateVertexBufferElements(id: u32, data: bytes, dataSize: i32, offset: i32) -> None;
-    def rlEnableVertexBuffer(id: u32) -> None;
-    def rlDisableVertexBuffer -> None;
-    def rlSetVertexAttribute(
-        index: u32, compSize: i32, kind: i32, normalized: bool, stride: i32, offset: i32
-    ) -> None;
-    def rlEnableVertexAttribute(index: u32) -> None;
-    def rlSetVertexAttributeDivisor(index: u32, divisor: i32) -> None;
-    def rlDrawVertexArray(offset: i32, count: i32) -> None;
-    def rlDrawVertexArrayElements(offset: i32, count: i32, buffer: ptr) -> None;
-    def rlDrawVertexArrayInstanced(offset: i32, count: i32, instances: i32) -> None;
-    def rlDrawVertexArrayElementsInstanced(
-        offset: i32, count: i32, buffer: ptr, instances: i32
-    ) -> None;
-    def rlUnloadVertexArray(vaoId: u32) -> None;
-    def rlUnloadVertexBuffer(vboId: u32) -> None;
-    def rlLoadShaderProgram(vsCode: str, fsCode: str) -> u32;
-    def rlGetVersion -> i32;
-    def rlUnloadShaderProgram(id: u32) -> None;
-    def rlGetLocationUniform(shaderId: u32, uniformName: str) -> i32;
-    def rlGetLocationAttrib(shaderId: u32, attribName: str) -> i32;
-    def rlEnableShader(id: u32) -> None;
-    def rlDisableShader -> None;
-    def rlSetUniform(locIndex: i32, value: bytes, uniformType: i32, count: i32) -> None;
-    def rlSetUniformMatrix(locIndex: i32, mat: Matrix) -> None;
-    def rlGetMatrixModelview -> Matrix;
-    def rlGetMatrixProjection -> Matrix;
-    def MatrixMultiply(left: Matrix, right: Matrix) -> Matrix;
-    def rlDrawRenderBatchActive -> None;
-    def rlActiveTextureSlot(slot: i32) -> None;
-    def rlEnableTexture(id: u32) -> None;
-    def rlDisableTexture -> None;
-    def rlLoadTexture(data: bytes, width: i32, height: i32, format: i32, mipmapCount: i32) -> u32;
-    def rlUpdateTexture(
-        id: u32, offsetX: i32, offsetY: i32, width: i32, height: i32, format: i32, data: bytes
-    ) -> None;
-    def rlUnloadTexture(id: u32) -> None;
-    def rlTextureParameters(id: u32, param: i32, value: i32) -> None;
-    def qpDepthFunc(func: i32) -> None;
-    def qpReadDepth(x: f32, y: f32) -> f32;
+import from raylib {
+    Matrix,
+    MatrixMultiply,
+    rlActiveTextureSlot,
+    rlDisableShader,
+    rlDisableTexture,
+    rlDisableVertexArray,
+    rlDisableVertexBuffer,
+    rlDrawRenderBatchActive,
+    rlDrawVertexArray,
+    rlDrawVertexArrayElements,
+    rlDrawVertexArrayElementsInstanced,
+    rlDrawVertexArrayInstanced,
+    rlEnableShader,
+    rlEnableTexture,
+    rlEnableVertexArray,
+    rlEnableVertexAttribute,
+    rlEnableVertexBuffer,
+    rlGetLocationAttrib,
+    rlGetLocationUniform,
+    rlGetMatrixModelview,
+    rlGetMatrixProjection,
+    rlGetVersion,
+    rlLoadShaderProgram,
+    rlLoadTexture,
+    rlLoadVertexArray,
+    rlLoadVertexBuffer,
+    rlLoadVertexBufferElement,
+    rlSetUniform,
+    rlSetUniformMatrix,
+    rlSetVertexAttribute,
+    rlSetVertexAttributeDivisor,
+    rlTextureParameters,
+    rlUnloadShaderProgram,
+    rlUnloadTexture,
+    rlUnloadVertexArray,
+    rlUnloadVertexBuffer,
+    rlUpdateTexture,
+    rlUpdateVertexBuffer,
+    rlUpdateVertexBufferElements,
 }
 
 glob GL_FLOAT: int = 5126,

@@ -1,11 +1,11 @@
-import from vendor.raylib {
-    def IsKeyPressed(key: i32) -> bool;
-    def GetMouseWheelMove -> f32;
-    def IsMouseButtonPressed(button: i32) -> bool;
-    def GetMouseX -> i32;
-    def GetMouseY -> i32;
-    def DisableCursor -> None;
-    def EnableCursor -> None;
+import from raylib {
+    DisableCursor,
+    EnableCursor,
+    GetMouseWheelMove,
+    GetMouseX,
+    GetMouseY,
+    IsKeyPressed,
+    IsMouseButtonPressed,
 }
 
 obj Intent {

@@ -1,9 +1,4 @@
-import from vendor.raylib {
-    def GetTime -> f64;
-    def BeginBlendMode(mode: i32) -> None;
-    def EndBlendMode -> None;
-    def GetClipboardText -> str;
-}
+import from raylib { BeginBlendMode, EndBlendMode, GetClipboardText, GetTime }
 
 glob CONSOLE_COLORS: list[list[int]] = [
     [0, 0, 0, 255],

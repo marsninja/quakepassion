@@ -1,8 +1,6 @@
 import os;
 
-import from vendor.raylib {
-    def GetTime -> f64;
-}
+import from raylib { GetTime }
 
 obj StageTotals {
     has frames: int = 0,
