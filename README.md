@@ -113,10 +113,10 @@ the page.
 
 What is the page's is neojac's: raylib's platform for a page, and the canvas
 host that answers it (WebGL 2 for OpenGL ES 3.0, input, the audio output). The
-project's own part is `site/host.js`, which fetches the game's files and gives
-them to the game with the canvas, and `webmain.jac` (`play`, which the page
-calls: the loop it runs is the one `main.jac` runs on a desktop, suspended at
-each frame's end until the page's next).
+project's own part is `site/web.jac`, which fetches the game's files from the
+app and starts the game with them on the canvas. The program it starts is
+`main.jac`, the one a desktop runs: its loop is suspended at each frame's end
+until the page's next.
 
 The page plays Quake. Quake II and Quake III read compressed archives and need
 zlib built for WebAssembly, which is not staged yet; light flares never show,
@@ -182,7 +182,7 @@ More detail: [menu, console and bindings](docs/menu-console-status.md).
 
 ```
 archwire.jac    the project's layers, its apps, and every import between its modules as a wire
-main.jac        the desktop entry; webmain.jac the page's; both start what launch.jac makes
+main.jac        the entry, on a desktop and in the page: it starts what launch.jac makes
 engine/         the game-agnostic engine
   math/         vectors, boxes, orientation, interpolation
   physics/      hull and patch collision
@@ -225,7 +225,7 @@ between two layers is a rule the archwire states. `neojac arch` draws them, and
 | `games` | `rosters` (each game's weapons, items, enemies, arenas), `passion`, `procgen`, `levels` | `engine`, `workshop` (Passion builds its levels with the studio's parts) |
 | `application` | `engine/core/`: the running game | `engine`, `games` |
 | `studio` | the editor itself | all of the above |
-| `programs` | `launch`, `main`, `webmain`, `site/`, `tools/` | all of the above |
+| `programs` | `launch`, `main`, `site/`, `tools/` | all of the above |
 | `checks` | `tests/` | all of the above |
 
 A module that needs something from a later layer is in the wrong place, or the
