@@ -72,7 +72,7 @@ graph layers {
 
     layer studio { editor.camera | editor.project | editor.studio | editor.userland.*; }
 
-    layer programs { launch | main | webmain | site.* | tools.*; }
+    layer programs { launch | main | site.* | tools.*; }
 
     layer checks { tests.*; }
 }
@@ -80,7 +80,7 @@ graph layers {
 graph spaces {
     space qp: native { entry main; }
 
-    space qpweb: wasm { webmain; }
+    space qpweb: wasm { entry main; }
 
     space site: browser { entry site.web; }
 
@@ -4383,10 +4383,7 @@ graph import {
         tests.viewweapon_tests { equip_player },
         tests.weapon_tests { equip_player, weapon_rules },
     ]
-    launch ++> [
-        main { launch_app },
-        webmain { launch_app },
-    ]
+    launch ++> main { launch_app }
     tests.png_checks ++> tests.validation_images_tests {
         PngImage,
         read_png,
@@ -4395,7 +4392,6 @@ graph import {
         capture_scale,
         scaled_pixels,
     }
-    webmain ++> site.web { play }
     tools.generated_bake ++> tools.main { run_bake }
     tools.generated_coverage ++> tools.main { run_coverage }
     tools.passion_forge ++> tools.main { run_forge }
@@ -8672,7 +8668,6 @@ graph import games.procgen {
 
 graph import site {
     assets ++> web { game_files, game_file }
-    host ++> web { run_game }
 }
 
 graph import tests {
